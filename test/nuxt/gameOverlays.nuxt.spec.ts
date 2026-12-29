@@ -121,7 +121,7 @@ it('PauseOverlay emits resume/restart/quit, updates persisted settings and expos
   expect(page.emitted('quit')).toHaveLength(1)
 })
 
-it('StartOverlay has no text fields, embeds the profile editor, opens top scores and plays', async () => {
+it('StartOverlay has no text fields, embeds profile, mode/level selectors, top scores and settings and plays', async () => {
   const book: ScoreBook = { schemaVersion: 1, results: [winningRun] }
   localStorage.setItem('tank-game:v1:scores', JSON.stringify(book))
   const onPlay = vi.fn()
@@ -132,7 +132,21 @@ it('StartOverlay has no text fields, embeds the profile editor, opens top scores
   expect(page.find('input, textarea').exists()).toBe(false)
   expect(page.text()).toContain('Profile')
   expect(page.text()).toContain('Best local score: 4500')
-  expect(page.text()).toContain('Sound: On')
+  expect(page.text()).toContain('Game Mode')
+  expect(page.text()).toContain('Level')
+  expect(page.text()).toContain('City Block')
+  expect(page.text()).toContain('Coming soon')
+  expect(page.text()).not.toContain('Sound: On')
+
+  const buttons = page.findAll('button')
+  const pvp = buttons.find((button) => button.text().includes('PvP') && !button.text().includes('Team'))!
+  const teamPvp = buttons.find((button) => button.text().includes('Team PvP'))!
+  const ruins = buttons.find((button) => button.text().includes('Ruins'))!
+  expect(pvp.attributes('disabled')).toBeDefined()
+  expect(teamPvp.attributes('disabled')).toBeDefined()
+  expect(ruins.attributes('disabled')).toBeDefined()
+  expect(pvp.text()).toContain('Coming soon')
+  expect(ruins.text()).toContain('Coming soon')
 
   const topToggle = page.findAll('button').find((button) => button.text() === 'Top scores')!
   await topToggle.trigger('click')
@@ -140,6 +154,8 @@ it('StartOverlay has no text fields, embeds the profile editor, opens top scores
   expect(page.findAll('.score-row')).toHaveLength(1)
   expect(page.text()).toContain('4500')
 
+  await page.findAll('button').find((button) => button.text() === 'Settings')!.trigger('click')
+  expect(page.text()).toContain('Sound: On')
   const soundToggle = page.findAll('button').find((button) => button.text() === 'Sound: On')!
   await soundToggle.trigger('click')
   expect(page.text()).toContain('Sound: Off')
