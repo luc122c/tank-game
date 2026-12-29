@@ -23,7 +23,7 @@ Purpose: keep open bugs/requests visible if the working session is compacted. Fi
 - **Next step:** Distribute same-tier targets across wingmen and use distinct combat flank slots around the target (spread around the perimeter, orbit/avoid crossing through the target), with tests that wingmen stay separated.
 
 ### KI-003 — Boss does not move around
-- **Status:** Open
+- **Status:** Fixed
 - **Area:** Boss movement
 - **Evidence:** Once tanks are within the boss stand-off radius, the walker stands still instead of moving around the fight.
 - **Root cause:** `BossDirector.moveTowardTanks()` returns as soon as `targetDistance <= aimRadius + 3.5`; there is no tangential/orbit movement at stand-off.

@@ -358,6 +358,39 @@ it('walks mini-boss and boss toward the nearest tank, stopping at stand-off and 
   }
 })
 
+it('orbits around a nearby tank at stand-off instead of standing still', () => {
+  const tank: TankSnapshot = {
+    participantId: 'p0',
+    role: 'player',
+    displayName: 'Player',
+    x: 0,
+    z: 0,
+    heading: 0,
+    hp: 100,
+    maxHp: 100,
+    alive: true,
+    respawnTicks: 0,
+    invulnTicks: 0,
+    weapon: 'cannon',
+    ammo: null,
+    lockTargetId: null,
+  }
+  for (const kind of ['mini-boss', 'boss'] as const) {
+    const director = new BossDirector({ id: kind, kind, hp: 5000, start: { x: 0, z: 6 }, tuning: DEFAULT_TUNING })
+    const rng = new SeededRng(7)
+    const events: SimEvent[] = []
+    const start = director.snapshot()
+    for (let tick = 0; tick < 240; tick += 1) {
+      director.update({ tanks: [tank], arena: { width: 60, depth: 50 }, rng, events, damageTank: () => {} })
+    }
+    const end = director.snapshot()
+    expect(Math.hypot(end.x - start.x, end.z - start.z)).toBeGreaterThan(1)
+    const distance = Math.hypot(end.x, end.z)
+    expect(distance).toBeGreaterThanOrEqual(director.aimRadius + 3.5 - 0.7)
+    expect(distance).toBeLessThanOrEqual(director.aimRadius + 3.5 + 1.5)
+  }
+})
+
 it('shortens boss attack intervals and adds a debris circle in phase 2', () => {
   const tuning = {
     ...DEFAULT_TUNING,

@@ -44,6 +44,7 @@ export class BossDirector {
   private attackIndex = 0
   private attack: ActiveAttack | null = null
   private nextHazardNumber = 1
+  private orbitDirection: 1 | -1
 
   constructor(args: { id: string; kind: BossKind; hp: number; start: Vec2; tuning: TuningConfig }) {
     this.id = args.id
@@ -55,6 +56,7 @@ export class BossDirector {
     this.tuning = args.tuning
     this.aimRadius = args.kind === 'boss' ? args.tuning.boss.aimRadius : args.tuning.miniBoss.aimRadius
     this.aimHeight = args.kind === 'boss' ? args.tuning.boss.aimHeight : args.tuning.miniBoss.aimHeight
+    this.orbitDirection = args.kind === 'mini-boss' ? 1 : -1
   }
 
   get currentAttack(): BossAttackName | null {
@@ -132,16 +134,46 @@ export class BossDirector {
 
     // Keep a stand-off distance so the walker advances around the fight but never parks on a tank.
     const standoff = this.aimRadius + 3.5
-    const approach = targetDistance - standoff
-    if (approach <= 0) return
     const speed = this.kind === 'boss' ? this.tuning.boss.moveSpeed : this.tuning.miniBoss.moveSpeed
-    const step = Math.min(Math.max(0, speed) * SIM_DT, approach)
+    const maxStep = Math.max(0, speed) * SIM_DT
+    if (maxStep <= 0) return
     const limitX = Math.max(0, arena.width / 2 - this.aimRadius)
     const limitZ = Math.max(0, arena.depth / 2 - this.aimRadius)
     const dx = target.x - this.x
     const dz = target.z - this.z
-    this.x = clamp(this.x + (dx / targetDistance) * step, -limitX, limitX)
-    this.z = clamp(this.z + (dz / targetDistance) * step, -limitZ, limitZ)
+
+    if (targetDistance > standoff + 1) {
+      const approachStep = Math.min(maxStep, targetDistance - standoff)
+      this.x = clamp(this.x + (dx / targetDistance) * approachStep, -limitX, limitX)
+      this.z = clamp(this.z + (dz / targetDistance) * approachStep, -limitZ, limitZ)
+      return
+    }
+
+    // At stand-off, orbit tangentially around the target while correcting back to the ring.
+    const toBossX = this.x - target.x
+    const toBossZ = this.z - target.z
+    const distance = Math.max(1e-6, Math.hypot(toBossX, toBossZ))
+    const nx = toBossX / distance
+    const nz = toBossZ / distance
+    const radialStep = clamp(standoff - distance, -maxStep, maxStep)
+    const orbitStep = maxStep * 0.72
+    const attempt = (direction: 1 | -1) => {
+      const tangentX = -nz * direction
+      const tangentZ = nx * direction
+      const x = clamp(this.x + tangentX * orbitStep + nx * radialStep, -limitX, limitX)
+      const z = clamp(this.z + tangentZ * orbitStep + nz * radialStep, -limitZ, limitZ)
+      return { x, z, moved: Math.hypot(x - this.x, z - this.z) }
+    }
+    let candidate = attempt(this.orbitDirection)
+    if (candidate.moved < orbitStep * 0.25) {
+      const alternate = attempt(this.orbitDirection === 1 ? -1 : 1)
+      if (alternate.moved > candidate.moved) {
+        this.orbitDirection = this.orbitDirection === 1 ? -1 : 1
+        candidate = alternate
+      }
+    }
+    this.x = candidate.x
+    this.z = candidate.z
   }
 
   update(args: BossUpdateArgs): void {
