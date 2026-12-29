@@ -654,12 +654,14 @@ export class GameSim {
     events.push({ type: 'tank-destroyed', participantId: tank.participantId, x: tank.x, z: tank.z })
   }
 
-  protected damageTank(participantId: string, amount: number, events: SimEvent[]): void {
+  protected damageTank(participantId: string, amount: number, events: SimEvent[], sourceId?: string): void {
     const tank = this.tanks.find((candidate) => candidate.participantId === participantId)
     if (!tank || !tank.alive || tank.invulnTicks > 0 || amount <= 0) return
     tank.hp = Math.max(0, tank.hp - amount)
     tank.invulnTicks = this.tuning.tank.hitInvulnTicks
-    events.push({ type: 'tank-damaged', participantId, hp: tank.hp })
+    const damaged: SimEvent = { type: 'tank-damaged', participantId, hp: tank.hp }
+    if (sourceId) damaged.sourceId = sourceId
+    events.push(damaged)
     if (tank.hp <= 0) this.destroyTank(tank, events)
   }
 
@@ -943,7 +945,7 @@ export class GameSim {
           }
         }
         if (hitTank) {
-          this.damageTank(hitTank.participantId, projectile.damage, events)
+          this.damageTank(hitTank.participantId, projectile.damage, events, projectile.ownerId)
           continue
         }
         if (this.isOutsideArena(projectile.x, projectile.z)) continue
@@ -963,7 +965,7 @@ export class GameSim {
       arena: { width: this.level.arena.width, depth: this.level.arena.depth },
       rng: this.rng,
       events,
-      damageTank: (participantId, damage) => this.damageTank(participantId, damage, events),
+      damageTank: (participantId, damage, sourceId) => this.damageTank(participantId, damage, events, sourceId),
     })
     this.hazards = this.boss.hazardSnapshots
   }
@@ -1053,7 +1055,7 @@ export class GameSim {
       dt: SIM_DT,
       tuning: this.tuning,
       callbacks: {
-        damageTank: (participantId, damage) => this.damageTank(participantId, damage, events),
+        damageTank: (participantId, damage, sourceId) => this.damageTank(participantId, damage, events, sourceId),
         fireEnemyProjectile: (enemy, targetParticipantId) => this.spawnEnemyProjectile(enemy, targetParticipantId, events),
       },
     })

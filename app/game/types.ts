@@ -432,6 +432,8 @@ export type TankDamagedEvent = {
   type: 'tank-damaged'
   participantId: string
   hp: number
+  /** Enemy or boss that caused the damage, when applicable (used for attack animations). */
+  sourceId?: string
 }
 
 export type TankDestroyedEvent = {

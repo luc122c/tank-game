@@ -58,11 +58,15 @@ type EnemyMotion = {
   kind: string
   lastX: number
   lastZ: number
+  baseX: number
   baseY: number
+  baseZ: number
   walkPhase: number
   walkBlend: number
   hoverSeed: number
+  attackStart: number
   legs: { mesh: Mesh; baseTilt: number; phase: number }[]
+  limbs: { mesh: Mesh; baseX: number; baseZ: number; phase: number; amplitude: number }[]
 }
 
 export type GameRendererOptions = {
@@ -289,6 +293,7 @@ export class GameRenderer implements RuntimeRenderer {
 
     this.syncTanks(snapshot)
     this.syncEnemies(snapshot)
+    this.handleEnemyAttackEvents(events)
     this.syncPickups(snapshot)
     this.syncProjectiles(snapshot)
     this.syncHazards(snapshot)
@@ -359,7 +364,9 @@ export class GameRenderer implements RuntimeRenderer {
       const distance = Math.hypot(dx, dz)
       motion.lastX = enemy.x
       motion.lastZ = enemy.z
+      motion.baseX = enemy.x
       motion.baseY = lift
+      motion.baseZ = enemy.z
       if (enemy.kind === 'skitter') {
         if (distance > 0.001) {
           motion.walkPhase += distance * 7.5
@@ -368,6 +375,25 @@ export class GameRenderer implements RuntimeRenderer {
         } else {
           motion.walkBlend = Math.max(0, motion.walkBlend - 0.08)
         }
+      } else if (enemy.kind === 'mini-boss' || enemy.kind === 'boss') {
+        if (distance > 0.001) {
+          motion.walkPhase += distance * (enemy.kind === 'boss' ? 1.5 : 2.1)
+          motion.walkBlend = Math.min(1, motion.walkBlend + 0.2)
+        } else {
+          motion.walkBlend = Math.max(0, motion.walkBlend - 0.06)
+        }
+        // Face the nearest living squad tank so the walker always looks engaged.
+        let target: TankSnapshot | null = null
+        let best = Number.POSITIVE_INFINITY
+        for (const tank of snapshot.tanks) {
+          if (!tank.alive) continue
+          const distanceToTank = Math.hypot(tank.x - enemy.x, tank.z - enemy.z)
+          if (distanceToTank < best) {
+            best = distanceToTank
+            target = tank
+          }
+        }
+        if (target) object.rotation.y = Math.atan2(-(target.x - enemy.x), -(target.z - enemy.z))
       }
       object.position.set(enemy.x, lift, enemy.z)
       object.visible = enemy.alive
@@ -393,21 +419,66 @@ export class GameRenderer implements RuntimeRenderer {
         phase: Number(mesh.userData.walkPhase) || 0,
       })
     })
+    const limbs: EnemyMotion['limbs'] = []
+    const limbSpecs: { name: string; phase: number; amplitude: number }[] = enemy.kind === 'mini-boss'
+      ? [
+          { name: 'leg-left', phase: 0, amplitude: 0.28 },
+          { name: 'leg-right', phase: Math.PI, amplitude: 0.28 },
+        ]
+      : enemy.kind === 'boss'
+        ? [
+            { name: 'leg-upper-left', phase: 0, amplitude: 0.12 },
+            { name: 'leg-lower-left', phase: Math.PI, amplitude: 0.08 },
+            { name: 'leg-upper-right', phase: Math.PI, amplitude: 0.12 },
+            { name: 'leg-lower-right', phase: 0, amplitude: 0.08 },
+          ]
+        : []
+    for (const spec of limbSpecs) {
+      const mesh = object.getObjectByName(spec.name) as Mesh | undefined
+      if (!mesh) continue
+      limbs.push({
+        mesh,
+        baseX: mesh.rotation.x,
+        baseZ: mesh.rotation.z,
+        phase: spec.phase,
+        amplitude: spec.amplitude,
+      })
+    }
     let hash = 0
     for (const character of enemy.id) hash = (hash * 31 + character.charCodeAt(0)) >>> 0
     return {
       kind: enemy.kind,
       lastX: enemy.x,
       lastZ: enemy.z,
+      baseX: enemy.x,
       baseY: 0,
+      baseZ: enemy.z,
       walkPhase: 0,
       walkBlend: 0,
       hoverSeed: (hash % 628) / 100,
+      attackStart: Number.NEGATIVE_INFINITY,
       legs,
+      limbs,
+    }
+  }
+
+  private handleEnemyAttackEvents(events: SimEvent[]): void {
+    for (const event of events) {
+      let sourceId: string | null = null
+      if (event.type === 'tank-damaged' && event.sourceId) sourceId = event.sourceId
+      else if (event.type === 'shot-fired' && event.weapon === 'enemy') sourceId = event.ownerId
+      if (!sourceId) continue
+      const motion = this.enemyMotion.get(sourceId)
+      if (motion) motion.attackStart = this.elapsed
     }
   }
 
   private applyEnemyMotion(object: Group, motion: EnemyMotion): void {
+    const attackAge = this.elapsed - motion.attackStart
+    const attackPulse = attackAge >= 0 && attackAge <= 0.34
+      ? Math.sin((attackAge / 0.34) * Math.PI)
+      : 0
+
     if (motion.kind === 'skitter') {
       for (const leg of motion.legs) {
         const swing = Math.sin(motion.walkPhase + leg.phase) * 0.5 * motion.walkBlend
@@ -416,16 +487,42 @@ export class GameRenderer implements RuntimeRenderer {
         leg.mesh.rotation.z = leg.baseTilt + Math.sign(leg.baseTilt) * lift
       }
       const bob = Math.abs(Math.sin(motion.walkPhase * 2)) * 0.07 * motion.walkBlend
-      object.position.y = motion.baseY + bob
+      const forwardX = -Math.sin(object.rotation.y)
+      const forwardZ = -Math.cos(object.rotation.y)
+      const lunge = attackPulse * 0.48
+      object.position.set(
+        motion.baseX + forwardX * lunge,
+        motion.baseY + bob - attackPulse * 0.03,
+        motion.baseZ + forwardZ * lunge,
+      )
+      object.rotation.x = 0
+      object.rotation.z = 0
+      object.scale.set(1 + 0.07 * attackPulse, 1 - 0.12 * attackPulse, 1 + 0.07 * attackPulse)
       return
     }
     if (motion.kind === 'perch') {
-      object.position.y = motion.baseY + Math.sin(this.elapsed * 2.4 + motion.hoverSeed) * 0.08
+      object.position.set(motion.baseX, motion.baseY + Math.sin(this.elapsed * 2.4 + motion.hoverSeed) * 0.08, motion.baseZ)
+      object.rotation.x = 0.24 * attackPulse
+      object.rotation.z = 0
+      object.scale.set(1 + 0.05 * attackPulse, 1 - 0.05 * attackPulse, 1 + 0.05 * attackPulse)
       const glow = object.getObjectByName('thruster-glow')
       if (glow) {
-        const pulse = 1 + Math.sin(this.elapsed * 5 + motion.hoverSeed) * 0.12
+        const pulse = 1 + Math.sin(this.elapsed * 5 + motion.hoverSeed) * 0.12 + attackPulse * 0.4
         glow.scale.set(pulse, 1, pulse)
       }
+      return
+    }
+    if (motion.kind === 'mini-boss' || motion.kind === 'boss') {
+      const heavy = motion.kind === 'boss'
+      const bob = Math.abs(Math.sin(motion.walkPhase * 2)) * (heavy ? 0.16 : 0.1) * motion.walkBlend
+      for (const limb of motion.limbs) {
+        limb.mesh.rotation.x = limb.baseX + Math.sin(motion.walkPhase + limb.phase) * limb.amplitude * motion.walkBlend
+        limb.mesh.rotation.z = limb.baseZ
+      }
+      object.position.set(motion.baseX, motion.baseY + bob - attackPulse * 0.22, motion.baseZ)
+      object.rotation.x = attackPulse * 0.08
+      object.rotation.z = Math.sin(motion.walkPhase) * 0.025 * motion.walkBlend
+      object.scale.set(1, 1, 1)
     }
   }
 

@@ -10,7 +10,7 @@ export type SwarmEnemy = EnemySnapshot & {
 export type SwarmTarget = Pick<TankSnapshot, 'participantId' | 'role' | 'x' | 'z' | 'alive'>
 
 export type SwarmCallbacks = {
-  damageTank(participantId: string, damage: number): void
+  damageTank(participantId: string, damage: number, sourceId?: string): void
   fireEnemyProjectile(enemy: SwarmEnemy, targetParticipantId: string): void
 }
 
@@ -148,7 +148,7 @@ export class SwarmDirector {
             enemy.z += (dz / distance) * step
           }
         } else if (enemy.contactCooldownTicks <= 0) {
-          callbacks.damageTank(target.participantId, tuning.swarm.skitter.contactDamage)
+          callbacks.damageTank(target.participantId, tuning.swarm.skitter.contactDamage, enemy.id)
           enemy.contactCooldownTicks = tuning.swarm.skitter.contactCooldownTicks
         }
       } else {

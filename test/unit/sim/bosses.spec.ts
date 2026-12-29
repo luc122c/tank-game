@@ -113,6 +113,7 @@ it('telegraphs attacks in snapshot.hazards for at least 45 ticks, damages a stan
   expect(activeTicks).toBeGreaterThanOrEqual(45)
   expect(standing.getSnapshot().hazards).toEqual([])
   expect(damageEvents.some((event) => event.type === 'tank-damaged' && event.participantId === 'p0')).toBe(true)
+  expect(damageEvents.find((event) => event.type === 'tank-damaged' && event.participantId === 'p0')).toMatchObject({ sourceId: 'boss-0' })
   expect(standing.getSnapshot().tanks[0].hp).toBe(100 - DEFAULT_TUNING.miniBoss.sweep.damage)
 
   const dodging = makeBossSim({ phase: { spawn: { type: 'boss', bossKind: 'mini-boss', start: { x: 0, z: 0 } } } })
@@ -319,6 +320,39 @@ it('lets AI wingmen damage the boss in a squad fixture', () => {
   const boss = sim.getSnapshot().enemies[0]
   if (boss) expect(boss.hp).toBeLessThan(500)
   else expect(sim.getResult()?.outcome).toBe('win')
+})
+
+it('walks mini-boss and boss toward the nearest tank, stopping at stand-off and staying inside the arena', () => {
+  const tank: TankSnapshot = {
+    participantId: 'p0',
+    role: 'player',
+    displayName: 'Player',
+    x: 0,
+    z: 20,
+    heading: 0,
+    hp: 100,
+    maxHp: 100,
+    alive: true,
+    respawnTicks: 0,
+    invulnTicks: 0,
+    weapon: 'cannon',
+    ammo: null,
+    lockTargetId: null,
+  }
+  for (const kind of ['mini-boss', 'boss'] as const) {
+    const director = new BossDirector({ id: kind, kind, hp: 5000, start: { x: 0, z: -20 }, tuning: DEFAULT_TUNING })
+    const rng = new SeededRng(7)
+    const events: SimEvent[] = []
+    for (let tick = 0; tick < 600; tick += 1) {
+      director.update({ tanks: [tank], arena: { width: 60, depth: 50 }, rng, events, damageTank: () => {} })
+    }
+    const snapshot = director.snapshot()
+    expect(snapshot.z).toBeGreaterThan(-20 + 2)
+    const distance = Math.hypot(tank.x - snapshot.x, tank.z - snapshot.z)
+    expect(distance).toBeGreaterThanOrEqual(director.aimRadius + 3.5 - 0.2)
+    expect(Math.abs(snapshot.x)).toBeLessThanOrEqual(30 - director.aimRadius + 1e-9)
+    expect(Math.abs(snapshot.z)).toBeLessThanOrEqual(25 - director.aimRadius + 1e-9)
+  }
 })
 
 it('shortens boss attack intervals and adds a debris circle in phase 2', () => {

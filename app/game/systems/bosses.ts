@@ -1,5 +1,6 @@
 import type { EnemySnapshot, HazardSnapshot, SimEvent, TankSnapshot, TuningConfig, Vec2 } from '../types'
 import type { SeededRng } from '../rng'
+import { SIM_DT } from '../config'
 
 export type BossKind = 'mini-boss' | 'boss'
 export type BossAttackName = 'sweep' | 'rubble' | 'stomp' | 'slam' | 'barrage' | 'crane-sweep'
@@ -9,7 +10,7 @@ export type BossUpdateArgs = {
   arena: { width: number; depth: number }
   rng: SeededRng
   events: SimEvent[]
-  damageTank(participantId: string, damage: number): void
+  damageTank(participantId: string, damage: number, sourceId?: string): void
 }
 
 type ActiveAttack = {
@@ -29,8 +30,8 @@ function clamp(value: number, min: number, max: number): number {
 export class BossDirector {
   readonly id: string
   readonly kind: BossKind
-  readonly x: number
-  readonly z: number
+  x: number
+  z: number
   readonly aimRadius: number
   readonly aimHeight: number
   readonly maxHp: number
@@ -113,12 +114,43 @@ export class BossDirector {
     return this.tuning.miniBoss.attackIntervalTicks
   }
 
+  private moveTowardTanks(tanks: TankSnapshot[], arena: { width: number; depth: number }): void {
+    let target: TankSnapshot | null = null
+    let targetDistance = Number.POSITIVE_INFINITY
+    for (const tank of tanks) {
+      if (!tank.alive) continue
+      const distance = Math.hypot(tank.x - this.x, tank.z - this.z)
+      if (
+        distance < targetDistance
+        || (distance === targetDistance && target && tank.participantId < target.participantId)
+      ) {
+        target = tank
+        targetDistance = distance
+      }
+    }
+    if (!target || targetDistance <= 0) return
+
+    // Keep a stand-off distance so the walker advances around the fight but never parks on a tank.
+    const standoff = this.aimRadius + 3.5
+    const approach = targetDistance - standoff
+    if (approach <= 0) return
+    const speed = this.kind === 'boss' ? this.tuning.boss.moveSpeed : this.tuning.miniBoss.moveSpeed
+    const step = Math.min(Math.max(0, speed) * SIM_DT, approach)
+    const limitX = Math.max(0, arena.width / 2 - this.aimRadius)
+    const limitZ = Math.max(0, arena.depth / 2 - this.aimRadius)
+    const dx = target.x - this.x
+    const dz = target.z - this.z
+    this.x = clamp(this.x + (dx / targetDistance) * step, -limitX, limitX)
+    this.z = clamp(this.z + (dz / targetDistance) * step, -limitZ, limitZ)
+  }
+
   update(args: BossUpdateArgs): void {
     if (!this.alive) return
     if (this.staggerTicks > 0) {
       this.staggerTicks -= 1
       return
     }
+    this.moveTowardTanks(args.tanks, args.arena)
     if (this.attack) {
       this.attack.ticksLeft -= 1
       if (this.attack.ticksLeft <= 0) this.resolveAttack(args)
@@ -237,7 +269,7 @@ export class BossDirector {
       }
     }
     for (const participantId of hit) {
-      args.damageTank(participantId, attack.damage)
+      args.damageTank(participantId, attack.damage, this.id)
     }
     this.attack = null
     this.cooldownTicks = this.intervalTicks()

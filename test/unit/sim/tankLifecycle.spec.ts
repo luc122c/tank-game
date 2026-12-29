@@ -80,6 +80,9 @@ it('damages, kills and respawns the local human with a one-time -5s penalty and 
   expect(events.filter((event) => event.type === 'tank-destroyed')).toHaveLength(1)
   expect(events.filter((event) => event.type === 'tank-damaged').length).toBeGreaterThanOrEqual(2)
   expect(events.find((event) => event.type === 'tank-destroyed')).toMatchObject({ type: 'tank-destroyed', participantId: 'p0' })
+  const damaged = events.find((event) => event.type === 'tank-damaged' && event.participantId === 'p0')
+  expect(damaged).toMatchObject({ type: 'tank-damaged', participantId: 'p0' })
+  if (damaged?.type === 'tank-damaged') expect(damaged.sourceId).toMatch(/^e-/)
 
   const dead = sim.getSnapshot()
   const deadTimer = Math.max(0, timerBeforeDeathTick - 1 - 300)
