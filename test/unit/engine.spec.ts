@@ -1,0 +1,252 @@
+import { expect, it } from 'vitest'
+import { Game } from '~/game/engine'
+import type { RuntimeAdapters, RuntimeAudio, RuntimeRenderer } from '~/game/engine'
+import type { HudSnapshot, LevelDefinition, QualityLevel, RunSummary, SimEvent, SimSnapshot } from '~/game/types'
+
+class FakeRaf {
+  time = 0
+  private nextId = 1
+  private queue = new Map<number, (time: number) => void>()
+  now = () => this.time
+  raf = (callback: (time: number) => void) => {
+    const id = this.nextId
+    this.nextId += 1
+    this.queue.set(id, callback)
+    return id
+  }
+
+  cancelRaf = (id: number) => {
+    this.queue.delete(id)
+  }
+
+  get pending(): number {
+    return this.queue.size
+  }
+
+  frame(deltaMs: number): void {
+    this.time += deltaMs
+    const entries = [...this.queue.entries()]
+    this.queue.clear()
+    for (const [, callback] of entries) callback(this.time)
+  }
+}
+
+class FakeRenderer implements RuntimeRenderer {
+  initLevel: LevelDefinition | null = null
+  progress: number[] = []
+  failWith: string | null = null
+  snapshots: SimSnapshot[] = []
+  eventTypes: string[] = []
+  totalEvents = 0
+  renderAlphas: number[] = []
+  qualities: QualityLevel[] = []
+  reducedMotionCalls: boolean[] = []
+  resizes: [number, number, number][] = []
+  disposed = false
+
+  async init(level: LevelDefinition, onProgress?: (fraction: number) => void): Promise<void> {
+    this.initLevel = level
+    onProgress?.(0.4)
+    if (this.failWith) throw new Error(this.failWith)
+    onProgress?.(1)
+  }
+
+  sync(snapshot: SimSnapshot, events: SimEvent[]): void {
+    this.snapshots.push(snapshot)
+    this.totalEvents += events.length
+    for (const event of events) this.eventTypes.push(event.type)
+  }
+
+  render(alpha: number): void {
+    this.renderAlphas.push(alpha)
+  }
+
+  resize(width: number, height: number, dpr: number): void {
+    this.resizes.push([width, height, dpr])
+  }
+
+  setQuality(quality: QualityLevel): void {
+    this.qualities.push(quality)
+  }
+
+  setReducedMotion(reducedMotion: boolean): void {
+    this.reducedMotionCalls.push(reducedMotion)
+  }
+
+  dispose(): void {
+    this.disposed = true
+  }
+}
+
+class FakeAudio implements RuntimeAudio {
+  unlockCalls = 0
+  played: SimEvent[] = []
+  volumes: [number, number][] = []
+  music: boolean[] = []
+  disposed = false
+
+  async unlock(): Promise<void> {
+    this.unlockCalls += 1
+  }
+
+  play(event: SimEvent): void {
+    this.played.push(event)
+  }
+
+  setVolumes(sfx: number, music: number): void {
+    this.volumes.push([sfx, music])
+  }
+
+  setMusic(active: boolean): void {
+    this.music.push(active)
+  }
+
+  dispose(): void {
+    this.disposed = true
+  }
+}
+
+function makeGame(options: { failWith?: string } = {}) {
+  const raf = new FakeRaf()
+  const renderer = new FakeRenderer()
+  if (options.failWith) renderer.failWith = options.failWith
+  const audio = new FakeAudio()
+  const adapters: RuntimeAdapters = {
+    createRenderer: () => renderer,
+    createAudio: () => audio,
+  }
+  const loading: (number | null)[] = []
+  const huds: HudSnapshot[] = []
+  const results: RunSummary[] = []
+  const pauses: boolean[] = []
+  const game = new Game({
+    canvas: {} as HTMLCanvasElement,
+    quality: 'high',
+    reducedMotion: false,
+    sfxVolume: 0.7,
+    musicVolume: 0.5,
+    adapters,
+    callbacks: {
+      onHud: (hud) => huds.push(hud),
+      onResult: (result) => results.push(result),
+      onPause: (paused) => pauses.push(paused),
+      onLoading: (progress) => loading.push(progress),
+    },
+    now: raf.now,
+    raf: raf.raf,
+    cancelRaf: raf.cancelRaf,
+    inputTarget: null,
+  })
+  return { game, raf, renderer, audio, adapters, loading, huds, results, pauses }
+}
+
+it('prepare forwards renderer progress to onLoading and resolves', async () => {
+  const { game, renderer, loading, raf } = makeGame()
+  await expect(game.prepare()).resolves.toBeUndefined()
+  expect(renderer.initLevel?.id).toBe('city')
+  expect(loading).toEqual([null, 0.4, 1])
+  expect(raf.pending).toBe(0)
+  expect(renderer.snapshots).toEqual([])
+  game.destroy()
+})
+
+it('prepare rejects with a friendly error when renderer init fails and does not start the loop', async () => {
+  const { game, renderer, loading, raf, results } = makeGame({ failWith: 'Simulated GPU failure' })
+  await expect(game.prepare()).rejects.toThrow(/Could not load the game/i)
+  expect(loading).toEqual([null, 0.4])
+  expect(raf.pending).toBe(0)
+  expect(renderer.snapshots).toEqual([])
+  expect(results).toEqual([])
+  game.start()
+  raf.frame(50)
+  expect(renderer.snapshots).toEqual([])
+  game.destroy()
+})
+
+it('steps the sim with a four-tank squad, forwards events to renderer/audio and throttles HUD updates', async () => {
+  const { game, raf, renderer, audio, loading, huds } = makeGame()
+  await game.prepare()
+  game.start()
+  expect(audio.unlockCalls).toBe(1)
+  expect(audio.music).toEqual([true])
+  expect(raf.pending).toBe(1)
+
+  for (let index = 0; index < 3; index += 1) raf.frame(50)
+  expect(renderer.snapshots).toHaveLength(9)
+  const last = renderer.snapshots.at(-1)!
+  expect(last.tanks.map((tank) => tank.participantId)).toEqual(['p0', 'p1', 'p2', 'p3'])
+  expect(last.phase?.stage).toBe('intro')
+  expect(renderer.eventTypes).toContain('phase-intro')
+  expect(renderer.renderAlphas).toHaveLength(3)
+  expect(audio.played).toHaveLength(renderer.totalEvents)
+  // Tick 1 emits phase-intro (immediate HUD); tick 7 is the next 6-tick HUD update.
+  expect(huds).toHaveLength(2)
+  expect(huds[0]?.allies.map((ally) => ally.name)).toEqual(['Alpha', 'Bravo', 'Charlie'])
+  expect(loading).toEqual([null, 0.4, 1])
+
+  for (let index = 0; index < 22; index += 1) raf.frame(50)
+  const playing = renderer.snapshots.at(-1)!
+  expect(playing.phase?.stage).toBe('playing')
+  expect(renderer.eventTypes).toContain('phase-started')
+  expect(audio.played.length).toBe(renderer.totalEvents)
+  expect(audio.played.some((event) => event.type === 'phase-intro')).toBe(true)
+
+  // Pause stops ticks, clears music/inputs and notifies; resume unlocks and continues.
+  game.setTouch('fire', true)
+  game.pause()
+  expect(audio.music.at(-1)).toBe(false)
+  const tickCountAtPause = renderer.snapshots.length
+  const playedAtPause = audio.played.length
+  raf.frame(50)
+  raf.frame(50)
+  expect(renderer.snapshots).toHaveLength(tickCountAtPause)
+  expect(audio.played).toHaveLength(playedAtPause)
+
+  game.resume()
+  expect(audio.unlockCalls).toBe(2)
+  expect(audio.music.at(-1)).toBe(true)
+  raf.frame(50)
+  expect(renderer.snapshots.length).toBeGreaterThan(tickCountAtPause)
+  expect(game).toBeTruthy()
+  game.destroy()
+})
+
+it('reports results once, stops the loop, restarts into a fresh squad run and supports runtime setters', async () => {
+  const { game, raf, renderer, audio, huds, results, pauses } = makeGame()
+  await game.prepare()
+  game.start()
+
+  for (let frame = 0; frame < 1400 && results.length === 0; frame += 1) raf.frame(250)
+  expect(results).toHaveLength(1)
+  expect(['win', 'run-over']).toContain(results[0]!.outcome)
+  expect(Number.isFinite(results[0]!.score)).toBe(true)
+  expect(renderer.snapshots.at(-1)?.ended).toBe(true)
+  expect(huds.at(-1)?.stage).toBe('results')
+  expect(raf.pending).toBe(0)
+  expect(audio.music.at(-1)).toBe(false)
+  const syncCountAtResult = renderer.snapshots.length
+  raf.frame(250)
+  expect(renderer.snapshots).toHaveLength(syncCountAtResult)
+
+  game.setQuality('low')
+  expect(renderer.qualities.at(-1)).toBe('low')
+  game.setVolumes(0.2, 0.3)
+  expect(audio.volumes.at(-1)).toEqual([0.2, 0.3])
+  game.setReducedMotion(true)
+  expect(renderer.reducedMotionCalls.at(-1)).toBe(true)
+
+  game.restart()
+  expect(raf.pending).toBe(1)
+  expect(audio.music.at(-1)).toBe(true)
+  raf.frame(50)
+  const fresh = renderer.snapshots.at(-1)!
+  expect(fresh.phase).toMatchObject({ id: 'swarm', stage: 'intro' })
+  expect(fresh.tanks).toHaveLength(4)
+  expect(fresh.score).toBe(0)
+  expect(pauses).toEqual([])
+
+  game.destroy()
+  expect(renderer.disposed).toBe(true)
+  expect(audio.disposed).toBe(true)
+  expect(raf.pending).toBe(0)
+})
