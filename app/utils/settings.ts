@@ -15,6 +15,18 @@ function normalizeVolume(value: unknown, fallback: number): number {
   return Math.min(1, Math.max(0, value))
 }
 
+export function systemPrefersReducedMotion(): boolean {
+  return typeof window !== 'undefined'
+    && typeof window.matchMedia === 'function'
+    && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
+export function initialSettings(): GameSettings {
+  const settings = structuredClone(DEFAULT_SETTINGS)
+  settings.reducedMotion = systemPrefersReducedMotion()
+  return settings
+}
+
 export function normalizeSettings(raw: unknown): GameSettings {
   const fallback = (): GameSettings => structuredClone(DEFAULT_SETTINGS)
   try {

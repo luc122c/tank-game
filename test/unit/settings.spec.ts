@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest'
-import { DEFAULT_SETTINGS, normalizeSettings } from '~/utils/settings'
+import { expect, it, vi } from 'vitest'
+import { DEFAULT_SETTINGS, initialSettings, normalizeSettings, systemPrefersReducedMotion } from '~/utils/settings'
 
 it('uses the documented default settings', () => {
   expect(DEFAULT_SETTINGS).toEqual({
@@ -42,4 +42,16 @@ it('clamps volumes, rejects NaN, falls back quality and ignores unknown fields',
   })
   expect(normalizeSettings({ quality: 'low' }).quality).toBe('low')
   expect('extra' in normalizeSettings({ extra: 1 })).toBe(false)
+})
+
+it('follows the system reduced-motion preference for the initial default', () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) })
+  expect(systemPrefersReducedMotion()).toBe(true)
+  expect(initialSettings().reducedMotion).toBe(true)
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) })
+  expect(systemPrefersReducedMotion()).toBe(false)
+  expect(initialSettings().reducedMotion).toBe(false)
+  vi.unstubAllGlobals()
+  expect(systemPrefersReducedMotion()).toBe(false)
+  expect(initialSettings()).toEqual(DEFAULT_SETTINGS)
 })
