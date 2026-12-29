@@ -1,0 +1,27 @@
+# Dependencies and build output
+node_modules/
+.nuxt/
+.output/
+dist/
+*.tsbuildinfo
+
+# Environment and local files
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Local-only copyrighted reference material. Never commit or ship:
+# reference stills, flyers, contact sheets, manuals, press scans and footage.
+research/reference-images/*
+!research/reference-images/manifest.md
+research/source-notes/*.pdf
+research/source-notes/*.png
+research/source-notes/*.jpg
+research/source-notes/*.jpeg
+research/footage/*
+!research/footage/README.md
