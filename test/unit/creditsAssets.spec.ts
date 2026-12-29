@@ -93,7 +93,14 @@ it('maps every public asset file (except public/licenses/**) to a CREDITS localP
   const allPublicFiles = listFiles(publicDir)
     .map((file) => relative(publicDir, file).replaceAll('\\', '/'))
     .filter((path) => !path.startsWith('licenses/'))
-  expect(allPublicFiles).toEqual(expect.arrayContaining(['textures/asphalt.webp', 'textures/concrete.webp', 'textures/facade.webp', 'favicon.svg']))
+  expect(allPublicFiles).toEqual(expect.arrayContaining(['textures/asphalt.webp', 'textures/concrete.webp', 'textures/facade.webp', 'models/quaternius-tank.glb', 'favicon.svg']))
+  const modelCredit = CREDITS.find((entry) => entry.id === 'model-quaternius-tank')
+  expect(modelCredit).toMatchObject({
+    category: 'model',
+    creator: 'Quaternius',
+    licence: 'CC0-1.0',
+    localPath: 'models/quaternius-tank.glb',
+  })
   const localPaths = new Set(CREDITS.map((entry) => entry.localPath).filter(Boolean))
   expect(allPublicFiles.filter((path) => !localPaths.has(path))).toEqual([])
 

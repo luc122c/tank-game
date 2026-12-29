@@ -42,6 +42,15 @@ import type { CityScene } from './cityScene'
 import { FxSystem } from './fx'
 import { chaseCameraTarget } from './camera'
 import { createProceduralSkyTexture } from './sky'
+import {
+  buildSourcedTank,
+  computeTankAim,
+  disposeTankTemplate,
+  loadTankTemplate,
+  setTankAim,
+  setTankWeapon,
+} from './tankModel'
+import type { TankTemplate } from './tankModel'
 
 export type RendererBackendInfo = { backend: 'webgpu' | 'webgl2' }
 
@@ -82,6 +91,7 @@ export class GameRenderer implements RuntimeRenderer {
   private materials: GameMaterials | null = null
   private sunLight: DirectionalLight | null = null
   private skyTexture: Texture | null = null
+  private tankTemplate: TankTemplate | null = null
   private latestSnapshot: SimSnapshot | null = null
   private backendInfo: RendererBackendInfo = { backend: 'webgl2' }
   private viewport = { width: 1280, height: 720, dpr: 1 }
@@ -187,12 +197,22 @@ export class GameRenderer implements RuntimeRenderer {
       const dpr = typeof window !== 'undefined' && window.devicePixelRatio ? window.devicePixelRatio : 1
       this.resize(width, height, dpr)
 
+      try {
+        this.tankTemplate = await loadTankTemplate((fraction) => {
+          onProgress?.(0.5 + 0.2 * fraction)
+        })
+      } catch (error) {
+        this.tankTemplate = null
+        console.warn('tank-game tank model unavailable; using the fallback tank', error)
+      }
+
+      const textureBase = this.tankTemplate ? 0.7 : 0.5
       const textureKeys = level.assets.textures ?? []
       if (textureKeys.length === 0) {
         onProgress?.(1)
       } else {
         await this.loadCityTextures(textureKeys, (fraction) => {
-          onProgress?.(0.5 + 0.5 * fraction)
+          onProgress?.(textureBase + (1 - textureBase) * fraction)
         })
       }
     } catch (error) {
@@ -294,7 +314,10 @@ export class GameRenderer implements RuntimeRenderer {
           }
           allyIndex = Math.min(2, this.tankAllyIndex.get(tank.participantId) ?? 0) as 0 | 1 | 2
         }
-        object = buildTank(tank.role === 'player' ? 'player' : 'ally', allyIndex, this.materials!)
+        const variant = tank.role === 'player' ? 'player' : 'ally'
+        object = this.tankTemplate
+          ? buildSourcedTank(this.tankTemplate, variant, allyIndex, this.materials!)
+          : buildTank(variant, allyIndex, this.materials!)
         object.name = `tank-${tank.participantId}`
         scene.add(object)
         this.tankObjects.set(tank.participantId, object)
@@ -302,6 +325,12 @@ export class GameRenderer implements RuntimeRenderer {
       object.position.set(tank.x, 0, tank.z)
       object.rotation.y = -tank.heading
       object.visible = tank.alive
+      if (this.tankTemplate) {
+        setTankWeapon(object, tank.weapon)
+        const target = tank.lockTargetId ? snapshot.enemies.find((enemy) => enemy.id === tank.lockTargetId) : undefined
+        const aim = computeTankAim(tank, target, this.tankTemplate.gunPivot.y)
+        setTankAim(object, aim.yawRight, aim.pitchUp)
+      }
     }
     for (const [id, object] of this.tankObjects) {
       if (seen.has(id)) continue
@@ -617,6 +646,8 @@ export class GameRenderer implements RuntimeRenderer {
     this.city = null
     this.skyTexture?.dispose()
     this.skyTexture = null
+    disposeTankTemplate(this.tankTemplate)
+    this.tankTemplate = null
     this.scene = null
     this.camera = null
     this.latestSnapshot = null

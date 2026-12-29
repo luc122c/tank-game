@@ -303,6 +303,18 @@ export const CREDITS: CreditEntry[] = [
     usedIn: ['site'],
   },
   {
+    id: 'model-quaternius-tank',
+    category: 'model',
+    title: 'Tank',
+    creator: 'Quaternius',
+    sourceUrl: 'https://poly.pizza/m/jWS1CLA0RO',
+    licence: 'CC0-1.0',
+    licenceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+    changes: 'Recoloured for player and wingman roles; turret and gun re-pivoted for auto-aim; original cannon swapped with custom Rotary/Siege Rocket models at runtime',
+    usedIn: ['city'],
+    localPath: 'models/quaternius-tank.glb',
+  },
+  {
     id: 'texture-asphalt',
     category: 'texture',
     title: 'Asphalt 012 (road texture)',

@@ -18,6 +18,8 @@ import type { Object3D } from 'three/webgpu'
 import { createMaterials, disposeMaterials } from './materials'
 import type { GameMaterials } from './materials'
 import { buildShowcaseModel } from './showcase'
+import { disposeTankTemplate, loadTankTemplate } from './tankModel'
+import type { TankTemplate } from './tankModel'
 import type { ShowcaseModelEntry } from '../../data/modelGuide'
 
 type ViewerAnimation = 'skitter' | 'perch' | null
@@ -40,6 +42,7 @@ export class ModelViewerScene {
   private readonly turntable = new Group()
   private renderer: WebGPURenderer | null = null
   private materials: GameMaterials | null = null
+  private tankTemplate: TankTemplate | null = null
   private pedestal: Mesh | null = null
   private pedestalMaterial: MeshStandardMaterial | null = null
   private accentRing: Mesh | null = null
@@ -71,6 +74,16 @@ export class ModelViewerScene {
     }
 
     this.materials = createMaterials()
+    try {
+      this.tankTemplate = await loadTankTemplate()
+    } catch {
+      this.tankTemplate = null
+    }
+    if (this.disposed) {
+      disposeTankTemplate(this.tankTemplate)
+      this.tankTemplate = null
+      return
+    }
     this.scene.background = new Color('#20232c')
     this.scene.add(new HemisphereLight('#fff8ef', '#313642', 1.8))
     const key = new DirectionalLight('#fff2dd', 2.7)
@@ -141,7 +154,7 @@ export class ModelViewerScene {
 
   setModel(entry: ShowcaseModelEntry): void {
     if (!this.materials) return
-    const object = buildShowcaseModel(entry.id, this.materials)
+    const object = buildShowcaseModel(entry.id, this.materials, this.tankTemplate)
     if (!object) throw new Error(`Unknown showcase model: ${entry.id}`)
     this.clearCurrentModel()
 
@@ -210,6 +223,8 @@ export class ModelViewerScene {
     this.accentMaterial?.dispose()
     this.accentMaterial = null
     this.scene.clear()
+    disposeTankTemplate(this.tankTemplate)
+    this.tankTemplate = null
     if (this.materials) {
       disposeMaterials(this.materials)
       this.materials = null

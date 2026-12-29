@@ -11,10 +11,10 @@ import {
   buildTank,
   buildTowerWalker,
 } from './models'
+import { buildSourcedTank } from './tankModel'
+import type { TankTemplate } from './tankModel'
 
 const SHOWCASE_BUILDERS: Record<string, (materials: GameMaterials) => Object3D> = {
-  'player-tank': (materials) => buildTank('player', 0, materials),
-  'wingman-tank': (materials) => buildTank('ally', 0, materials),
   'skitter': (materials) => buildSkitter(materials),
   'skitter-volatile': (materials) => buildSkitter(materials, true),
   'perch': (materials) => buildPerch(materials),
@@ -34,6 +34,16 @@ const SHOWCASE_BUILDERS: Record<string, (materials: GameMaterials) => Object3D> 
   'prop-vehicle': (materials) => buildProp(3, materials),
 }
 
-export function buildShowcaseModel(id: string, materials: GameMaterials): Object3D | null {
+export function buildShowcaseModel(
+  id: string,
+  materials: GameMaterials,
+  tankTemplate: TankTemplate | null = null,
+): Object3D | null {
+  if (id === 'player-tank' || id === 'wingman-tank') {
+    const variant = id === 'player-tank' ? 'player' : 'ally'
+    return tankTemplate
+      ? buildSourcedTank(tankTemplate, variant, 0, materials)
+      : buildTank(variant, 0, materials)
+  }
   return SHOWCASE_BUILDERS[id]?.(materials) ?? null
 }
