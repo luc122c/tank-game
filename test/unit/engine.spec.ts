@@ -106,7 +106,25 @@ class FakeAudio implements RuntimeAudio {
   }
 }
 
-function makeGame(options: { failWith?: string } = {}) {
+class FakeInputTarget {
+  private readonly listeners = new Map<string, Set<(event: Record<string, unknown>) => void>>()
+
+  addEventListener(type: string, listener: (event: Record<string, unknown>) => void): void {
+    const set = this.listeners.get(type) ?? new Set()
+    set.add(listener)
+    this.listeners.set(type, set)
+  }
+
+  removeEventListener(type: string, listener: (event: Record<string, unknown>) => void): void {
+    this.listeners.get(type)?.delete(listener)
+  }
+
+  dispatch(type: string, event: Record<string, unknown>): void {
+    for (const listener of [...(this.listeners.get(type) ?? [])]) listener(event)
+  }
+}
+
+function makeGame(options: { failWith?: string; inputTarget?: EventTarget | null } = {}) {
   const raf = new FakeRaf()
   const renderer = new FakeRenderer()
   if (options.failWith) renderer.failWith = options.failWith
@@ -135,7 +153,7 @@ function makeGame(options: { failWith?: string } = {}) {
     now: raf.now,
     raf: raf.raf,
     cancelRaf: raf.cancelRaf,
-    inputTarget: null,
+    inputTarget: options.inputTarget ?? null,
   })
   return { game, raf, renderer, audio, adapters, loading, huds, results, pauses }
 }
@@ -152,7 +170,11 @@ it('prepare forwards renderer progress to onLoading and resolves', async () => {
 
 it('prepare rejects with a friendly error when renderer init fails and does not start the loop', async () => {
   const { game, renderer, loading, raf, results } = makeGame({ failWith: 'Simulated GPU failure' })
-  await expect(game.prepare()).rejects.toThrow(/Could not load the game/i)
+  const error = await game.prepare().catch((reason: unknown) => reason)
+  expect(error).toBeInstanceOf(Error)
+  expect((error as Error).message).toMatch(/Could not load the game/i)
+  expect((error as Error).cause).toBeInstanceOf(Error)
+  expect(((error as Error).cause as Error).message).toBe('Simulated GPU failure')
   expect(loading).toEqual([null, 0.4])
   expect(raf.pending).toBe(0)
   expect(renderer.snapshots).toEqual([])
@@ -209,6 +231,63 @@ it('steps the sim with a four-tank squad, forwards events to renderer/audio and 
   expect(renderer.snapshots.length).toBeGreaterThan(tickCountAtPause)
   expect(game).toBeTruthy()
   game.destroy()
+})
+
+it('does not consume gameplay key defaults while paused or on results and reattaches on resume/restart', async () => {
+  const target = new FakeInputTarget()
+  const { game, raf, results } = makeGame({ inputTarget: target as unknown as EventTarget })
+  const fireKey = () => ({
+    key: ' ',
+    code: 'Space',
+    repeat: false,
+    prevented: false,
+    preventDefault(this: { prevented: boolean }) {
+      this.prevented = true
+    },
+  })
+  await game.prepare()
+  game.start()
+  const playingKey = fireKey()
+  target.dispatch('keydown', playingKey)
+  expect(playingKey.prevented).toBe(true)
+  target.dispatch('keyup', { key: ' ', code: 'Space' })
+
+  game.pause()
+  const pausedKey = fireKey()
+  target.dispatch('keydown', pausedKey)
+  expect(pausedKey.prevented).toBe(false)
+  game.resume()
+  const resumedKey = fireKey()
+  target.dispatch('keydown', resumedKey)
+  expect(resumedKey.prevented).toBe(true)
+  target.dispatch('keyup', { key: ' ', code: 'Space' })
+
+  for (let frame = 0; frame < 1400 && results.length === 0; frame += 1) raf.frame(250)
+  expect(results).toHaveLength(1)
+  const resultsKey = fireKey()
+  target.dispatch('keydown', resultsKey)
+  expect(resultsKey.prevented).toBe(false)
+  game.restart()
+  const restartedKey = fireKey()
+  target.dispatch('keydown', restartedKey)
+  expect(restartedKey.prevented).toBe(true)
+  game.destroy()
+})
+
+it('forwards validated viewport resizes to the renderer until destroyed', async () => {
+  const { game, renderer } = makeGame()
+  await game.prepare()
+  game.resize(844, 390, 2)
+  expect(renderer.resizes.at(-1)).toEqual([844, 390, 2])
+  game.resize(0, 390, 2)
+  game.resize(Number.NaN, 390, 2)
+  expect(renderer.resizes.at(-1)).toEqual([844, 390, 2])
+  game.resize(390, 844, 3)
+  expect(renderer.resizes.at(-1)).toEqual([390, 844, 3])
+
+  game.destroy()
+  game.resize(100, 100, 1)
+  expect(renderer.resizes.at(-1)).toEqual([390, 844, 3])
 })
 
 it('reports results once, stops the loop, restarts into a fresh squad run and supports runtime setters', async () => {

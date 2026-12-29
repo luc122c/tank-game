@@ -101,8 +101,11 @@ it('ResultsOverlay renders all result fields including wingmen down, emits retry
   expect(runOver.text()).toContain('Wingmen down: 0')
 })
 
-it('PauseOverlay emits resume/restart/quit and updates persisted settings', async () => {
+it('PauseOverlay emits resume/restart/quit, updates persisted settings and exposes the profile editor', async () => {
   const page = await mountSuspended(PauseOverlay)
+  expect(page.text()).toContain('Profile')
+  expect(page.text()).toContain('Callsign')
+  expect(page.find('input[type="text"], textarea').exists()).toBe(false)
   expect(page.findAll('button').find((button) => button.text() === 'Low')).toBeTruthy()
   await page.findAll('button').find((button) => button.text() === 'Low')!.trigger('click')
   await page.findAll('button').find((button) => button.text() === 'Reduced motion: Off')!.trigger('click')

@@ -36,7 +36,7 @@ function toggleSound(): void {
 
 <template>
   <section class="overlay start-overlay" aria-labelledby="start-title">
-    <p class="eyebrow">Four-tank squad · city run</p>
+    <p class="eyebrow">Four-tank squad · city district</p>
     <h2 id="start-title">Ready, {{ displayName }}?</h2>
     <p class="muted">You lead Alpha, Bravo and Charlie: clear 100 robots, break the mini-boss, then bring down the boss.</p>
 

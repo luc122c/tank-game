@@ -1,14 +1,31 @@
+import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { $fetch, setup } from '@nuxt/test-utils/e2e'
+import { $fetch, setup, useTestContext } from '@nuxt/test-utils/e2e'
+
+const rootDir = fileURLToPath(new URL('../..', import.meta.url))
 
 await setup({
-  rootDir: fileURLToPath(new URL('../..', import.meta.url)),
+  rootDir,
   build: true,
   server: true,
 })
 
 const forbidden = ['Tank! Tank! Tank!', 'City Run', 'Tank Rodeo', 'tanktanktank']
+
+function builtTextFiles(dir: string): string[] {
+  const files: string[] = []
+  for (const entry of readdirSync(dir)) {
+    const full = join(dir, entry)
+    if (statSync(full).isDirectory()) {
+      files.push(...builtTextFiles(full))
+    } else if (/\.(?:html|js|mjs|json|css|svg|txt|md|xml)$/i.test(entry)) {
+      files.push(full)
+    }
+  }
+  return files
+}
 
 describe('public static routes', () => {
   it('serves the landing page with Play and How to Play links', async () => {
@@ -52,5 +69,22 @@ describe('public static routes', () => {
     expect(play).toContain('<div id="__nuxt">')
     expect(play).not.toContain('Internal Server Error')
     expect(play).toContain('/_nuxt/')
+  })
+
+  it('ships no forbidden names in the built HTML or client JS chunks', () => {
+    const ctx = useTestContext()
+    const outputDir = ctx.nuxt?.options.nitro?.output?.dir ?? join(rootDir, '.output')
+    const files = builtTextFiles(join(outputDir, 'public'))
+    expect(files.some((file) => /\.m?js$/.test(file))).toBe(true)
+    const leaks: string[] = []
+    for (const file of files) {
+      const content = readFileSync(file, 'utf8').toLowerCase()
+      for (const term of forbidden) {
+        if (content.includes(term.toLowerCase())) {
+          leaks.push(`${relative(rootDir, file)}: ${term}`)
+        }
+      }
+    }
+    expect(leaks).toEqual([])
   })
 })

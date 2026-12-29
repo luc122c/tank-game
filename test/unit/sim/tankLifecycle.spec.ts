@@ -123,7 +123,89 @@ it('damages, kills and respawns the local human with a one-time -5s penalty and 
   expect(sim.getSnapshot().phase?.timerTicks).toBeLessThan(deadTimer)
 })
 
-it('applies the timer penalty to zero and ends the run as Run Over on the next tick during respawn', () => {
+it('ends as Run Over instead of clearing the phase when the respawn penalty reaches zero on the same tick as the quota kill', () => {
+  const phase: PhaseDefinition = {
+    id: 'swarm',
+    kind: 'swarm',
+    title: 'Race',
+    intro: { text: 'Race', durationTicks: 1 },
+    timerSec: 3,
+    objectives: [{ type: 'destroy-quota', enemyKinds: ['skitter'], count: 1 }],
+    spawn: {
+      type: 'swarm',
+      quotaByKind: { skitter: 1, perch: 1 },
+      volatileChance: 0,
+      activeCap: { high: 2, low: 2 },
+      spawnIntervalTicks: 1,
+    },
+    onClear: [],
+    onFail: 'end-run',
+  }
+  const level = makeTestLevel({
+    allyStarts: [],
+    arena: { width: 10, depth: 10 },
+    tankStart: { x: 0, z: 3.5 },
+    phases: [phase],
+  })
+  class HurtSim extends GameSim {
+    hurt(participantId: string, amount: number) {
+      const events: SimEvent[] = []
+      this.damageTank(participantId, amount, events)
+      return events
+    }
+  }
+  const sim = new HurtSim({
+    level,
+    mode: PVE_MODE,
+    participants: makeTestParticipants(0),
+    tuning: {
+      tank: { hitInvulnTicks: 1, playerRespawnPenaltyTicks: 300 },
+      swarm: {
+        skitter: { speed: 2, contactDamage: 0, aimRadius: 50 },
+        perch: { projectileSpeed: 3, damage: 8 },
+      },
+    },
+  })
+  startPlaying(sim)
+  sim.hurt('p0', 95)
+  expect(sim.getSnapshot().tanks[0].hp).toBe(5)
+
+  const events: SimEvent[] = []
+  let killedAt = -1
+  for (let tick = 0; tick < 300 && killedAt < 0; tick += 1) {
+    const snapshot = sim.getSnapshot()
+    const player = snapshot.tanks[0]
+    const skitter = snapshot.enemies.find((enemy) => enemy.kind === 'skitter' && enemy.alive)
+    const projectile = snapshot.projectiles.find((candidate) => candidate.ownerKind === 'enemy')
+    const command: InputCommand = { ...NONE }
+    if (skitter) {
+      const desired = Math.atan2(skitter.x - player.x, -(skitter.z - player.z))
+      let diff = desired - player.heading
+      while (diff > Math.PI) diff -= Math.PI * 2
+      while (diff < -Math.PI) diff += Math.PI * 2
+      if (diff > 0.01) command.right = true
+      else if (diff < -0.01) command.left = true
+      // Wait until the lethal perch projectile is about to hit the player on this tick.
+      const lethalNow = projectile !== undefined
+        && Math.hypot(projectile.x - player.x, projectile.z - player.z) <= (1.3 + 0.6) + (3 / 60) + 1e-6
+      command.fire = lethalNow && player.lockTargetId === skitter.id
+    }
+    const tickEvents = sim.step({ p0: command })
+    events.push(...tickEvents)
+    if (tickEvents.some((event) => event.type === 'run-ended' || event.type === 'phase-cleared')) {
+      killedAt = tick
+    }
+  }
+  expect(killedAt).toBeGreaterThanOrEqual(0)
+  expect(events.some((event) => event.type === 'tank-destroyed' && event.participantId === 'p0')).toBe(true)
+  expect(events.some((event) => event.type === 'enemy-killed')).toBe(true)
+  expect(events.some((event) => event.type === 'phase-cleared')).toBe(false)
+  expect(events.some((event) => event.type === 'run-ended' && event.result.outcome === 'run-over')).toBe(true)
+  expect(sim.getSnapshot().phase?.index).toBe(0)
+  expect(sim.getResult()).toMatchObject({ outcome: 'run-over', phaseId: 'swarm', phaseIndex: 0 })
+})
+
+it('applies the timer penalty to zero and ends the run as Run Over during respawn', () => {
   const sim = makeDangerSim({ timerSec: 1 })
   startPlaying(sim)
   const events: SimEvent[] = []

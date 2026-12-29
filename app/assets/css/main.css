@@ -627,7 +627,8 @@ a:hover {
   margin-bottom: 0.35rem;
 }
 
-.start-overlay .profile-editor {
+.start-overlay .profile-editor,
+.pause-overlay .profile-editor {
   text-align: left;
 }
 

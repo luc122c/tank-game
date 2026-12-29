@@ -114,6 +114,11 @@ it('configures shared PostgreSQL with init SQL, local-path PVCs, UTC and pg_dump
   expect(statefulset).toContain('PGTZ')
   expect(statefulset).toContain('storageClassName: local-path')
   expect(statefulset).toContain('serviceName: postgres')
+  // postgres:17.12-alpine creates the postgres user as UID/GID 70 (verified in the image).
+  expect(statefulset).toContain('runAsUser: 70')
+  expect(statefulset).toContain('runAsGroup: 70')
+  expect(statefulset).toContain('fsGroup: 70')
+  expect(statefulset).not.toMatch(/runAsUser:\s*999\b/)
   expect(statefulset).toMatch(/readinessProbe:/)
   expect(statefulset).toMatch(/livenessProbe:/)
   expect(read('deploy/k8s/postgres/init-configmap.yaml')).toMatch(/CREATE DATABASE umami OWNER umami/)

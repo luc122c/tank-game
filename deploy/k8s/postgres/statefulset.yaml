@@ -19,9 +19,10 @@ spec:
         app.kubernetes.io/component: postgres
     spec:
       securityContext:
-        runAsUser: 999
-        runAsGroup: 999
-        fsGroup: 999
+        # postgres:17.12-alpine creates the postgres user as UID/GID 70.
+        runAsUser: 70
+        runAsGroup: 70
+        fsGroup: 70
         seccompProfile:
           type: RuntimeDefault
       containers:

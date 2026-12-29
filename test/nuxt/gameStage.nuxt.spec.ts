@@ -24,6 +24,7 @@ const mocks = vi.hoisted(() => {
     volumeCalls: [number, number][] = []
     reducedMotionCalls: boolean[] = []
     touchCalls: [string, boolean][] = []
+    resizeCalls: [number, number, number][] = []
 
     constructor(options: any) {
       this.options = options
@@ -72,6 +73,10 @@ const mocks = vi.hoisted(() => {
 
     setTouch(action: string, pressed: boolean) {
       this.touchCalls.push([action, pressed])
+    }
+
+    resize(width: number, height: number, dpr: number) {
+      this.resizeCalls.push([width, height, dpr])
     }
 
     destroy() {
@@ -248,6 +253,12 @@ it('shows loading progress, transitions start -> playing -> results, saves the r
   expect(page.text()).not.toContain('Ready,')
   expect(telemetry.trackCalls).toContainEqual(['run_started', { quality: 'high' }])
 
+  game.emitHud(makeHud({ stage: 'intro', phaseLabel: 'Swarm' }))
+  await nextTick()
+  expect(page.text()).toContain('Get ready')
+  expect(page.text()).toContain('Swarm')
+  expect(page.text()).toContain('Destroy 100 robots')
+
   game.emitHud(makeHud())
   await nextTick()
   expect(page.text()).toContain('Score 120')
@@ -400,6 +411,34 @@ it('auto-pauses on a coarse-pointer portrait device, shows the rotate prompt, an
   await nextTick()
   expect(game.resumeCalls).toBe(1)
   expect(page.text()).not.toContain('Paused')
+})
+
+it('resizes the game renderer on window/orientation changes and stops listening after unmount', async () => {
+  const page = await mountStage()
+  const game = mocks.instances[0]
+  await settle()
+  const canvas = page.get('canvas').element as HTMLCanvasElement
+  const dpr = window.devicePixelRatio || 1
+
+  Object.defineProperty(canvas, 'clientWidth', { configurable: true, value: 390 })
+  Object.defineProperty(canvas, 'clientHeight', { configurable: true, value: 844 })
+  window.dispatchEvent(new Event('resize'))
+  await nextTick()
+  expect(game.resizeCalls.at(-1)).toEqual([390, 844, dpr])
+
+  Object.defineProperty(canvas, 'clientWidth', { configurable: true, value: 844 })
+  Object.defineProperty(canvas, 'clientHeight', { configurable: true, value: 390 })
+  window.dispatchEvent(new Event('orientationchange'))
+  await nextTick()
+  expect(game.resizeCalls.at(-1)).toEqual([844, 390, dpr])
+
+  const callsBeforeUnmount = game.resizeCalls.length
+  page.unmount()
+  wrapper = null
+  window.dispatchEvent(new Event('resize'))
+  window.dispatchEvent(new Event('orientationchange'))
+  await nextTick()
+  expect(game.resizeCalls).toHaveLength(callsBeforeUnmount)
 })
 
 it('does not show the rotate prompt for portrait fine-pointer desktop windows', async () => {

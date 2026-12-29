@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useSettings } from '~/composables/useSettings'
+import ProfileEditor from '~/components/game/ProfileEditor.vue'
 
 const emit = defineEmits<{ resume: []; restart: []; quit: [] }>()
 const { settings, setSfxVolume, setMusicVolume, setReducedMotion, setQuality } = useSettings()
@@ -76,5 +77,7 @@ function onMusicInput(event: Event): void {
         Reduced motion: {{ settings.reducedMotion ? 'On' : 'Off' }}
       </button>
     </div>
+
+    <ProfileEditor />
   </section>
 </template>

@@ -11,20 +11,40 @@ The first release is planned as a free, English-language PvE browser game for de
 - local-only profile, scores and settings, plus self-hosted Umami analytics and GlitchTip error reporting
 - static site deployed on self-hosted Kubernetes (k3s/Rancher) behind Cloudflare Tunnel
 
-Status: planning is complete and implementation follows the plan below; no application code exists yet.
+Status: the MVP implementation is complete on `feat/mvp` (one city level, four-tank squad, three phases, WebGPU-first renderer with WebGL 2 fallback, self-hosted analytics/error tracking and k3s deployment assets). The public title, live cluster rollout and real-device manual QA are still pending; see `deploy/README.md` and `docs/qa/manual-checklist.md`.
 
 ## Docs
 
 - [Design spec](docs/superpowers/specs/2026-12-28-browser-tank-game-design.md): the full game, technical and deployment design.
 - [Implementation plan](docs/superpowers/plans/2026-12-28-browser-tank-game-implementation.md): 17-task TDD implementation plan.
+- [Deployment runbook](deploy/README.md): k3s/Rancher assets, Cloudflare Tunnel/Access, source maps, backups and restore.
+- [Manual QA checklist](docs/qa/manual-checklist.md): automated evidence and owner-pending hardware/live checks.
 - [Research pack](research/README.md): research notes and sources.
 - [Decisions log](research/refinements/decisions.md): locked requirements, future directions and change history.
+
+## Development
+
+```bash
+npm ci
+npm run dev       # local dev server
+npm run generate  # static build into .output/public
+npm test          # unit + Nuxt + e2e tests
+npx nuxt typecheck
+```
+
+Use `/play?renderer=webgl` to force the WebGL 2 fallback for QA. Dev/test defaults leave Umami and GlitchTip endpoints empty, so no tracker or error-report requests are made.
 
 ## Repository layout
 
 ```text
+app/                      Nuxt/Vue site, game simulation, renderer, HUD and overlays
+deploy/                   Caddy web image, k3s manifests, GlitchTip wrapper chart and runbook
 docs/superpowers/specs/   design spec
 docs/superpowers/plans/   implementation plan
+docs/qa/                  automated evidence and manual checklist
+public/                   textures and licence/notice files
+scripts/                  third-party notices generator
+test/                     unit, Nuxt and e2e tests
 research/                 research notes, sources and decisions (text only)
 ```
 
@@ -34,11 +54,9 @@ The research studied screenshots, flyers, contact sheets, press scans and manual
 
 The committed text files in `research/reference-images/manifest.md`, `research/source-notes/` and `research/footage/` contain only links, provenance records and notes.
 
-## Licence policy (planned)
+## Licence policy
 
 - Code: MIT.
 - Original assets (models, textures, audio, UI, writing): CC BY 4.0.
 - Third-party assets: CC0, CC BY 4.0 or CC BY 3.0 only, with CC BY-SA 4.0 as a deliberate exception only.
-- Every dependency and asset will be listed on the site's `/credits` and `/licences` pages from one manifest.
-
-Licence files and the credits manifest are added when the app scaffold lands.
+- Every dependency and asset is listed on the site's `/credits` and `/licences` pages from one manifest (`app/data/credits.ts`). Regenerate `public/licenses/THIRD-PARTY-NOTICES.md` with `npm run licences:notices` when dependencies change.

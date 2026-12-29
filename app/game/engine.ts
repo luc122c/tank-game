@@ -124,8 +124,8 @@ export class Game {
         this.options.callbacks.onLoading(fraction)
       })
       this.prepared = true
-    } catch {
-      throw new Error('Could not load the game. Please try again.')
+    } catch (error) {
+      throw new Error('Could not load the game. Please try again.', { cause: error })
     }
   }
 
@@ -146,6 +146,7 @@ export class Game {
     if (!this.prepared || this.destroyed) return
     this.loop.stop()
     this.sim = this.makeSim()
+    this.input.attach()
     this.input.clear()
     this.resultReported = false
     this.ticksSinceHud = 0
@@ -160,6 +161,7 @@ export class Game {
     if (!this.running || this.paused || this.destroyed) return
     this.paused = true
     this.input.clear()
+    this.input.detach()
     this.loop.setPaused(true)
     this.audio.setMusic(false)
     this.options.callbacks.onPause(true)
@@ -168,6 +170,7 @@ export class Game {
   resume(): void {
     if (!this.running || !this.paused || this.destroyed) return
     this.paused = false
+    this.input.attach()
     this.input.clear()
     void this.audio.unlock()
     this.audio.setMusic(true)
@@ -189,6 +192,13 @@ export class Game {
   setReducedMotion(value: boolean): void {
     this.reducedMotion = value
     this.renderer.setReducedMotion?.(value)
+  }
+
+  resize(width: number, height: number, dpr = 1): void {
+    if (this.destroyed) return
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return
+    const ratio = Number.isFinite(dpr) && dpr > 0 ? dpr : 1
+    this.renderer.resize(width, height, ratio)
   }
 
   setTouch(action: InputAction, pressed: boolean): void {
@@ -233,6 +243,7 @@ export class Game {
       this.running = false
       this.paused = false
       this.loop.stop()
+      this.input.detach()
       this.audio.setMusic(false)
       this.options.callbacks.onResult({ ...result })
     }

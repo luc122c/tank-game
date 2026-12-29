@@ -45,10 +45,15 @@ const analytics = useAnalytics()
 let game: Game | null = null
 let destroyed = false
 let announcedPhaseIndex = -1
+let resizeObserver: ResizeObserver | null = null
 
 const bestResult = scores.best(CITY_LEVEL.id)
 const bestScore = computed(() => bestResult.value?.score ?? null)
 const topResults = computed(() => scores.top(CITY_LEVEL.id).value)
+const phaseInstruction = computed(() => {
+  const current = hud.value
+  return current ? CITY_LEVEL.phases[current.phaseIndex]?.intro.text : undefined
+})
 
 const loadingLabel = computed(() => {
   if (loadingProgress.value === null) return 'Loading…'
@@ -167,6 +172,16 @@ async function handleResult(summary: RunSummary): Promise<void> {
   }
 }
 
+function resizeGame(): void {
+  const canvas = canvasRef.value
+  if (!canvas || !game) return
+  const width = canvas.clientWidth
+  const height = canvas.clientHeight
+  if (width <= 0 || height <= 0) return
+  const dpr = typeof window !== 'undefined' && window.devicePixelRatio > 0 ? window.devicePixelRatio : 1
+  game.resize(width, height, dpr)
+}
+
 async function prepareGame(): Promise<void> {
   state.value = 'loading'
   loadingProgress.value = null
@@ -175,6 +190,7 @@ async function prepareGame(): Promise<void> {
     if (!game) await createGame()
     await game!.prepare()
     if (destroyed) return
+    resizeGame()
     state.value = 'start'
   } catch (error) {
     if (destroyed) return
@@ -251,15 +267,31 @@ watch(
 
 onMounted(async () => {
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibilityChange)
-  if (typeof window !== 'undefined') window.addEventListener('blur', onWindowBlur)
+  if (typeof window !== 'undefined') {
+    window.addEventListener('blur', onWindowBlur)
+    window.addEventListener('resize', resizeGame)
+    window.addEventListener('orientationchange', resizeGame)
+    window.visualViewport?.addEventListener('resize', resizeGame)
+  }
   await nextTick()
+  if (canvasRef.value && typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => resizeGame())
+    resizeObserver.observe(canvasRef.value)
+  }
   await prepareGame()
 })
 
 onBeforeUnmount(() => {
   destroyed = true
   if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange)
-  if (typeof window !== 'undefined') window.removeEventListener('blur', onWindowBlur)
+  if (typeof window !== 'undefined') {
+    window.removeEventListener('blur', onWindowBlur)
+    window.removeEventListener('resize', resizeGame)
+    window.removeEventListener('orientationchange', resizeGame)
+    window.visualViewport?.removeEventListener('resize', resizeGame)
+  }
+  resizeObserver?.disconnect()
+  resizeObserver = null
   releaseHeldTouch()
   try {
     game?.destroy()
@@ -281,7 +313,7 @@ onBeforeUnmount(() => {
       :avatar="profile.avatar"
       :on-pause="pauseGame"
     />
-    <PhaseCard v-if="hud && state === 'playing' && hud.stage === 'intro'" :title="hud.phaseLabel" />
+    <PhaseCard v-if="hud && state === 'playing' && hud.stage === 'intro'" :title="hud.phaseLabel" :text="phaseInstruction" />
     <TouchControls v-if="showTouchControls" @touch="handleTouch" />
 
     <div v-if="state === 'loading'" class="stage-overlay stage-loading" role="status" aria-live="polite">

@@ -563,20 +563,7 @@ export class GameSim {
 
     this.timerTicks -= 1
     if (this.timerTicks <= 0) {
-      this.timerTicks = 0
-      this.ended = true
-      const phase = this.currentPhase()
-      this.result = {
-        outcome: 'run-over',
-        score: this.score,
-        phaseId: phase.id,
-        phaseIndex: this.phaseIndex,
-        kills: this.kills,
-        durationTicks: this.tick,
-        deaths: this.deaths,
-        allyDeaths: this.allyDeaths,
-      }
-      events.push({ type: 'run-ended', result: { ...this.result } })
+      this.endRunOver(events)
       return events
     }
 
@@ -1092,8 +1079,32 @@ export class GameSim {
     this.pickups = remaining
   }
 
+  private endRunOver(events: SimEvent[]): void {
+    if (this.ended) return
+    this.timerTicks = 0
+    this.ended = true
+    const phase = this.currentPhase()
+    this.result = {
+      outcome: 'run-over',
+      score: this.score,
+      phaseId: phase.id,
+      phaseIndex: this.phaseIndex,
+      kills: this.kills,
+      durationTicks: this.tick,
+      deaths: this.deaths,
+      allyDeaths: this.allyDeaths,
+    }
+    events.push({ type: 'run-ended', result: { ...this.result } })
+  }
+
   private checkObjectives(events: SimEvent[]): void {
     if (this.ended) return
+    // A player respawn penalty can bring the timer to zero mid-tick; timeout still wins the tie
+    // against a quota/boss clear that happens later in the same tick.
+    if (this.timerTicks <= 0) {
+      this.endRunOver(events)
+      return
+    }
     const phase = this.currentPhase()
     let allMet = true
     for (const objective of phase.objectives) {
