@@ -1,7 +1,10 @@
+import { z } from 'zod'
+
 const withoutDebugPages = {
   // Debug pages are dev-only: keep /debug/** out of production/test route scans so no chunks ship.
   pages: { pattern: ['**/*.vue', '!debug/**'] },
 }
+const publicConfigString = () => z.string().default('')
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-28',
@@ -12,11 +15,11 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   runtimeConfig: {
     public: {
-      umamiScriptUrl: '',
-      umamiWebsiteId: '',
-      umamiDomains: '',
-      appRelease: '',
-      appEnvironment: '',
+      umamiScriptUrl: publicConfigString(),
+      umamiWebsiteId: publicConfigString(),
+      umamiDomains: publicConfigString(),
+      appRelease: publicConfigString(),
+      appEnvironment: publicConfigString(),
     },
   },
   app: {

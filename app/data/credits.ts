@@ -130,6 +130,18 @@ export const CREDITS: CreditEntry[] = [
     buildOnly: true,
   },
   {
+    id: 'zod',
+    category: 'library',
+    title: 'Zod',
+    packageName: 'zod',
+    version: '4.6.6',
+    creator: 'Colin McDonnell and Zod contributors',
+    sourceUrl: 'https://zod.dev/',
+    licence: 'MIT',
+    licenceUrl: MIT_URL,
+    buildOnly: true,
+  },
+  {
     id: 'types-node',
     category: 'library',
     title: '@types/node',
