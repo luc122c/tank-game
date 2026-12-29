@@ -3,7 +3,7 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import Privacy from '~/pages/privacy.vue'
 import SiteFooter from '~/components/site/SiteFooter.vue'
 
-it('renders the privacy page with local-only, analytics, error-report and no-tracking sections', async () => {
+it('renders the privacy page with local-only, analytics, error-report, hosting and no-tracking sections', async () => {
   const page = await mountSuspended(Privacy)
   const text = page.text()
   expect(text).toMatch(/Privacy/)
@@ -15,6 +15,8 @@ it('renders the privacy page with local-only, analytics, error-report and no-tra
   expect(text).toMatch(/stack trace/i)
   expect(text).toMatch(/game-load/)
   expect(text).toMatch(/error/i)
+  expect(text).toMatch(/Cloudflare Workers/)
+  expect(text).toMatch(/Hosting and services/i)
   expect(text).toMatch(/self-hosted/i)
   expect(text).toMatch(/no accounts/i)
   expect(text).toMatch(/session replay/i)

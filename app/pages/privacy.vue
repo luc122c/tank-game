@@ -13,8 +13,8 @@
     <h2>Error reports</h2>
     <p>When configured by the site operator, the self-hosted <strong>Umami</strong> tracker also captures unexpected technical errors (uncaught exceptions, unhandled promise rejections and errors our code reports explicitly). Reports contain the error name, message and stack trace, the page path, browser/operating system/device, release and environment labels, a short area tag (for example <code>game-load</code>) and Umami's generated visit/session identifiers used to group occurrences. Before sending, the client strips URL query strings and hashes, redacts email addresses and authentication tokens, and keeps only allowlisted technical fields. Profile data, callsigns, avatars, local scores, saved settings and free text are never included in error reports. Umami shows stack traces as the browser reports them (source maps are not uploaded). Error reporting is optional and a blocked or unavailable endpoint never breaks the game.</p>
 
-    <h2>Self-hosted services</h2>
-    <p>The site, analytics and error-reporting services are operated by the project owner on self-hosted infrastructure. Requests go to the site's own domains rather than third-party cloud analytics or error-tracking services. Server access logs at the hosting layer may include standard technical request data such as IP address, user agent and requested URL, as with any web server.</p>
+    <h2>Hosting and services</h2>
+    <p>The static game site is delivered through <strong>Cloudflare Workers Static Assets</strong>, a third-party hosting and content-delivery service operated by Cloudflare, Inc. Cloudflare may process standard technical request data (such as IP address, user agent, requested URL and security/performance logs) to deliver and protect the site under Cloudflare's terms. Analytics and error reports, when configured, are sent to the project owner's self-hosted <strong>Umami</strong> instance rather than to a third-party cloud analytics or error-tracking service; that server's access logs may likewise include standard technical request data.</p>
 
     <h2>What is never collected</h2>
     <ul>

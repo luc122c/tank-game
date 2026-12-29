@@ -89,10 +89,10 @@ it('lists every installed production package in the generated third-party notice
   expect(notices).toContain('## three@')
 })
 
-it('maps every public asset file (except public/licenses/**) to a CREDITS localPath and checks texture files', () => {
+it('maps every public asset file (except public/licenses/** and hosting metadata) to a CREDITS localPath and checks texture files', () => {
   const allPublicFiles = listFiles(publicDir)
     .map((file) => relative(publicDir, file).replaceAll('\\', '/'))
-    .filter((path) => !path.startsWith('licenses/'))
+    .filter((path) => !path.startsWith('licenses/') && path !== '_headers')
   expect(allPublicFiles).toEqual(expect.arrayContaining(['textures/asphalt.webp', 'textures/concrete.webp', 'textures/facade.webp', 'models/quaternius-tank.glb', 'favicon.svg']))
   const iconCredit = CREDITS.find((entry) => entry.id === 'game-icons')
   expect(iconCredit).toMatchObject({

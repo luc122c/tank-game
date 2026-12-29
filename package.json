@@ -10,6 +10,8 @@
     "build": "nuxt build",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
+    "preview:cloudflare": "npm run generate && wrangler dev",
+    "deploy:cloudflare": "npm run generate && wrangler deploy",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:nuxt": "vitest run --project nuxt",
@@ -32,6 +34,7 @@
     "happy-dom": "^21.0.4",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
-    "vue-tsc": "^3.4.5"
+    "vue-tsc": "^3.4.5",
+    "wrangler": "^4.177.0"
   }
 }

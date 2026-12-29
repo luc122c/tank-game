@@ -65,6 +65,7 @@ describe('public static routes', () => {
     expect(privacy).toMatch(/Umami/)
     expect(privacy).not.toMatch(/GlitchTip/)
     expect(privacy).toMatch(/Error reports/i)
+    expect(privacy).toMatch(/Cloudflare Workers/)
     expect(privacy).toContain('href="/privacy"')
     expect(privacy).not.toMatch(/GDPR compliant/i)
   })

@@ -42,3 +42,8 @@ jobs:
 
       - name: Build static site
         run: npm run generate
+
+      - name: Validate Cloudflare Workers static bundle
+        run: npx wrangler deploy --dry-run
+        env:
+          WRANGLER_SEND_METRICS: false

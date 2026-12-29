@@ -20,7 +20,7 @@ export type CreditEntry = {
 export const CREDIT_CATEGORIES: { id: CreditCategory; label: string }[] = [
   { id: 'original', label: 'Original work' },
   { id: 'library', label: 'Libraries' },
-  { id: 'service', label: 'Self-hosted services' },
+  { id: 'service', label: 'Services and hosting' },
   { id: 'model', label: '3D models' },
   { id: 'texture', label: 'Textures' },
   { id: 'audio', label: 'Audio' },

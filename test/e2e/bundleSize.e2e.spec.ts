@@ -52,7 +52,9 @@ it('tracks the download size of the game route and client bundle', async () => {
     !file.startsWith('_nuxt/')
     && !file.startsWith('licenses/')
     && !file.endsWith('.html')
-    && !file.endsWith('_payload.json'),
+    && !file.endsWith('_payload.json')
+    // Cloudflare metadata is consumed by the host, not downloaded as a site asset.
+    && file !== '_headers',
   )
 
   const playHtml = String(await $fetch('/play'))
