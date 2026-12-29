@@ -91,8 +91,8 @@ it('seeds the city squad with four tanks and three ally HUD entries', () => {
     ['p2', 'ally', 'Bravo'],
     ['p3', 'ally', 'Charlie'],
   ])
-  expect(snapshot.tanks[0]).toMatchObject({ x: 0, z: 18, heading: 0, hp: 100, maxHp: 100, alive: true, weapon: 'cannon', ammo: null })
-  expect(snapshot.tanks[1]).toMatchObject({ x: -4, z: 19, heading: 0 })
+  expect(snapshot.tanks[0]).toMatchObject({ x: 0, z: 26, heading: 0, hp: 100, maxHp: 100, alive: true, weapon: 'cannon', ammo: null })
+  expect(snapshot.tanks[1]).toMatchObject({ x: -5, z: 27, heading: 0 })
   expect(sim.getHud().allies.map((ally) => ally.name)).toEqual(['Alpha', 'Bravo', 'Charlie'])
 })
 

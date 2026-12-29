@@ -19,6 +19,31 @@ it('defines the three-phase city run', () => {
   expect(PVE_MODE).toMatchObject({ id: 'pve', kind: 'pve', participants: { min: 1, max: 4, aiFill: true, teams: false, allowedControls: ['local-human', 'ai'] }, friendlyFire: false, winCondition: 'complete-level', scoring: 'pve', phases: 'level-default' })
 })
 
+it('uses an expanded city arena and keeps every spawn, prop and hero building inside it', () => {
+  expect(CITY_LEVEL.arena).toEqual({ width: 84, depth: 70 })
+  const halfW = CITY_LEVEL.arena.width / 2
+  const halfD = CITY_LEVEL.arena.depth / 2
+  expect(Math.abs(CITY_LEVEL.tankStart.x)).toBeLessThanOrEqual(halfW - 1.3)
+  expect(Math.abs(CITY_LEVEL.tankStart.z)).toBeLessThanOrEqual(halfD - 1.3)
+  for (const start of CITY_LEVEL.allyStarts) {
+    expect(Math.abs(start.x)).toBeLessThanOrEqual(halfW - 1.3)
+    expect(Math.abs(start.z)).toBeLessThanOrEqual(halfD - 1.3)
+  }
+  for (const building of CITY_LEVEL.heroBuildings) {
+    expect(Math.abs(building.x) + building.width / 2).toBeLessThanOrEqual(halfW)
+    expect(Math.abs(building.z) + building.depth / 2).toBeLessThanOrEqual(halfD)
+  }
+  for (const prop of CITY_LEVEL.props) {
+    expect(Math.abs(prop.x) + prop.radius).toBeLessThanOrEqual(halfW)
+    expect(Math.abs(prop.z) + prop.radius).toBeLessThanOrEqual(halfD)
+  }
+  for (const phase of CITY_LEVEL.phases) {
+    if (phase.spawn.type !== 'boss') continue
+    expect(Math.abs(phase.spawn.start.x)).toBeLessThanOrEqual(halfW)
+    expect(Math.abs(phase.spawn.start.z)).toBeLessThanOrEqual(halfD)
+  }
+})
+
 it('places the three city ally starts in bounds near the player start', () => {
   expect(CITY_LEVEL.allyStarts).toHaveLength(3)
   expect(new Set(CITY_LEVEL.allyStarts.map((start) => `${start.x},${start.z}`)).size).toBe(3)
