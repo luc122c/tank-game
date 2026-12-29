@@ -1,0 +1,448 @@
+import {
+  CircleGeometry,
+  Color,
+  DirectionalLight,
+  Fog,
+  Group,
+  HemisphereLight,
+  Mesh,
+  PerspectiveCamera,
+  PlaneGeometry,
+  RingGeometry,
+  Scene,
+  Vector3,
+  WebGPURenderer,
+} from 'three/webgpu'
+import type { Object3D } from 'three/webgpu'
+import type { RuntimeRenderer } from '../engine'
+import type {
+  EnemySnapshot,
+  LevelDefinition,
+  QualityLevel,
+  SimEvent,
+  SimSnapshot,
+  TankSnapshot,
+  WeaponId,
+} from '../types'
+import { createMaterials, disposeMaterials } from './materials'
+import type { GameMaterials } from './materials'
+import {
+  buildConstructionWalker,
+  buildPerch,
+  buildPickup,
+  buildProjectile,
+  buildSkitter,
+  buildTank,
+  buildTowerWalker,
+} from './models'
+import { buildCityScene } from './cityScene'
+import type { CityScene } from './cityScene'
+import { chaseCameraTarget } from './camera'
+
+export type RendererBackendInfo = { backend: 'webgpu' | 'webgl2' }
+
+export type GameRendererOptions = {
+  quality: QualityLevel
+  reducedMotion: boolean
+  forceWebGL?: boolean
+}
+
+function disposeObject(object: Object3D): void {
+  object.traverse((child) => {
+    const mesh = child as unknown as Mesh
+    if (mesh.isMesh && mesh.geometry) mesh.geometry.dispose()
+  })
+}
+
+export class GameRenderer implements RuntimeRenderer {
+  private readonly canvas: HTMLCanvasElement
+  private readonly forceWebGL: boolean
+  private quality: QualityLevel
+  private reducedMotion: boolean
+  private renderer: WebGPURenderer | null = null
+  private scene: Scene | null = null
+  private camera: PerspectiveCamera | null = null
+  private city: CityScene | null = null
+  private materials: GameMaterials | null = null
+  private sunLight: DirectionalLight | null = null
+  private latestSnapshot: SimSnapshot | null = null
+  private backendInfo: RendererBackendInfo = { backend: 'webgl2' }
+  private viewport = { width: 1280, height: 720, dpr: 1 }
+  private cameraReady = false
+  private readonly smoothedLookAt = new Vector3(0, 1.5, 0)
+  private lockMarker: Mesh | null = null
+  private corridorGuide: Group | null = null
+  private readonly tankObjects = new Map<string, Group>()
+  private readonly tankAllyIndex = new Map<string, number>()
+  private readonly enemyObjects = new Map<string, Group>()
+  private readonly pickupObjects = new Map<string, Group>()
+  private readonly projectileObjects = new Map<string, Group>()
+  private readonly hazardObjects = new Map<string, Mesh>()
+  private readonly destructibleObjects = new Map<string, Object3D>()
+  private collapsedBuildings = new Set<number>()
+
+  constructor(canvas: HTMLCanvasElement, options: GameRendererOptions) {
+    this.canvas = canvas
+    this.quality = options.quality
+    this.reducedMotion = options.reducedMotion
+    this.forceWebGL = options.forceWebGL === true
+  }
+
+  getBackendInfo(): RendererBackendInfo {
+    return { ...this.backendInfo }
+  }
+
+  async init(level: LevelDefinition, onProgress?: (fraction: number) => void): Promise<void> {
+    try {
+      onProgress?.(0)
+      const renderer = new WebGPURenderer({
+        canvas: this.canvas,
+        antialias: this.quality === 'high',
+        forceWebGL: this.forceWebGL,
+      })
+      this.renderer = renderer
+      await renderer.init()
+      const isWebGPU = Boolean((renderer.backend as unknown as { isWebGPUBackend?: boolean })?.isWebGPUBackend)
+      this.backendInfo = { backend: isWebGPU ? 'webgpu' : 'webgl2' }
+      console.info(`tank-game renderer backend: ${this.backendInfo.backend}`)
+      onProgress?.(0.5)
+
+      this.materials = createMaterials()
+      const scene = new Scene()
+      scene.background = new Color(level.environment.skyColor)
+      scene.fog = new Fog(level.environment.fogColor, 38, 96)
+      this.scene = scene
+
+      const camera = new PerspectiveCamera(level.camera.fovDeg, 16 / 9, 0.1, 180)
+      this.camera = camera
+
+      const hemi = new HemisphereLight(0xffffff, 0x475569, 1.25)
+      scene.add(hemi)
+      const sun = new DirectionalLight(0xfff5e6, 2.1)
+      sun.position.set(14, 24, 12)
+      sun.castShadow = this.quality === 'high'
+      sun.shadow.mapSize.set(1024, 1024)
+      sun.shadow.camera.near = 1
+      sun.shadow.camera.far = 90
+      sun.shadow.camera.left = -34
+      sun.shadow.camera.right = 34
+      sun.shadow.camera.top = 34
+      sun.shadow.camera.bottom = -34
+      scene.add(sun)
+      this.sunLight = sun
+
+      this.city = buildCityScene(level, this.materials)
+      scene.add(this.city.group)
+      this.city.group.traverse((object) => {
+        const id = object.userData.destructibleId
+        if (typeof id === 'string') this.destructibleObjects.set(id, object)
+      })
+
+      const lockMarker = new Mesh(new RingGeometry(0.82, 1, 24), this.materials.lockMarker)
+      lockMarker.name = 'lock-marker'
+      lockMarker.rotation.x = -Math.PI / 2
+      lockMarker.position.y = 0.16
+      lockMarker.visible = false
+      lockMarker.renderOrder = 5
+      scene.add(lockMarker)
+      this.lockMarker = lockMarker
+
+      const corridor = new Group()
+      corridor.name = 'corridor-guide'
+      const corridorPlane = new Mesh(new PlaneGeometry(1.1, 16), this.materials.corridor)
+      corridorPlane.name = 'corridor-plane'
+      corridorPlane.rotation.x = -Math.PI / 2
+      corridorPlane.position.set(0, 0.04, -8)
+      corridor.add(corridorPlane)
+      scene.add(corridor)
+      this.corridorGuide = corridor
+
+      const width = this.canvas.clientWidth || 1280
+      const height = this.canvas.clientHeight || 720
+      const dpr = typeof window !== 'undefined' && window.devicePixelRatio ? window.devicePixelRatio : 1
+      this.resize(width, height, dpr)
+      onProgress?.(1)
+    } catch (error) {
+      try {
+        this.renderer?.dispose()
+      } catch {
+        // ignore cleanup failure while reporting the init error
+      }
+      this.renderer = null
+      const reason = error instanceof Error && error.message ? error.message : 'renderer setup failed'
+      throw new Error(`Could not initialize the game renderer: ${reason}`)
+    }
+  }
+
+  sync(snapshot: SimSnapshot, events: SimEvent[]): void {
+    this.latestSnapshot = snapshot
+    if (!this.scene || !this.materials || !this.city) return
+
+    for (const event of events) {
+      if (event.type === 'building-collapsed') this.collapseBuilding(event.defIndex)
+    }
+
+    this.syncTanks(snapshot)
+    this.syncEnemies(snapshot)
+    this.syncPickups(snapshot)
+    this.syncProjectiles(snapshot)
+    this.syncHazards(snapshot)
+    this.syncDestructibles(snapshot)
+    this.syncPlayerAids(snapshot)
+  }
+
+  private syncTanks(snapshot: SimSnapshot): void {
+    const scene = this.scene!
+    const seen = new Set<string>()
+    for (const tank of snapshot.tanks) {
+      seen.add(tank.participantId)
+      let object = this.tankObjects.get(tank.participantId)
+      if (!object) {
+        let allyIndex: 0 | 1 | 2 = 0
+        if (tank.role === 'ally') {
+          if (!this.tankAllyIndex.has(tank.participantId)) {
+            const used = new Set(this.tankAllyIndex.values())
+            let candidate = 0
+            while (used.has(candidate) && candidate < 2) candidate += 1
+            this.tankAllyIndex.set(tank.participantId, candidate)
+          }
+          allyIndex = Math.min(2, this.tankAllyIndex.get(tank.participantId) ?? 0) as 0 | 1 | 2
+        }
+        object = buildTank(tank.role === 'player' ? 'player' : 'ally', allyIndex, this.materials!)
+        object.name = `tank-${tank.participantId}`
+        scene.add(object)
+        this.tankObjects.set(tank.participantId, object)
+      }
+      object.position.set(tank.x, 0, tank.z)
+      object.rotation.y = -tank.heading
+      object.visible = tank.alive
+    }
+    for (const [id, object] of this.tankObjects) {
+      if (seen.has(id)) continue
+      scene.remove(object)
+      disposeObject(object)
+      this.tankObjects.delete(id)
+    }
+  }
+
+  private syncEnemies(snapshot: SimSnapshot): void {
+    const scene = this.scene!
+    const seen = new Set<string>()
+    for (const enemy of snapshot.enemies) {
+      seen.add(enemy.id)
+      let object = this.enemyObjects.get(enemy.id)
+      if (!object) {
+        object = this.buildEnemy(enemy)
+        scene.add(object)
+        this.enemyObjects.set(enemy.id, object)
+      }
+      const lift = enemy.kind === 'perch' ? Math.max(0, enemy.aimHeight - 0.5) : 0
+      object.position.set(enemy.x, lift, enemy.z)
+      object.visible = enemy.alive
+    }
+    for (const [id, object] of this.enemyObjects) {
+      if (seen.has(id)) continue
+      scene.remove(object)
+      disposeObject(object)
+      this.enemyObjects.delete(id)
+    }
+  }
+
+  private buildEnemy(enemy: EnemySnapshot): Group {
+    const materials = this.materials!
+    if (enemy.kind === 'skitter') return buildSkitter(materials)
+    if (enemy.kind === 'perch') return buildPerch(materials)
+    if (enemy.kind === 'mini-boss') return buildConstructionWalker(materials)
+    return buildTowerWalker(materials)
+  }
+
+  private syncPickups(snapshot: SimSnapshot): void {
+    const scene = this.scene!
+    const seen = new Set<string>()
+    for (const pickup of snapshot.pickups) {
+      seen.add(pickup.id)
+      let object = this.pickupObjects.get(pickup.id)
+      if (!object) {
+        object = buildPickup(pickup.kind, this.materials!)
+        scene.add(object)
+        this.pickupObjects.set(pickup.id, object)
+      }
+      object.position.set(pickup.x, 0, pickup.z)
+    }
+    for (const [id, object] of this.pickupObjects) {
+      if (seen.has(id)) continue
+      scene.remove(object)
+      disposeObject(object)
+      this.pickupObjects.delete(id)
+    }
+  }
+
+  private syncProjectiles(snapshot: SimSnapshot): void {
+    const scene = this.scene!
+    const seen = new Set<string>()
+    for (const projectile of snapshot.projectiles) {
+      seen.add(projectile.id)
+      let object = this.projectileObjects.get(projectile.id)
+      if (!object) {
+        const kind: WeaponId | 'enemy' = projectile.ownerKind === 'enemy' ? 'enemy' : projectile.weapon as WeaponId
+        object = buildProjectile(kind, this.materials!)
+        scene.add(object)
+        this.projectileObjects.set(projectile.id, object)
+      }
+      object.position.set(projectile.x, projectile.y, projectile.z)
+    }
+    for (const [id, object] of this.projectileObjects) {
+      if (seen.has(id)) continue
+      scene.remove(object)
+      disposeObject(object)
+      this.projectileObjects.delete(id)
+    }
+  }
+
+  private syncHazards(snapshot: SimSnapshot): void {
+    const scene = this.scene!
+    const seen = new Set<string>()
+    for (const hazard of snapshot.hazards) {
+      seen.add(hazard.id)
+      let mesh = this.hazardObjects.get(hazard.id)
+      if (!mesh) {
+        mesh = new Mesh(new CircleGeometry(1, 24), this.materials!.hazard)
+        mesh.name = `hazard-${hazard.id}`
+        mesh.rotation.x = -Math.PI / 2
+        mesh.position.y = 0.06
+        mesh.renderOrder = 2
+        scene.add(mesh)
+        this.hazardObjects.set(hazard.id, mesh)
+      }
+      mesh.position.set(hazard.x, 0.06, hazard.z)
+      mesh.scale.set(hazard.radius, hazard.radius, 1)
+    }
+    for (const [id, mesh] of this.hazardObjects) {
+      if (seen.has(id)) continue
+      scene.remove(mesh)
+      mesh.geometry.dispose()
+      this.hazardObjects.delete(id)
+    }
+  }
+
+  private syncDestructibles(snapshot: SimSnapshot): void {
+    for (const destructible of snapshot.destructibles) {
+      const object = this.destructibleObjects.get(destructible.id)
+      if (!object) continue
+      if (destructible.destroyed) {
+        if (destructible.kind === 'hero-building') this.collapseBuilding(destructible.defIndex)
+        else object.visible = false
+      } else {
+        object.visible = true
+      }
+    }
+  }
+
+  private collapseBuilding(index: number): void {
+    if (this.collapsedBuildings.has(index)) return
+    this.collapsedBuildings.add(index)
+    this.city?.updateBuildingCollapse(index)
+  }
+
+  private syncPlayerAids(snapshot: SimSnapshot): void {
+    const player = snapshot.tanks.find((tank) => tank.role === 'player')
+    const lockTarget = player?.lockTargetId
+      ? snapshot.enemies.find((enemy) => enemy.id === player.lockTargetId && enemy.alive)
+      : undefined
+    if (this.lockMarker) {
+      if (lockTarget && player?.alive) {
+        this.lockMarker.visible = true
+        this.lockMarker.position.set(lockTarget.x, 0.16, lockTarget.z)
+        const radius = Math.max(0.8, Math.min(6, lockTarget.aimRadius + 0.4))
+        this.lockMarker.scale.set(radius, radius, 1)
+      } else {
+        this.lockMarker.visible = false
+      }
+    }
+    if (this.corridorGuide) {
+      if (player?.alive) {
+        this.corridorGuide.visible = true
+        this.corridorGuide.position.set(player.x, 0, player.z)
+        this.corridorGuide.rotation.y = -player.heading
+      } else {
+        this.corridorGuide.visible = false
+      }
+    }
+  }
+
+  render(_alpha: number): void {
+    if (!this.renderer || !this.scene || !this.camera) return
+    const player: TankSnapshot | undefined = this.latestSnapshot?.tanks.find((tank) => tank.role === 'player')
+    if (player) {
+      const target = chaseCameraTarget(player, this.camera.aspect)
+      const desiredPosition = new Vector3(target.position.x, target.position.y, target.position.z)
+      const desiredLook = new Vector3(target.lookAt.x, target.lookAt.y, target.lookAt.z)
+      if (!this.cameraReady) {
+        this.camera.position.copy(desiredPosition)
+        this.smoothedLookAt.copy(desiredLook)
+        this.cameraReady = true
+      } else {
+        this.camera.position.lerp(desiredPosition, 0.18)
+        this.smoothedLookAt.lerp(desiredLook, 0.22)
+      }
+      this.camera.lookAt(this.smoothedLookAt)
+    }
+    this.renderer.render(this.scene, this.camera)
+  }
+
+  resize(width: number, height: number, dpr: number): void {
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return
+    this.viewport = { width, height, dpr: Number.isFinite(dpr) && dpr > 0 ? dpr : 1 }
+    if (this.camera) {
+      this.camera.aspect = width / height
+      this.camera.updateProjectionMatrix()
+    }
+    if (this.renderer) {
+      const ratioCap = this.quality === 'high' ? 2 : 1.5
+      this.renderer.setPixelRatio(Math.min(this.viewport.dpr, ratioCap))
+      this.renderer.setSize(width, height, false)
+    }
+  }
+
+  setQuality(quality: QualityLevel): void {
+    this.quality = quality
+    if (this.sunLight) this.sunLight.castShadow = quality === 'high'
+    if (this.renderer) this.resize(this.viewport.width, this.viewport.height, this.viewport.dpr)
+  }
+
+  setReducedMotion(reducedMotion: boolean): void {
+    this.reducedMotion = reducedMotion
+  }
+
+  dispose(): void {
+    const scene = this.scene
+    if (scene) {
+      scene.traverse((object) => {
+        const mesh = object as unknown as Mesh
+        if (mesh.isMesh && mesh.geometry) mesh.geometry.dispose()
+      })
+      scene.clear()
+    }
+    for (const map of [this.tankObjects, this.enemyObjects, this.pickupObjects, this.projectileObjects]) {
+      map.clear()
+    }
+    for (const mesh of this.hazardObjects.values()) mesh.geometry.dispose()
+    this.hazardObjects.clear()
+    this.destructibleObjects.clear()
+    this.collapsedBuildings.clear()
+    this.lockMarker = null
+    this.corridorGuide = null
+    this.city = null
+    this.scene = null
+    this.camera = null
+    this.latestSnapshot = null
+    this.sunLight = null
+    if (this.materials) {
+      disposeMaterials(this.materials)
+      this.materials = null
+    }
+    this.renderer?.dispose()
+    this.renderer = null
+    this.cameraReady = false
+  }
+}

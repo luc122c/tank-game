@@ -1,0 +1,165 @@
+import { expect, it } from 'vitest'
+import { readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
+import { Box3, Vector3 } from 'three/webgpu'
+import { createMaterials } from '~/game/render/materials'
+import {
+  buildConstructionWalker,
+  buildHeroBuilding,
+  buildPerch,
+  buildPickup,
+  buildProjectile,
+  buildProp,
+  buildSkitter,
+  buildTank,
+  buildTowerWalker,
+  countTriangles,
+} from '~/game/render/models'
+import type { Group, Mesh, Object3D } from 'three/webgpu'
+
+function assertFiniteBounds(group: Object3D) {
+  const box = new Box3().setFromObject(group)
+  expect(box.isEmpty()).toBe(false)
+  for (const vector of [box.min, box.max]) {
+    expect(Number.isFinite(vector.x)).toBe(true)
+    expect(Number.isFinite(vector.y)).toBe(true)
+    expect(Number.isFinite(vector.z)).toBe(true)
+  }
+  const size = box.getSize(new Vector3())
+  expect(size.x).toBeGreaterThan(0)
+  expect(size.y).toBeGreaterThan(0)
+  expect(size.z).toBeGreaterThan(0)
+}
+
+it('creates shared flat-shaded materials with distinct player and ally accents', () => {
+  const materials = createMaterials()
+  const accents = [
+    materials.playerAccent,
+    ...materials.allyAccents,
+  ]
+  const colors = accents.map((material) => `#${material.color.getHexString()}`)
+  expect(new Set(colors).size).toBe(colors.length)
+  expect(materials.allyAccents.map((material) => material.userData.accentId)).toEqual(['ally-0', 'ally-1', 'ally-2'])
+  expect(materials.playerHull.flatShading).toBe(true)
+  expect(materials.enemyRed.flatShading).toBe(true)
+  expect(materials.playerHull.color.getHexString()).not.toBe(materials.allyHull.color.getHexString())
+})
+
+it('builds a distinct low-poly tank for the player and each wingman within budget', () => {
+  const player = buildTank('player')
+  const allies = [0, 1, 2].map((index) => buildTank('ally', index as 0 | 1 | 2))
+  const all = [player, ...allies]
+  for (const tank of all) {
+    expect(tank).toBeInstanceOf(Object)
+    expect(tank.userData.role).toBe('tank')
+    expect(tank.getObjectByName('hull')).toBeTruthy()
+    expect(tank.getObjectByName('turret')).toBeTruthy()
+    expect(tank.getObjectByName('barrel')).toBeTruthy()
+    expect(tank.getObjectByName('roof-marker')).toBeTruthy()
+    expect(countTriangles(tank)).toBeGreaterThan(20)
+    expect(countTriangles(tank)).toBeLessThanOrEqual(1500)
+    assertFiniteBounds(tank)
+    expect((tank.getObjectByName('hull') as Mesh).castShadow).toBe(true)
+  }
+  expect(player.userData).toMatchObject({ variant: 'player', allyIndex: null, accentId: 'player-accent', markerCount: 0 })
+  expect(allies.map((tank) => `${tank.userData.accentId}|${tank.userData.accentColor}`)).toHaveLength(3)
+  expect(new Set(allies.map((tank) => tank.userData.accentId)).size).toBe(3)
+  expect(new Set(allies.map((tank) => tank.userData.accentColor)).size).toBe(3)
+  expect(new Set(allies.map((tank) => tank.userData.markerCount))).toEqual(new Set([1, 2, 3]))
+  expect(new Set(allies.map((tank) => tank.name)).size).toBe(3)
+})
+
+it('builds low-poly drones, bosses, buildings, props, pickups and projectiles within budgets', () => {
+  const skitter = buildSkitter()
+  const perch = buildPerch()
+  const miniBoss = buildConstructionWalker()
+  const boss = buildTowerWalker()
+  expect(skitter.userData).toMatchObject({ role: 'enemy', kind: 'skitter' })
+  expect(perch.userData).toMatchObject({ role: 'enemy', kind: 'perch' })
+  expect(miniBoss.userData).toMatchObject({ role: 'enemy', kind: 'mini-boss' })
+  expect(boss.userData).toMatchObject({ role: 'enemy', kind: 'boss' })
+
+  expect(countTriangles(skitter)).toBeGreaterThan(0)
+  expect(countTriangles(skitter)).toBeLessThanOrEqual(600)
+  expect(countTriangles(perch)).toBeGreaterThan(0)
+  expect(countTriangles(perch)).toBeLessThanOrEqual(600)
+  expect(countTriangles(miniBoss)).toBeGreaterThan(50)
+  expect(countTriangles(miniBoss)).toBeLessThanOrEqual(5000)
+  expect(countTriangles(boss)).toBeGreaterThan(50)
+  expect(countTriangles(boss)).toBeLessThanOrEqual(9000)
+  for (const model of [skitter, perch, miniBoss, boss]) assertFiniteBounds(model)
+
+  let skitterShadows = 0
+  skitter.traverse((child) => {
+    if ((child as Mesh).isMesh && (child as Mesh).castShadow) skitterShadows += 1
+  })
+  expect(skitterShadows).toBe(0)
+  let bossShadows = 0
+  boss.traverse((child) => {
+    if ((child as Mesh).isMesh && (child as Mesh).castShadow) bossShadows += 1
+  })
+  expect(bossShadows).toBeGreaterThan(0)
+
+  for (const index of [0, 1, 2]) {
+    const building = buildHeroBuilding(index)
+    expect(building.userData).toMatchObject({ role: 'hero-building', index })
+    expect(countTriangles(building)).toBeGreaterThan(10)
+    expect(countTriangles(building)).toBeLessThanOrEqual(1200)
+    assertFiniteBounds(building)
+  }
+
+  for (const index of [0, 1, 2, 3]) {
+    const prop = buildProp(index)
+    expect(prop.userData).toMatchObject({ role: 'prop', index })
+    expect(countTriangles(prop)).toBeGreaterThan(0)
+    assertFiniteBounds(prop)
+  }
+
+  for (const kind of ['rotary', 'siege-rocket'] as const) {
+    const pickup = buildPickup(kind)
+    expect(pickup.userData).toMatchObject({ role: 'pickup', kind })
+    expect(countTriangles(pickup)).toBeGreaterThan(0)
+    expect(countTriangles(pickup)).toBeLessThanOrEqual(600)
+    assertFiniteBounds(pickup)
+  }
+
+  for (const kind of ['cannon', 'rotary', 'siege-rocket', 'enemy'] as const) {
+    const projectile = buildProjectile(kind)
+    expect(projectile.userData).toMatchObject({ role: 'projectile', kind })
+    expect(countTriangles(projectile)).toBeGreaterThan(0)
+    assertFiniteBounds(projectile)
+  }
+
+  const shadowedGroups: Group[] = [miniBoss, boss, buildHeroBuilding(0)]
+  for (const group of shadowedGroups) {
+    let shadows = 0
+    group.traverse((child) => {
+      if ((child as Mesh).isMesh && (child as Mesh).castShadow) shadows += 1
+    })
+    expect(shadows).toBeGreaterThan(0)
+  }
+})
+
+it('uses three/webgpu imports only and avoids WebGL-only shader/post-processing APIs in render files', () => {
+  const dir = join(process.cwd(), 'app/game/render')
+  const files = readdirSync(dir).filter((entry) => entry.endsWith('.ts'))
+  expect(files).toEqual(expect.arrayContaining(['materials.ts', 'models.ts', 'cityScene.ts', 'renderer.ts']))
+  for (const file of files) {
+    const source = readFileSync(join(dir, file), 'utf8')
+    expect(source, `${file} must not import the WebGL-only three entry`).not.toMatch(/from\s+['"]three['"]/)
+    expect(source, `${file} must not use ShaderMaterial`).not.toContain('ShaderMaterial')
+    expect(source, `${file} must not use RawShaderMaterial`).not.toContain('RawShaderMaterial')
+    expect(source, `${file} must not use onBeforeCompile`).not.toContain('onBeforeCompile')
+    expect(source, `${file} must not use EffectComposer`).not.toContain('EffectComposer')
+    if (file !== 'camera.ts') {
+      expect(source, `${file} must import Three from three/webgpu`).toContain("from 'three/webgpu'")
+    }
+  }
+  const renderer = readFileSync(join(dir, 'renderer.ts'), 'utf8')
+  expect(renderer).toContain('new WebGPURenderer')
+  expect(renderer).toContain('await renderer.init()')
+  expect(renderer).toContain('isWebGPUBackend')
+  expect(renderer).toContain('forceWebGL')
+  expect(renderer).toContain("console.info(")
+  expect(renderer).toContain('getBackendInfo')
+})

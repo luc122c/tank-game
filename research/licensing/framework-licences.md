@@ -6,7 +6,8 @@ Checked 2026-12-28 against npm registry metadata (`npm view <package> version li
 |---------|-------------------------|---------|------|
 | `nuxt` | 4.7.1 | MIT | App framework: file-based routing, pages, layouts, head/meta, build, static generation |
 | `vue` | 3.5.48 | MIT | Component layer for pages, menus and HUD overlays |
-| `three` | 0.188.0 | MIT | WebGL 3D rendering for the game |
+| `three` | 0.188.0 | MIT | WebGPU-first 3D rendering for the game (`WebGPURenderer` from `three/webgpu`, WebGL 2 fallback) |
+| `@types/three` | 0.188.0 | MIT | TypeScript declarations for `three` / `three/webgpu` (dev/build-only dependency; three's npm package ships no declarations) |
 | `vite` | 8.4.6 | MIT | Dev server and bundler used by Nuxt |
 | `typescript` | 6.0.3 | Apache-2.0 | Type checking for app and game code (7.x native compiler not yet supported by vue-tsc 3.4.5) |
 | `vue-tsc` | 3.4.5 | MIT | Type-check CLI used by `nuxt typecheck` (dev dependency) |

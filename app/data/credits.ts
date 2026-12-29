@@ -122,6 +122,17 @@ export const CREDITS: CreditEntry[] = [
     buildOnly: true,
   },
   {
+    id: 'types-three',
+    category: 'library',
+    title: '@types/three',
+    version: '0.188.0',
+    creator: 'DefinitelyTyped contributors',
+    sourceUrl: 'https://www.npmjs.com/package/@types/three',
+    licence: 'MIT',
+    licenceUrl: MIT_URL,
+    buildOnly: true,
+  },
+  {
     id: 'vueuse-core',
     category: 'library',
     title: 'VueUse core',
