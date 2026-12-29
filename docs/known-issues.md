@@ -31,7 +31,7 @@ Purpose: keep open bugs/requests visible if the working session is compacted. Fi
 - **Next step:** Add deterministic orbit/strafe movement around the nearest tank at stand-off (clamped to arena, flips direction at edges) while retaining approach and arena bounds; add tests.
 
 ### KI-004 — No visible/accessible pickups on boss and mini-boss phases
-- **Status:** Open
+- **Status:** Fixed
 - **Area:** Boss-phase pickups
 - **Evidence:** Boss and mini-boss fights appear to have no pickups.
 - **Root cause:** The initial Siege Rocket spawns at the boss start point and can expire/be missed; threshold drops spawn at `boss.x, boss.z` inside the boss footprint. Both are hard to see/reach.

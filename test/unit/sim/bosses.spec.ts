@@ -75,7 +75,7 @@ it('spawns the boss with objective HP, aim radius/height, a HUD boss bar and a s
   expect(sim.getSnapshot().phase?.bossMaxHp).toBe(3000)
   const transition = startPlaying(sim)
   expect(transition.map((event) => event.type).slice(-2)).toEqual(['phase-started', 'pickup-spawned'])
-  expect(transition.at(-1)).toMatchObject({ type: 'pickup-spawned', kind: 'siege-rocket', x: 0, z: -10 })
+  expect(transition.at(-1)).toMatchObject({ type: 'pickup-spawned', kind: 'siege-rocket', x: 0, z: -3.5 })
   const snapshot = sim.getSnapshot()
   expect(snapshot.enemies).toHaveLength(1)
   expect(snapshot.enemies[0]).toMatchObject({
@@ -91,7 +91,32 @@ it('spawns the boss with objective HP, aim radius/height, a HUD boss bar and a s
   })
   expect(snapshot.phase).toMatchObject({ bossHp: 3000, bossMaxHp: 3000 })
   expect(sim.getHud()).toMatchObject({ bossHp: 3000, bossMaxHp: 3000 })
-  expect(snapshot.pickups).toEqual([expect.objectContaining({ kind: 'siege-rocket', x: 0, z: -10 })])
+  expect(snapshot.pickups).toEqual([expect.objectContaining({ kind: 'siege-rocket', x: 0, z: -3.5 })])
+  expect(Math.hypot(snapshot.pickups[0]!.x - snapshot.enemies[0]!.x, snapshot.pickups[0]!.z - snapshot.enemies[0]!.z))
+    .toBeGreaterThan(snapshot.enemies[0]!.aimRadius)
+})
+
+it('places phase-start Siege Rocket pickups outside boss and mini-boss footprints toward the nearest tank', () => {
+  for (const bossKind of ['mini-boss', 'boss'] as const) {
+    const sim = makeBossSim({
+      level: { tankStart: { x: 0, z: 18 } },
+      phase: {
+        objectives: [{ type: 'defeat-boss', bossKind, hp: 3000 }],
+        spawn: { type: 'boss', bossKind, start: { x: 0, z: -16 } },
+      },
+    })
+    startPlaying(sim)
+    const snapshot = sim.getSnapshot()
+    const boss = snapshot.enemies[0]!
+    const pickup = snapshot.pickups[0]!
+    expect(pickup.kind).toBe('siege-rocket')
+    expect(pickup.x).toBe(0)
+    expect(pickup.z).toBeGreaterThan(-16)
+    expect(pickup.z).toBeLessThan(18)
+    expect(Math.hypot(pickup.x - boss.x, pickup.z - boss.z)).toBeGreaterThan(boss.aimRadius)
+    expect(Math.abs(pickup.x)).toBeLessThanOrEqual(30 - 2.5)
+    expect(Math.abs(pickup.z)).toBeLessThanOrEqual(25 - 2.5)
+  }
 })
 
 it('telegraphs attacks in snapshot.hazards for at least 45 ticks, damages a standing tank and clears hazards, while a moving tank can dodge', () => {
@@ -195,7 +220,7 @@ it('lets a wingman leave a telegraphed area and avoid its damage while the playe
 it('staggers the boss for 90 ticks on a Siege Rocket hit, interrupts its wind-up and clears hazards', () => {
   const sim = makeBossSim({
     level: { tankStart: { x: 0, z: 10 } },
-    phase: { spawn: { type: 'boss', bossKind: 'mini-boss', start: { x: 0, z: 8 } } },
+    phase: { spawn: { type: 'boss', bossKind: 'mini-boss', start: { x: 0, z: 5.8 } } },
   })
   startPlaying(sim)
   const firstTick = sim.step({ p0: NONE })

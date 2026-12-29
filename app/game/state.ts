@@ -410,7 +410,7 @@ export class GameSim {
       start: phase.spawn.start,
       tuning: this.tuning,
     })
-    this.spawnPickup('siege-rocket', phase.spawn.start.x, phase.spawn.start.z, events)
+    this.spawnBossPickup(this.boss, events)
   }
 
   private phaseIntroEvent(): PhaseIntroEvent {
@@ -822,6 +822,73 @@ export class GameSim {
     events.push({ type: 'pickup-spawned', id, kind, x, z })
   }
 
+  private spawnBossPickup(boss: BossDirector, events: SimEvent[]): void {
+    const halfW = this.level.arena.width / 2
+    const halfD = this.level.arena.depth / 2
+    const margin = Math.min(2.5, halfW, halfD)
+    const minX = -halfW + margin
+    const maxX = halfW - margin
+    const minZ = -halfD + margin
+    const maxZ = halfD - margin
+    const clampX = (value: number) => Math.max(minX, Math.min(maxX, value))
+    const clampZ = (value: number) => Math.max(minZ, Math.min(maxZ, value))
+
+    let nearestTank: TankSnapshot | null = null
+    let nearestDistance = Number.POSITIVE_INFINITY
+    for (const tank of this.tanks) {
+      if (!tank.alive) continue
+      const distance = Math.hypot(tank.x - boss.x, tank.z - boss.z)
+      if (
+        distance < nearestDistance
+        || (distance === nearestDistance && nearestTank && tank.participantId < nearestTank.participantId)
+      ) {
+        nearestTank = tank
+        nearestDistance = distance
+      }
+    }
+
+    let dirX = 0
+    let dirZ = 1
+    if (nearestTank && nearestDistance > 1e-6) {
+      dirX = (nearestTank.x - boss.x) / nearestDistance
+      dirZ = (nearestTank.z - boss.z) / nearestDistance
+    } else if (Math.hypot(boss.x, boss.z) > 1e-6) {
+      const centerDistance = Math.hypot(boss.x, boss.z)
+      dirX = -boss.x / centerDistance
+      dirZ = -boss.z / centerDistance
+    }
+
+    const offset = boss.aimRadius + 2.5
+    const baseAngle = Math.atan2(dirZ, dirX)
+    const angleOffsets = [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, (3 * Math.PI) / 4, (-3 * Math.PI) / 4, Math.PI]
+    const isClear = (x: number, z: number): boolean => {
+      if (Math.hypot(x - boss.x, z - boss.z) < boss.aimRadius + 1.5) return false
+      for (const destructible of this.destructibles) {
+        if (destructible.destroyed) continue
+        const def = getDestructibleDef(this.level, destructible)
+        if (def && isPointInDestructible(destructible, def, x, z, 1.5)) return false
+      }
+      return true
+    }
+
+    let chosen: { x: number; z: number } | null = null
+    let fallback: { x: number; z: number; clearance: number } | null = null
+    for (const angleOffset of angleOffsets) {
+      const angle = baseAngle + angleOffset
+      const x = clampX(boss.x + Math.cos(angle) * offset)
+      const z = clampZ(boss.z + Math.sin(angle) * offset)
+      const clearance = Math.hypot(x - boss.x, z - boss.z)
+      if (!fallback || clearance > fallback.clearance) fallback = { x, z, clearance }
+      if (isClear(x, z)) {
+        chosen = { x, z }
+        break
+      }
+    }
+    const point = chosen ?? fallback ?? { x: clampX(boss.x), z: clampZ(boss.z) }
+    const snap = (value: number) => (Math.abs(value) < 1e-9 ? 0 : value)
+    this.spawnPickup('siege-rocket', snap(point.x), snap(point.z), events)
+  }
+
   private applyExplosion(
     x: number,
     y: number,
@@ -881,7 +948,7 @@ export class GameSim {
         if (this.bossThresholdsDropped.has(threshold)) continue
         if (newFraction <= threshold + 1e-9) {
           this.bossThresholdsDropped.add(threshold)
-          this.spawnPickup('siege-rocket', boss.x, boss.z, events)
+          this.spawnBossPickup(boss, events)
         }
       }
     } else {
