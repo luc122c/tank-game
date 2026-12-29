@@ -4,6 +4,7 @@ export type CreditEntry = {
   id: string
   category: CreditCategory
   title: string
+  packageName?: string
   version?: string
   creator?: string
   sourceUrl?: string

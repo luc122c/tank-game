@@ -8,12 +8,15 @@ import {
   Mesh,
   PerspectiveCamera,
   PlaneGeometry,
+  RepeatWrapping,
   RingGeometry,
+  SRGBColorSpace,
   Scene,
+  TextureLoader,
   Vector3,
   WebGPURenderer,
 } from 'three/webgpu'
-import type { Object3D } from 'three/webgpu'
+import type { Object3D, Texture } from 'three/webgpu'
 import type { RuntimeRenderer } from '../engine'
 import type {
   EnemySnapshot,
@@ -84,6 +87,7 @@ export class GameRenderer implements RuntimeRenderer {
   private readonly hazardObjects = new Map<string, Mesh>()
   private readonly destructibleObjects = new Map<string, Object3D>()
   private collapsedBuildings = new Set<number>()
+  private readonly loadedTextures: Texture[] = []
 
   constructor(canvas: HTMLCanvasElement, options: GameRendererOptions) {
     this.canvas = canvas
@@ -166,7 +170,15 @@ export class GameRenderer implements RuntimeRenderer {
       const height = this.canvas.clientHeight || 720
       const dpr = typeof window !== 'undefined' && window.devicePixelRatio ? window.devicePixelRatio : 1
       this.resize(width, height, dpr)
-      onProgress?.(1)
+
+      const textureKeys = level.assets.textures ?? []
+      if (textureKeys.length === 0) {
+        onProgress?.(1)
+      } else {
+        await this.loadCityTextures(textureKeys, (fraction) => {
+          onProgress?.(0.5 + 0.5 * fraction)
+        })
+      }
     } catch (error) {
       try {
         this.renderer?.dispose()
@@ -176,6 +188,58 @@ export class GameRenderer implements RuntimeRenderer {
       this.renderer = null
       const reason = error instanceof Error && error.message ? error.message : 'renderer setup failed'
       throw new Error(`Could not initialize the game renderer: ${reason}`)
+    }
+  }
+
+  private async loadCityTextures(keys: string[], onProgress?: (fraction: number) => void): Promise<void> {
+    const loader = new TextureLoader()
+    const total = Math.max(1, keys.length)
+    let loaded = 0
+    for (const key of keys) {
+      try {
+        const texture = await loader.loadAsync(`/textures/${key}.webp`)
+        texture.wrapS = RepeatWrapping
+        texture.wrapT = RepeatWrapping
+        texture.colorSpace = SRGBColorSpace
+        this.applyCityTexture(key, texture)
+        this.loadedTextures.push(texture)
+      } catch {
+        // Missing/broken textures fall back to the flat material colour in materials.ts.
+      }
+      loaded += 1
+      onProgress?.(loaded / total)
+    }
+  }
+
+  private applyCityTexture(key: string, texture: Texture): void {
+    const materials = this.materials
+    if (!materials) return
+    const apply = (material: { map: Texture | null; color: { set: (value: string) => unknown }; needsUpdate: boolean }, repeatX: number, repeatY: number) => {
+      material.map = texture
+      material.color.set('#ffffff')
+      material.needsUpdate = true
+      texture.repeat.set(repeatX, repeatY)
+    }
+    if (key === 'asphalt') {
+      apply(materials.roadAsphalt, 10, 8)
+      return
+    }
+    if (key === 'concrete') {
+      const seen = new Set<unknown>()
+      for (const material of [materials.cityConcrete, materials.buildingConcrete]) {
+        if (seen.has(material)) continue
+        seen.add(material)
+        apply(material, 4, 4)
+      }
+      return
+    }
+    if (key === 'facade') {
+      const seen = new Set<unknown>()
+      for (const material of [materials.cityFacade, materials.buildingFacade]) {
+        if (seen.has(material)) continue
+        seen.add(material)
+        apply(material, 2, 2)
+      }
     }
   }
 
@@ -453,6 +517,8 @@ export class GameRenderer implements RuntimeRenderer {
     this.hazardObjects.clear()
     this.destructibleObjects.clear()
     this.collapsedBuildings.clear()
+    for (const texture of this.loadedTextures) texture.dispose()
+    this.loadedTextures.length = 0
     this.lockMarker = null
     this.corridorGuide = null
     this.city = null

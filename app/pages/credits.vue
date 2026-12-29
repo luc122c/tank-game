@@ -25,6 +25,7 @@ const groups = groupCredits(CREDITS)
             <span v-if="entry.buildOnly" class="badge badge--muted">Build only</span>
             <a v-if="entry.licenceUrl" :href="entry.licenceUrl" target="_blank" rel="noopener noreferrer">Licence</a>
             <a v-if="entry.sourceUrl" :href="entry.sourceUrl" target="_blank" rel="noopener noreferrer">Source</a>
+            <a v-if="entry.localPath" :href="`/${entry.localPath}`">Local file</a>
           </p>
         </li>
       </ul>

@@ -29,6 +29,14 @@ it('renders the licences page with libraries and licence badges', async () => {
   expect(text).toContain('MIT')
   expect(text).toContain('Apache-2.0')
   expect(text).toContain('None yet')
+  const hrefs = page.findAll('a').map(a => a.attributes('href'))
+  expect(hrefs).toEqual(expect.arrayContaining([
+    '/licenses/MIT.txt',
+    '/licenses/Apache-2.0.txt',
+    '/licenses/CC0-1.0.txt',
+    '/licenses/CC-BY-4.0.txt',
+    '/licenses/THIRD-PARTY-NOTICES.md',
+  ]))
 })
 
 it('renders how-to-play with the locked controls and auto-lock explanation', async () => {
