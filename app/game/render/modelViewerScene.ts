@@ -90,7 +90,7 @@ export class ModelViewerScene {
     const accentMaterial = new MeshBasicMaterial({ color: '#ff8008' })
     const ring = new Mesh(new TorusGeometry(1.3, 0.032, 8, 48), accentMaterial)
     ring.rotation.x = Math.PI / 2
-    ring.position.y = 0.01
+    ring.position.y = -0.01
     this.scene.add(ring)
     this.accentRing = ring
     this.accentMaterial = accentMaterial
@@ -151,7 +151,8 @@ export class ModelViewerScene {
     const maxDimension = Math.max(size.x, size.y, size.z, 0.001)
     const scale = 2.45 / maxDimension
     object.scale.setScalar(scale)
-    object.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale)
+    // Lift the model slightly off the pedestal so the accent ring and base never intersect it.
+    object.position.set(-center.x * scale, -bounds.min.y * scale + 0.06, -center.z * scale)
 
     this.currentModel = object
     this.modelBaseY = object.position.y
