@@ -15,6 +15,7 @@ import { applyPickup } from './weapons'
 import { stepTankMovement } from './systems/movement'
 import { SwarmDirector } from './systems/swarm'
 import { closestPointOnBox, resolveTankTankOverlaps } from './systems/collision'
+import type { RectBlocker } from './systems/collision'
 import type { SwarmEnemy } from './systems/swarm'
 import { BossDirector } from './systems/bosses'
 import {
@@ -519,7 +520,10 @@ export class GameSim {
     return undefined
   }
 
-  protected resolveCommands(commands: Readonly<Record<string, InputCommand>>): Readonly<Record<string, InputCommand>> {
+  protected resolveCommands(
+    commands: Readonly<Record<string, InputCommand>>,
+    rectBlockers: readonly RectBlocker[],
+  ): Readonly<Record<string, InputCommand>> {
     const resolved: Record<string, InputCommand> = {}
     const player = this.tanks.find((tank) => tank.role === 'player')!
     const snapshotTanks = this.tanks.map((tank) => this.tankSnapshot(tank))
@@ -541,10 +545,22 @@ export class GameSim {
           arena: { width: this.level.arena.width, depth: this.level.arena.depth },
           tick: this.tick,
           blockers: this.level.collision.blockers,
+          rectBlockers,
         })
       }
     }
     return resolved
+  }
+
+  private activeBuildingBlockers(): RectBlocker[] {
+    const rects: RectBlocker[] = []
+    for (const destructible of this.destructibles) {
+      if (destructible.destroyed || destructible.kind !== 'hero-building') continue
+      const def = this.level.heroBuildings[destructible.defIndex]
+      if (!def) continue
+      rects.push({ x: def.x, z: def.z, halfWidth: def.width / 2, halfDepth: def.depth / 2 })
+    }
+    return rects
   }
 
   step(commands: Readonly<Record<string, InputCommand>> = {}): SimEvent[] {
@@ -575,7 +591,8 @@ export class GameSim {
     // -> (6) projectile movement/hits (enemies, boss, destructibles) -> (7) boss attack state machine + hazards
     // -> (8) swarm spawning/enemy attacks -> (9) pickups (TTL + local-human collection) -> (10) objectives/phase clear.
     this.updateTankTimers(events)
-    const resolved = this.resolveCommands(commands)
+    const buildingBlockers = this.activeBuildingBlockers()
+    const resolved = this.resolveCommands(commands, buildingBlockers)
 
     for (const tank of this.tanks) {
       if (!tank.alive) continue
@@ -588,6 +605,7 @@ export class GameSim {
         this.tuning.tank,
         this.level.arena,
         this.level.collision.blockers,
+        buildingBlockers,
       )
       tank.x = moved.x
       tank.z = moved.z
@@ -598,6 +616,7 @@ export class GameSim {
       { halfWidth: this.tuning.tank.halfWidth, halfLength: this.tuning.tank.halfLength },
       this.level.arena,
       this.level.collision.blockers,
+      buildingBlockers,
     )
 
     this.updateLocks(events)
@@ -608,8 +627,8 @@ export class GameSim {
     }
 
     this.updateProjectiles(events)
-    this.updateBoss(events)
-    this.updateSwarm(events)
+    this.updateBoss(events, buildingBlockers)
+    this.updateSwarm(events, buildingBlockers)
     this.updatePickups(events)
     this.checkObjectives(events)
 
@@ -1032,7 +1051,7 @@ export class GameSim {
     this.projectiles = remaining
   }
 
-  private updateBoss(events: SimEvent[]): void {
+  private updateBoss(events: SimEvent[], rectBlockers: readonly RectBlocker[]): void {
     if (!this.boss) {
       this.hazards = []
       return
@@ -1043,6 +1062,7 @@ export class GameSim {
       rng: this.rng,
       events,
       damageTank: (participantId, damage, sourceId) => this.damageTank(participantId, damage, events, sourceId),
+      rectBlockers,
     })
     this.hazards = this.boss.hazardSnapshots
   }
@@ -1122,7 +1142,7 @@ export class GameSim {
     }
   }
 
-  private updateSwarm(events: SimEvent[]): void {
+  private updateSwarm(events: SimEvent[], rectBlockers: readonly RectBlocker[]): void {
     const phase = this.currentPhase()
     if (phase.spawn.type !== 'swarm' || !this.swarm) return
     this.swarm.stepSpawn({ enemies: this.enemies, rng: this.rng, level: this.level, tuning: this.tuning })
@@ -1137,6 +1157,7 @@ export class GameSim {
         fireEnemyProjectile: (enemy, targetParticipantId) => this.spawnEnemyProjectile(enemy, targetParticipantId, events),
         enemyAttack: (enemy, attack) => events.push({ type: 'enemy-attack', id: enemy.id, attack }),
       },
+      rectBlockers,
     })
   }
 

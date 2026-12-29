@@ -1,6 +1,8 @@
 import type { EnemySnapshot, HazardSnapshot, SimEvent, TankSnapshot, TuningConfig, Vec2 } from '../types'
 import type { SeededRng } from '../rng'
 import { SIM_DT } from '../config'
+import { resolveCircleRects, steerAroundRects } from './collision'
+import type { RectBlocker } from './collision'
 
 export type BossKind = 'mini-boss' | 'boss'
 export type BossAttackName = 'sweep' | 'rubble' | 'stomp' | 'slam' | 'barrage' | 'crane-sweep'
@@ -11,6 +13,7 @@ export type BossUpdateArgs = {
   rng: SeededRng
   events: SimEvent[]
   damageTank(participantId: string, damage: number, sourceId?: string): void
+  rectBlockers?: readonly RectBlocker[]
 }
 
 type ActiveAttack = {
@@ -24,6 +27,7 @@ const MINIMUM_WINDUP_TICKS = 45
 const TARGET_HOLD_TICKS = 90
 const TARGET_SWITCH_MARGIN = 4
 const ORBIT_BLOCKED_FLIP_TICKS = 18
+const BOSS_BUILDING_RADIUS = 1.5
 
 function clamp(value: number, min: number, max: number): number {
   if (min > max) return (min + max) / 2
@@ -183,7 +187,11 @@ export class BossDirector {
     this.heading = wrapAngle(this.heading + clamp(delta, -maxTurn, maxTurn))
   }
 
-  private moveTowardTarget(target: TankSnapshot, arena: { width: number; depth: number }): void {
+  private moveTowardTarget(
+    target: TankSnapshot,
+    arena: { width: number; depth: number },
+    rectBlockers: readonly RectBlocker[],
+  ): void {
     const targetDistance = Math.hypot(target.x - this.x, target.z - this.z)
     if (targetDistance <= 0) return
 
@@ -199,8 +207,20 @@ export class BossDirector {
 
     if (targetDistance > standoff + 1) {
       const approachStep = Math.min(maxStep, targetDistance - standoff)
-      this.x = clamp(this.x + (dx / targetDistance) * approachStep, -limitX, limitX)
-      this.z = clamp(this.z + (dz / targetDistance) * approachStep, -limitZ, limitZ)
+      const direction = steerAroundRects(
+        { x: this.x, z: this.z },
+        { x: target.x, z: target.z },
+        rectBlockers,
+        1.2,
+        this.orbitDirection,
+      )
+      const point = {
+        x: clamp(this.x + direction.x * approachStep, -limitX, limitX),
+        z: clamp(this.z + direction.z * approachStep, -limitZ, limitZ),
+      }
+      resolveCircleRects(point, BOSS_BUILDING_RADIUS, rectBlockers)
+      this.x = clamp(point.x, -limitX, limitX)
+      this.z = clamp(point.z, -limitZ, limitZ)
       this.orbitBlockedTicks = 0
       return
     }
@@ -216,9 +236,14 @@ export class BossDirector {
     const attempt = (direction: 1 | -1) => {
       const tangentX = -nz * direction
       const tangentZ = nx * direction
-      const x = clamp(this.x + tangentX * orbitStep + nx * radialStep, -limitX, limitX)
-      const z = clamp(this.z + tangentZ * orbitStep + nz * radialStep, -limitZ, limitZ)
-      return { x, z, moved: Math.hypot(x - this.x, z - this.z) }
+      const point = {
+        x: clamp(this.x + tangentX * orbitStep + nx * radialStep, -limitX, limitX),
+        z: clamp(this.z + tangentZ * orbitStep + nz * radialStep, -limitZ, limitZ),
+      }
+      resolveCircleRects(point, BOSS_BUILDING_RADIUS, rectBlockers)
+      point.x = clamp(point.x, -limitX, limitX)
+      point.z = clamp(point.z, -limitZ, limitZ)
+      return { x: point.x, z: point.z, moved: Math.hypot(point.x - this.x, point.z - this.z) }
     }
     let candidate = attempt(this.orbitDirection)
     if (candidate.moved < orbitStep * 0.3) {
@@ -243,7 +268,7 @@ export class BossDirector {
     }
     const target = this.selectTarget(args.tanks)
     if (target) {
-      this.moveTowardTarget(target, args.arena)
+      this.moveTowardTarget(target, args.arena, args.rectBlockers ?? [])
       this.faceTarget(target)
     }
     if (this.attack) {

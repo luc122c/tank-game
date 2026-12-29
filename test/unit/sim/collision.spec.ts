@@ -101,6 +101,7 @@ function runSwarmDirector(
   enemies: SwarmEnemy[],
   tanks: { participantId: string; role: 'player' | 'ally'; x: number; z: number; heading: number; alive: boolean }[],
   ticks: number,
+  rectBlockers: { x: number; z: number; halfWidth: number; halfDepth: number }[] = [],
 ): number {
   let attacks = 0
   for (let tick = 0; tick < ticks; tick += 1) {
@@ -115,6 +116,7 @@ function runSwarmDirector(
         fireEnemyProjectile: () => {},
         enemyAttack: () => { attacks += 1 },
       },
+      rectBlockers,
     })
   }
   return attacks
@@ -164,6 +166,55 @@ it('stops skitters at the tank hull and pushes them out when overlapping', () =>
   const overlapping = makeSkitter('e-2', 0, -1.2)
   runSwarmDirector(director, [overlapping], [tank], 1)
   expect(boxOverlap(skitterBox(overlapping), tankBox(tank))).toBeLessThanOrEqual(0.05)
+})
+
+it('stops friendly tanks at active buildings and lets them pass once the building collapses', () => {
+  const level = makeTestLevel({
+    allyStarts: [],
+    tankStart: { x: 0, z: 10 },
+    props: [],
+    heroBuildings: [
+      { id: 'gate', x: 0, z: 0, width: 8, depth: 6, height: 20, hp: 1, collapse: 'on-damage', fracturePieces: 4 },
+    ],
+    phases: [quietPhase()],
+  })
+  const sim = new GameSim({ level, mode: PVE_MODE, participants: makeTestParticipants(0) })
+  startPlaying(sim)
+  for (let tick = 0; tick < 90; tick += 1) sim.step({ p0: { ...NONE, forward: true } })
+  const stopped = sim.getSnapshot().tanks[0]!
+  expect(stopped.z).toBeGreaterThanOrEqual(3 + TANK_HALF_LENGTH - 0.05)
+
+  const events: { type: string }[] = []
+  for (let tick = 0; tick < 30; tick += 1) events.push(...sim.step({ p0: { ...NONE, fire: true } }))
+  expect(events.some((event) => event.type === 'building-collapsed')).toBe(true)
+  expect(sim.getSnapshot().destructibles.find((entry) => entry.id === 'gate')?.destroyed).toBe(true)
+
+  for (let tick = 0; tick < 120; tick += 1) sim.step({ p0: { ...NONE, forward: true } })
+  expect(sim.getSnapshot().tanks[0]!.z).toBeLessThan(0)
+})
+
+it('keeps skitters out of buildings while letting them steer around to reach the tank', () => {
+  const spawn = {
+    type: 'swarm' as const,
+    quotaByKind: { skitter: 1, perch: 0 },
+    volatileChance: 0,
+    activeCap: { high: 1, low: 1 },
+    spawnIntervalTicks: 1,
+  }
+  const director = new SwarmDirector(spawn, 'high')
+  const tank = { participantId: 'p0', role: 'player' as const, x: 0, z: 10, heading: 0, alive: true }
+  const enemy = makeSkitter('e-1', 0, -8)
+  const rects = [{ x: 0, z: 0, halfWidth: 3, halfDepth: 2 }]
+  const buildingBox: Box = { x: 0, z: 0, heading: 0, halfWidth: 3, halfLength: 2 }
+  let attacks = 0
+  let closest = Number.POSITIVE_INFINITY
+  for (let tick = 0; tick < 700; tick += 1) {
+    attacks += runSwarmDirector(director, [enemy], [tank], 1, rects)
+    expect(boxOverlap(skitterBox(enemy), buildingBox), `building overlap tick ${tick}`).toBeLessThanOrEqual(0.05)
+    closest = Math.min(closest, Math.hypot(enemy.x - tank.x, enemy.z - tank.z))
+  }
+  expect(closest).toBeLessThan(4)
+  expect(attacks).toBeGreaterThanOrEqual(1)
 })
 
 it('keeps converging skitters from stacking inside each other or the tank', () => {

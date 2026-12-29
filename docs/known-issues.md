@@ -15,7 +15,7 @@ Purpose: keep open bugs/requests visible if the working session is compacted. Fi
 - **Next step:** Add `CityScene.reset()` restoring building transforms/visibility/rubble/collapsed state, expose renderer reset and call it from `Game.restart()`; add tests.
 
 ### KI-002 — Wingmen clump around enemies
-- **Status:** Open
+- **Status:** Fixed
 - **Area:** Wingman AI
 - **Evidence:** All three AI wingmen converge on and crowd the same enemy/boss.
 - **Root cause:** `WingmanController` steers every wingman straight toward the same chosen target center and stops at the same 4-unit `stopDistance`; there is no targeting spread or flanking/orbit slot around the target.
@@ -59,12 +59,22 @@ Purpose: keep open bugs/requests visible if the working session is compacted. Fi
 - **Notes:** Current hero buildings, skyline and props are simple procedural boxes. Chosen candidate is Kenney City Kit (Industrial) CC0 (40 low-poly models, orange/blue palette), with selected GLBs, provenance/credits, palette grading, procedural fallback, road/street polish and bundle-size checks. Deferred until current gameplay bugs are fixed.
 
 ### KI-008 — Buildings have no collision
-- **Status:** Open
+- **Status:** Fixed
 - **Area:** Collision / level geometry
-- **Evidence:** Tanks can drive straight through hero buildings.
-- **Root cause:** `CITY_LEVEL.collision.blockers` is empty and `stepTankMovement` only handles circular blockers; hero buildings are visual/destructible geometry only. Props also have no movement collision.
-- **Files:** `app/game/levels/city.ts`, `app/game/state.ts`, `app/game/systems/movement.ts`, `app/game/systems/collision.ts`
-- **Next step:** Add collision for active hero buildings (AABB/rectangle vs tank OBB, removed when destroyed/collapsed) and consider prop circles where appropriate; add regression tests that tanks cannot pass through buildings and can pass after collapse.
+- **Evidence:** Tanks could drive straight through hero buildings; enemies also needs to stay out.
+- **Root cause:** `CITY_LEVEL.collision.blockers` is empty and `stepTankMovement` only handled circular blockers; hero buildings were visual/destructible geometry only.
+- **Files:** `app/game/levels/city.ts`, `app/game/state.ts`, `app/game/systems/movement.ts`, `app/game/systems/collision.ts`, `app/game/systems/swarm.ts`, `app/game/systems/bosses.ts`
+- **Fix:** Active hero buildings now act as rectangle blockers for tanks/wingmen, skitters and bosses, removed when destroyed/collapsed. Tanks use SAT box-vs-rect resolution; skitters/bosses steer and slide around building faces. Props remain non-blocking for now.
+
+### KI-010 — Enemies climbing up and down buildings (idea backlog)
+- **Status:** Open / future idea
+- **Area:** Enemy movement / vertical traversal
+- **Notes:** User suggested it might be cool if enemies could climb up and down buildings. Current simulation is 2D ground-plane (x/z) with building footprints blocked; climbing would need vertical wall traversal state, animation/rotation onto facades, drop-off behavior and melee/projectile rules while on walls. Not built yet.
+
+### KI-011 — Enemy movement variety (some flank/circle instead of all beelining) (idea backlog)
+- **Status:** Open / future idea
+- **Area:** Enemy AI
+- **Notes:** User noted not all enemies need to head directly at a player; some can move around. Skitters now pick deterministic left/right detours around buildings and wingmen flank around enemies, but open-space enemy circling/flanking roles are not implemented yet. Potential future skitter/perch archetype variation tied to color/volatility.
 
 ### KI-009 — Boss glitches/flicks rapidly between facing directions and targets
 - **Status:** Fixed

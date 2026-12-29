@@ -528,6 +528,44 @@ it('keeps its target if another tank becomes only slightly closer after the hold
   expect(director.snapshot().heading).toBeDefined()
 })
 
+it('keeps the boss outside active building footprints', () => {
+  const tank: TankSnapshot = {
+    participantId: 'p0',
+    role: 'player',
+    displayName: 'Player',
+    x: 0,
+    z: 8,
+    heading: 0,
+    hp: 100,
+    maxHp: 100,
+    alive: true,
+    respawnTicks: 0,
+    invulnTicks: 0,
+    weapon: 'cannon',
+    ammo: null,
+    lockTargetId: null,
+  }
+  const building = { x: 0, z: 0, halfWidth: 4, halfDepth: 2 }
+  for (const kind of ['mini-boss', 'boss'] as const) {
+    const director = new BossDirector({ id: kind, kind, hp: 5000, start: { x: 0, z: -8 }, tuning: DEFAULT_TUNING })
+    const rng = new SeededRng(13)
+    const events: SimEvent[] = []
+    for (let tick = 0; tick < 360; tick += 1) {
+      director.update({
+        tanks: [tank],
+        arena: { width: 60, depth: 50 },
+        rng,
+        events,
+        damageTank: () => {},
+        rectBlockers: [building],
+      })
+      const insideX = Math.abs(director.x - building.x) < building.halfWidth + 1.5 - 1e-4
+      const insideZ = Math.abs(director.z - building.z) < building.halfDepth + 1.5 - 1e-4
+      expect(insideX && insideZ, `${kind} entered building at tick ${tick}`).toBe(false)
+    }
+  }
+})
+
 it('shortens boss attack intervals and adds a debris circle in phase 2', () => {
   const tuning = {
     ...DEFAULT_TUNING,

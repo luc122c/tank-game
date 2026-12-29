@@ -1,5 +1,6 @@
 import type { BlockerDef, InputCommand, TuningConfig } from '../types'
-import { clampBoxToArena, resolveTankBlockers } from './collision'
+import { clampBoxToArena, resolveBoxRects, resolveTankBlockers } from './collision'
+import type { RectBlocker } from './collision'
 
 export type TankMovementBody = { x: number; z: number; heading: number }
 
@@ -10,6 +11,7 @@ export function stepTankMovement(
   tankTuning: TuningConfig['tank'],
   arena: { width: number; depth: number },
   blockers: readonly BlockerDef[],
+  rectBlockers: readonly RectBlocker[] = [],
 ): TankMovementBody {
   let heading = body.heading
   const steer = (command.right ? 1 : 0) - (command.left ? 1 : 0)
@@ -30,6 +32,10 @@ export function stepTankMovement(
   const shape = { halfWidth: tankTuning.halfWidth, halfLength: tankTuning.halfLength }
   const moved = { x, z, heading }
   clampBoxToArena(moved, shape, arena)
+  if (rectBlockers.length > 0) {
+    resolveBoxRects(moved, shape, rectBlockers)
+    clampBoxToArena(moved, shape, arena)
+  }
   if (blockers.length > 0) {
     resolveTankBlockers(moved, blockers, shape)
     clampBoxToArena(moved, shape, arena)

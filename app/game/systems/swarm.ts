@@ -1,6 +1,7 @@
 import type { EnemySnapshot, LevelDefinition, QualityLevel, SpawnDef, TankSnapshot, TuningConfig, Vec2 } from '../types'
 import type { SeededRng } from '../rng'
-import { boxOverlap, clampBoxToArena, separateBoxFromBox, separateBoxesEqually } from './collision'
+import { boxOverlap, clampBoxToArena, resolveBoxRects, separateBoxFromBox, separateBoxesEqually, steerAroundRects } from './collision'
+import type { RectBlocker } from './collision'
 
 export type SwarmSpawnDef = Extract<SpawnDef, { type: 'swarm' }>
 export type SwarmEnemy = EnemySnapshot & {
@@ -46,6 +47,12 @@ function perchSpawnPosition(rng: SeededRng, arena: { width: number; depth: numbe
     { x: halfW - padX, z: halfD - padZ },
   ]
   return points[rng.int(0, points.length)]!
+}
+
+function detourSideBias(id: string): number {
+  let hash = 0
+  for (const character of id) hash = (hash * 31 + character.charCodeAt(0)) >>> 0
+  return hash % 2 === 0 ? 1 : -1
 }
 
 function nearestLivingTarget(tanks: SwarmTarget[], enemy: SwarmEnemy): SwarmTarget | null {
@@ -137,10 +144,13 @@ export class SwarmDirector {
     tuning: TuningConfig
     arena: { width: number; depth: number }
     callbacks: SwarmCallbacks
+    rectBlockers?: readonly RectBlocker[]
   }): void {
     const { enemies, tanks, dt, tuning, arena, callbacks } = args
+    const rectBlockers = args.rectBlockers ?? []
     const tankShape = { halfWidth: tuning.tank.halfWidth, halfLength: tuning.tank.halfLength }
     const skitterShape = { halfWidth: tuning.swarm.skitter.halfWidth, halfLength: tuning.swarm.skitter.halfLength }
+    const detourPadding = 0.75
 
     for (const enemy of enemies) {
       if (!enemy.alive) continue
@@ -150,18 +160,18 @@ export class SwarmDirector {
         if (!target) continue
         const overlap = boxOverlap(enemy, skitterShape, target, tankShape)
         if (overlap.overlap < -(CONTACT_GAP + CONTACT_EPSILON)) {
-          const dx = target.x - enemy.x
-          const dz = target.z - enemy.z
-          const distance = Math.hypot(dx, dz)
-          if (distance > 1e-9) {
-            const dirX = dx / distance
-            const dirZ = dz / distance
-            enemy.heading = Math.atan2(dirX, -dirZ)
-            const step = Math.min(tuning.swarm.skitter.speed * dt, -overlap.overlap - CONTACT_GAP)
-            if (step > 0) {
-              enemy.x += dirX * step
-              enemy.z += dirZ * step
-            }
+          const direction = steerAroundRects(
+            { x: enemy.x, z: enemy.z },
+            { x: target.x, z: target.z },
+            rectBlockers,
+            detourPadding,
+            detourSideBias(enemy.id),
+          )
+          enemy.heading = Math.atan2(direction.x, -direction.z)
+          const step = Math.min(tuning.swarm.skitter.speed * dt, -overlap.overlap - CONTACT_GAP)
+          if (step > 0) {
+            enemy.x += direction.x * step
+            enemy.z += direction.z * step
           }
         } else if (enemy.contactCooldownTicks <= 0) {
           callbacks.enemyAttack?.(enemy, 'contact')
@@ -193,6 +203,7 @@ export class SwarmDirector {
           if (!tank.alive) continue
           separateBoxFromBox(enemy, skitterShape, tank, tankShape)
         }
+        if (rectBlockers.length > 0) resolveBoxRects(enemy, skitterShape, rectBlockers)
         clampBoxToArena(enemy, skitterShape, arena)
       }
     }
