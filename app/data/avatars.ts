@@ -9,7 +9,7 @@ export const AVATARS: AvatarPreset[] = [
   {
     id: 'bolt',
     label: 'Bolt',
-    color: '#2fd4c4',
+    color: '#ff8008',
     paths: ['M36 4 L14 36 H30 L26 60 L50 26 H34 Z'],
   },
   {

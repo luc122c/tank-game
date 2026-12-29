@@ -128,7 +128,7 @@ export class FxSystem {
       muzzle: new MeshBasicMaterial({ color: '#fff3b0', transparent: true, opacity: 0.95, depthWrite: false }),
       tracer: new MeshBasicMaterial({ color: '#fff7cf', transparent: true, opacity: 0.85, depthWrite: false }),
       decal: new MeshBasicMaterial({ color: '#1b1a19', transparent: true, opacity: 0.5, depthWrite: false }),
-      ring: new MeshBasicMaterial({ color: '#8ff4e8', transparent: true, opacity: 0.85, depthWrite: false }),
+      ring: new MeshBasicMaterial({ color: '#ffb066', transparent: true, opacity: 0.85, depthWrite: false }),
     }
     this.rebuildPools()
   }

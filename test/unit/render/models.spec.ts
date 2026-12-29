@@ -42,6 +42,9 @@ it('creates shared flat-shaded materials with distinct player and ally accents',
   expect(materials.allyAccents.map((material) => material.userData.accentId)).toEqual(['ally-0', 'ally-1', 'ally-2'])
   expect(materials.playerHull.flatShading).toBe(true)
   expect(materials.enemyRed.flatShading).toBe(true)
+  expect(materials.playerHull.color.getHexString()).toBe('ff8008')
+  expect(materials.lockMarker.color.getHexString()).toBe('ffb066')
+  expect(materials.corridor.color.getHexString()).toBe('ff8008')
   expect(materials.playerHull.color.getHexString()).not.toBe(materials.allyHull.color.getHexString())
 })
 

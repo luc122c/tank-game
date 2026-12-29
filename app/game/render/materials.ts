@@ -30,8 +30,8 @@ export type GameMaterials = {
 export const GAME_COLORS = {
   sky: '#79b8e8',
   fog: '#a9c9dd',
-  playerHull: '#1fc7b8',
-  playerAccent: '#f4e3a1',
+  playerHull: '#ff8008',
+  playerAccent: '#f5f5f5',
   allyHull: '#3d5265',
   allyAccents: ['#8fd3ff', '#b7f0a8', '#ffc7ec'] as const,
   enemyRed: '#ff4d4d',
@@ -80,9 +80,9 @@ export function createMaterials(): GameMaterials {
 
   const hazard = new MeshBasicMaterial({ color: '#ff4d4d', transparent: true, opacity: 0.28, side: DoubleSide, depthWrite: false })
   hazard.name = 'hazard'
-  const lockMarker = new MeshBasicMaterial({ color: '#8ff4e8', transparent: true, opacity: 0.9, depthTest: false })
+  const lockMarker = new MeshBasicMaterial({ color: '#ffb066', transparent: true, opacity: 0.9, depthTest: false })
   lockMarker.name = 'lock-marker'
-  const corridor = new MeshBasicMaterial({ color: '#2fd4c4', transparent: true, opacity: 0.12, side: DoubleSide, depthWrite: false })
+  const corridor = new MeshBasicMaterial({ color: '#ff8008', transparent: true, opacity: 0.12, side: DoubleSide, depthWrite: false })
   corridor.name = 'corridor-guide'
   const projectilePlayer = new MeshBasicMaterial({ color: '#fff2a8' })
   const projectileEnemy = new MeshBasicMaterial({ color: '#ff7a7a' })
