@@ -68,7 +68,21 @@ it('lists every installed production package in the generated third-party notice
   expect(names.size).toBeGreaterThan(100)
   const notices = readFileSync(join(publicDir, 'licenses', 'THIRD-PARTY-NOTICES.md'), 'utf8')
   expect(names.size).toBeGreaterThan(0)
-  const missing = [...names].filter((name) => !notices.includes(`## ${name}@`))
+  // Platform-specific optional binaries are only installed for the runner's OS/CPU,
+  // so the committed notices (generated on macOS) cannot be expected to list Linux ones.
+  const lock = JSON.parse(readFileSync(join(root, 'package-lock.json'), 'utf8')) as {
+    packages?: Record<string, { os?: unknown; cpu?: unknown }>
+  }
+  const platformSpecific = new Set<string>()
+  for (const [path, entry] of Object.entries(lock.packages ?? {})) {
+    const hasPlatform = (Array.isArray(entry.os) && entry.os.length > 0) || (Array.isArray(entry.cpu) && entry.cpu.length > 0)
+    if (!hasPlatform) continue
+    const name = path.split('node_modules/').pop()
+    if (name) platformSpecific.add(name)
+  }
+  const missing = [...names]
+    .filter((name) => !platformSpecific.has(name))
+    .filter((name) => !notices.includes(`## ${name}@`))
   expect(missing).toEqual([])
   expect(notices).toContain('## nuxt@')
   expect(notices).toContain('## vue@')

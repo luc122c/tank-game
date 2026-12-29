@@ -97,33 +97,38 @@ it('tracks the download size of the game route and client bundle', async () => {
     },
   }
 
-  expect(report).toMatchInlineSnapshot(`
-    {
-      "clientCss": {
-        "files": 3,
-        "gzipBytes": 5154,
-        "rawBytes": 18157,
-      },
-      "clientJs": {
-        "files": 21,
-        "gzipBytes": 407958,
-        "rawBytes": 1361819,
-      },
-      "playInitial": {
-        "cssFiles": 1,
-        "cssGzipBytes": 3506,
-        "htmlGzipBytes": 865,
-        "jsFiles": 5,
-        "jsGzipBytes": 128179,
-      },
-      "staticAssets": {
-        "files": 4,
-        "rawBytes": 69169,
-      },
-      "totalDownload": {
-        "gzipBytes": 482133,
-        "rawBytes": 1449145,
-      },
-    }
-  `)
+  // Baselines are measured from the production build. Small platform/Node builder
+  // differences are allowed (1 KB per metric); any feature-sized growth fails until
+  // the baseline is deliberately updated.
+  const baseline = {
+    clientCss: { files: 3, gzipBytes: 5154, rawBytes: 18157 },
+    clientJs: { files: 21, gzipBytes: 407958, rawBytes: 1361819 },
+    playInitial: { cssFiles: 1, cssGzipBytes: 3506, htmlGzipBytes: 865, jsFiles: 5, jsGzipBytes: 128179 },
+    staticAssets: { files: 4, rawBytes: 69169 },
+    totalDownload: { gzipBytes: 482133, rawBytes: 1449145 },
+  }
+  const slackBytes = 1024
+  const expectSize = (name: string, actual: number, expected: number) => {
+    expect(Math.abs(actual - expected), `${name}: ${actual} bytes (baseline ${expected}, allowed ±${slackBytes})`).toBeLessThanOrEqual(slackBytes)
+  }
+
+  expect(report.clientCss.files).toBe(baseline.clientCss.files)
+  expectSize('clientCss.gzipBytes', report.clientCss.gzipBytes, baseline.clientCss.gzipBytes)
+  expectSize('clientCss.rawBytes', report.clientCss.rawBytes, baseline.clientCss.rawBytes)
+
+  expect(report.clientJs.files).toBe(baseline.clientJs.files)
+  expectSize('clientJs.gzipBytes', report.clientJs.gzipBytes, baseline.clientJs.gzipBytes)
+  expectSize('clientJs.rawBytes', report.clientJs.rawBytes, baseline.clientJs.rawBytes)
+
+  expect(report.playInitial.cssFiles).toBe(baseline.playInitial.cssFiles)
+  expect(report.playInitial.jsFiles).toBe(baseline.playInitial.jsFiles)
+  expectSize('playInitial.cssGzipBytes', report.playInitial.cssGzipBytes, baseline.playInitial.cssGzipBytes)
+  expectSize('playInitial.htmlGzipBytes', report.playInitial.htmlGzipBytes, baseline.playInitial.htmlGzipBytes)
+  expectSize('playInitial.jsGzipBytes', report.playInitial.jsGzipBytes, baseline.playInitial.jsGzipBytes)
+
+  expect(report.staticAssets.files).toBe(baseline.staticAssets.files)
+  expectSize('staticAssets.rawBytes', report.staticAssets.rawBytes, baseline.staticAssets.rawBytes)
+
+  expectSize('totalDownload.gzipBytes', report.totalDownload.gzipBytes, baseline.totalDownload.gzipBytes)
+  expectSize('totalDownload.rawBytes', report.totalDownload.rawBytes, baseline.totalDownload.rawBytes)
 })
