@@ -61,6 +61,7 @@
 
     <h2>Weapons and pickups</h2>
     <p>Every tank starts with an unlimited Cannon. Drive over a pickup to equip a Rotary or Siege Rocket, or to add ammo to the same special weapon. Pickups also restore a little health. Only your tank collects pickups; the AI wingmen stay on their Cannons.</p>
+    <p>Your three AI wingmen — Alpha, Bravo and Charlie — steer, auto-lock and fire on their own side of the fight. They count toward every phase objective and respawn after 5 seconds without costing you time.</p>
 
     <h2>Health and respawn</h2>
     <p>Every tank has 100 HP and a short invulnerability window after taking a hit. If your tank is destroyed, it respawns after 2 seconds, costs 5 seconds on the current phase timer and loses any special weapon. A downed wingman returns after 5 seconds with no timer penalty.</p>

@@ -3,8 +3,13 @@ definePageMeta({ layout: 'play' })
 </script>
 
 <template>
-  <section>
-    <h1>Play</h1>
-    <p>The game stage will load here.</p>
+  <section class="play-page">
+    <h1 class="visually-hidden">Play</h1>
+    <ClientOnly>
+      <GameStage />
+      <template #fallback>
+        <p class="stage-fallback" role="status">Loading game…</p>
+      </template>
+    </ClientOnly>
   </section>
 </template>

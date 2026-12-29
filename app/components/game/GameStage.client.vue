@@ -1,0 +1,294 @@
+<script setup lang="ts">
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import type { Game } from '~/game/engine'
+import type { RuntimeAdapters } from '~/game/engine'
+import type { HudSnapshot, RunSummary } from '~/game/types'
+import type { RunResult } from '~/game/storage/scoreBook'
+import type { InputAction } from '~/game/input'
+import { CITY_LEVEL } from '~/game/levels/city'
+import { PVE_MODE } from '~/game/modes/pve'
+import { useProfile } from '~/composables/useProfile'
+import { useSettings } from '~/composables/useSettings'
+import { useScores } from '~/composables/useScores'
+import { summaryToRunResult, isForcedWebGL, resolveQuality } from '~/composables/useGameSession'
+import { useOrientationGuard } from '~/composables/useOrientationGuard'
+import GameHud from '~/components/game/GameHud.vue'
+import PhaseCard from '~/components/game/PhaseCard.vue'
+import TouchControls from '~/components/game/TouchControls.vue'
+import StartOverlay from '~/components/game/StartOverlay.vue'
+import PauseOverlay from '~/components/game/PauseOverlay.vue'
+import ResultsOverlay from '~/components/game/ResultsOverlay.vue'
+
+type StageState = 'loading' | 'start' | 'playing' | 'paused' | 'results' | 'error'
+
+const route = useRoute()
+const { profile, displayName } = useProfile()
+const { settings } = useSettings()
+const scores = useScores()
+
+const canvasRef = ref<HTMLCanvasElement | null>(null)
+const state = ref<StageState>('loading')
+const loadingProgress = ref<number | null>(null)
+const hud = ref<HudSnapshot | null>(null)
+const result = ref<RunResult | null>(null)
+const personalBest = ref(false)
+const rank = ref(1)
+const errorMessage = ref('The game could not be loaded in this browser.')
+const touchDetected = ref(false)
+const heldTouch = new Set<InputAction>()
+
+let game: Game | null = null
+let destroyed = false
+
+const bestResult = scores.best(CITY_LEVEL.id)
+const bestScore = computed(() => bestResult.value?.score ?? null)
+const topResults = computed(() => scores.top(CITY_LEVEL.id).value)
+
+const loadingLabel = computed(() => {
+  if (loadingProgress.value === null) return 'Loading…'
+  const fraction = Math.max(0, Math.min(1, loadingProgress.value))
+  return `Loading ${Math.round(fraction * 100)}%`
+})
+
+const { isCoarsePointer, showRotatePrompt } = useOrientationGuard(() => {
+  if (state.value === 'playing') pauseGame()
+})
+
+const showTouchControls = computed(() => state.value === 'playing' && (isCoarsePointer.value || touchDetected.value))
+
+function releaseHeldTouch(): void {
+  for (const action of [...heldTouch]) {
+    game?.setTouch(action, false)
+  }
+  heldTouch.clear()
+}
+
+function handleTouch(action: InputAction, pressed: boolean): void {
+  if (pressed) {
+    touchDetected.value = true
+    heldTouch.add(action)
+  } else {
+    heldTouch.delete(action)
+  }
+  if (game) game.setTouch(action, pressed)
+}
+
+function pauseGame(): void {
+  if (state.value !== 'playing') return
+  releaseHeldTouch()
+  game?.pause()
+  state.value = 'paused'
+}
+
+async function createGame(): Promise<void> {
+  let canvas = canvasRef.value
+  if (!canvas) {
+    await nextTick()
+    canvas = canvasRef.value
+  }
+  if (!canvas) throw new Error('Game canvas is not available.')
+  const [{ Game: GameCtor }, { GameRenderer }, { AudioManager }] = await Promise.all([
+    import('~/game/engine'),
+    import('~/game/render/renderer'),
+    import('~/game/audio'),
+  ])
+  const forceWebGL = isForcedWebGL(route.query as unknown as Record<string, unknown>)
+  const adapters: RuntimeAdapters = {
+    createRenderer: (targetCanvas, opts) => new GameRenderer(targetCanvas, { ...opts, forceWebGL }),
+    createAudio: () => new AudioManager(),
+  }
+  const quality = resolveQuality(settings.value.quality, isCoarsePointer.value)
+  game = new GameCtor({
+    canvas,
+    quality,
+    reducedMotion: settings.value.reducedMotion,
+    sfxVolume: settings.value.sfxVolume,
+    musicVolume: settings.value.musicVolume,
+    adapters,
+    callbacks: {
+      onHud: (nextHud) => {
+        hud.value = nextHud
+      },
+      onResult: (summary) => {
+        void handleResult(summary)
+      },
+      onPause: (paused) => {
+        if (paused) {
+          heldTouch.clear()
+          if (state.value === 'playing') state.value = 'paused'
+        } else if (state.value === 'paused') {
+          state.value = 'playing'
+        }
+      },
+      onLoading: (progress) => {
+        loadingProgress.value = progress
+      },
+    },
+  })
+}
+
+async function handleResult(summary: RunSummary): Promise<void> {
+  const run = summaryToRunResult(summary, profile.value, CITY_LEVEL.id, PVE_MODE.id)
+  result.value = run
+  state.value = 'results'
+  try {
+    const saved = await scores.save(run)
+    personalBest.value = saved.personalBest
+    rank.value = saved.rank
+  } catch {
+    personalBest.value = false
+    rank.value = 1
+  }
+}
+
+async function prepareGame(): Promise<void> {
+  state.value = 'loading'
+  loadingProgress.value = null
+  try {
+    if (!game) await createGame()
+    await game!.prepare()
+    if (destroyed) return
+    state.value = 'start'
+  } catch {
+    if (destroyed) return
+    state.value = 'error'
+  }
+}
+
+async function retryPrepare(): Promise<void> {
+  if (game) {
+    try {
+      game.destroy()
+    } catch {
+      // ignore
+    }
+    game = null
+  }
+  await prepareGame()
+}
+
+function startGame(): void {
+  if (state.value !== 'start' || !game) return
+  game.start()
+  state.value = 'playing'
+}
+
+function resumeGame(): void {
+  if (state.value !== 'paused' || !game) return
+  game.resume()
+  state.value = 'playing'
+}
+
+function restartRun(): void {
+  if (!game) return
+  releaseHeldTouch()
+  game.restart()
+  result.value = null
+  personalBest.value = false
+  rank.value = 1
+  state.value = 'playing'
+}
+
+function goHome(): void {
+  releaseHeldTouch()
+  if (state.value === 'playing') game?.pause()
+  void navigateTo('/')
+}
+
+function handleHowToPlay(): void {
+  // Static link; analytics hook is added in Task 15.
+}
+
+function onVisibilityChange(): void {
+  if (typeof document !== 'undefined' && document.hidden && state.value === 'playing') pauseGame()
+}
+
+function onWindowBlur(): void {
+  if (state.value === 'playing') pauseGame()
+}
+
+watch(
+  () => [settings.value.quality, settings.value.reducedMotion, settings.value.sfxVolume, settings.value.musicVolume] as const,
+  () => {
+    if (!game) return
+    game.setQuality(resolveQuality(settings.value.quality, isCoarsePointer.value))
+    game.setReducedMotion(settings.value.reducedMotion)
+    game.setVolumes(settings.value.sfxVolume, settings.value.musicVolume)
+  },
+)
+
+onMounted(async () => {
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibilityChange)
+  if (typeof window !== 'undefined') window.addEventListener('blur', onWindowBlur)
+  await nextTick()
+  await prepareGame()
+})
+
+onBeforeUnmount(() => {
+  destroyed = true
+  if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange)
+  if (typeof window !== 'undefined') window.removeEventListener('blur', onWindowBlur)
+  releaseHeldTouch()
+  try {
+    game?.destroy()
+  } catch {
+    // ignore dispose errors
+  }
+  game = null
+})
+</script>
+
+<template>
+  <div class="game-stage" :class="{ 'game-stage--rotate': showRotatePrompt }">
+    <canvas ref="canvasRef" class="game-stage__canvas" aria-label="Game arena" />
+
+    <GameHud
+      v-if="hud && (state === 'playing' || state === 'paused' || state === 'results')"
+      :hud="hud"
+      :profile-name="displayName"
+      :avatar="profile.avatar"
+      :on-pause="pauseGame"
+    />
+    <PhaseCard v-if="hud && state === 'playing' && hud.stage === 'intro'" :title="hud.phaseLabel" />
+    <TouchControls v-if="showTouchControls" @touch="handleTouch" />
+
+    <div v-if="state === 'loading'" class="stage-overlay stage-loading" role="status" aria-live="polite">
+      <p>{{ loadingLabel }}</p>
+    </div>
+    <StartOverlay
+      v-else-if="state === 'start'"
+      :best-score="bestScore"
+      :on-play="startGame"
+      :on-how-to-play="handleHowToPlay"
+    />
+    <PauseOverlay
+      v-else-if="state === 'paused'"
+      @resume="resumeGame"
+      @restart="restartRun"
+      @quit="goHome"
+    />
+    <ResultsOverlay
+      v-else-if="state === 'results' && result"
+      :result="result"
+      :personal-best="personalBest"
+      :rank="rank"
+      :top-results="topResults"
+      @retry="restartRun"
+      @home="goHome"
+    />
+    <div v-else-if="state === 'error'" class="stage-overlay stage-error" role="alert">
+      <h2>Could not load the game.</h2>
+      <p>{{ errorMessage }}</p>
+      <div class="button-row">
+        <button type="button" class="button" @click="retryPrepare">Retry</button>
+        <NuxtLink to="/" class="button button--secondary">Home</NuxtLink>
+      </div>
+    </div>
+
+    <div v-if="showRotatePrompt" class="stage-overlay rotate-overlay" role="alertdialog" aria-modal="true" aria-label="Rotate device">
+      <h2>Rotate your device to landscape</h2>
+      <p>This game is played in landscape.</p>
+    </div>
+  </div>
+</template>

@@ -24,6 +24,10 @@ export function useSettings() {
     update({ musicVolume: value })
   }
 
+  function setVolumes(sfx: number, music: number) {
+    update({ sfxVolume: sfx, musicVolume: music })
+  }
+
   function setReducedMotion(value: boolean) {
     update({ reducedMotion: value })
   }
@@ -37,5 +41,5 @@ export function useSettings() {
     stored.value = structuredClone(DEFAULT_SETTINGS)
   }
 
-  return { settings, setSfxVolume, setMusicVolume, setReducedMotion, setQuality, resetSettings }
+  return { settings, setSfxVolume, setMusicVolume, setVolumes, setReducedMotion, setQuality, resetSettings }
 }

@@ -1,0 +1,375 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { nextTick } from 'vue'
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import { flushPromises } from '@vue/test-utils'
+import GameStage from '~/components/game/GameStage.client.vue'
+import type { HudSnapshot, RunSummary } from '~/game/types'
+
+const mocks = vi.hoisted(() => {
+  const instances: any[] = []
+  const state = {
+    holdPrepare: false,
+    prepareReject: false,
+    releasePrepare: null as null | (() => void),
+  }
+  class FakeGame {
+    options: any
+    prepareCalls = 0
+    startCalls = 0
+    pauseCalls = 0
+    resumeCalls = 0
+    restartCalls = 0
+    destroyCalls = 0
+    qualityCalls: string[] = []
+    volumeCalls: [number, number][] = []
+    reducedMotionCalls: boolean[] = []
+    touchCalls: [string, boolean][] = []
+
+    constructor(options: any) {
+      this.options = options
+      instances.push(this)
+    }
+
+    async prepare() {
+      this.prepareCalls += 1
+      if (state.holdPrepare) {
+        await new Promise<void>((resolve) => {
+          state.releasePrepare = resolve
+        })
+      }
+      if (state.prepareReject) throw new Error('Simulated renderer failure')
+    }
+
+    start() {
+      this.startCalls += 1
+    }
+
+    pause() {
+      this.pauseCalls += 1
+      this.options.callbacks.onPause(true)
+    }
+
+    resume() {
+      this.resumeCalls += 1
+      this.options.callbacks.onPause(false)
+    }
+
+    restart() {
+      this.restartCalls += 1
+    }
+
+    setQuality(quality: string) {
+      this.qualityCalls.push(quality)
+    }
+
+    setVolumes(sfx: number, music: number) {
+      this.volumeCalls.push([sfx, music])
+    }
+
+    setReducedMotion(value: boolean) {
+      this.reducedMotionCalls.push(value)
+    }
+
+    setTouch(action: string, pressed: boolean) {
+      this.touchCalls.push([action, pressed])
+    }
+
+    destroy() {
+      this.destroyCalls += 1
+    }
+
+    emitHud(hud: HudSnapshot) {
+      this.options.callbacks.onHud(hud)
+    }
+
+    emitResult(result: RunSummary) {
+      this.options.callbacks.onResult(result)
+    }
+
+    emitLoading(progress: number | null) {
+      this.options.callbacks.onLoading(progress)
+    }
+  }
+  return { instances, state, FakeGame }
+})
+
+vi.mock('~/game/engine', () => ({ Game: mocks.FakeGame }))
+vi.mock('~/game/render/renderer', () => ({ GameRenderer: class { constructor() {} } }))
+vi.mock('~/game/audio', () => ({ AudioManager: class {} }))
+
+type Listener = (event: { matches: boolean; media: string }) => void
+
+class FakeMediaQuery {
+  listeners = new Set<Listener>()
+
+  constructor(public media: string, public matches: boolean) {}
+
+  addEventListener(type: string, listener: Listener) {
+    if (type === 'change') this.listeners.add(listener)
+  }
+
+  removeEventListener(type: string, listener: Listener) {
+    if (type === 'change') this.listeners.delete(listener)
+  }
+
+  addListener(listener: Listener) {
+    this.listeners.add(listener)
+  }
+
+  removeListener(listener: Listener) {
+    this.listeners.delete(listener)
+  }
+
+  setMatches(matches: boolean) {
+    this.matches = matches
+    for (const listener of [...this.listeners]) listener({ matches, media: this.media })
+  }
+}
+
+let portrait: FakeMediaQuery
+let coarse: FakeMediaQuery
+let wrapper: Awaited<ReturnType<typeof mountSuspended>> | null = null
+
+function installMatchMedia(options: { portrait?: boolean; coarse?: boolean } = {}) {
+  portrait = new FakeMediaQuery('(orientation: portrait)', options.portrait ?? false)
+  coarse = new FakeMediaQuery('(pointer: coarse)', options.coarse ?? false)
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string) => {
+      if (query.includes('orientation: portrait')) return portrait as unknown as MediaQueryList
+      if (query.includes('pointer: coarse')) return coarse as unknown as MediaQueryList
+      return new FakeMediaQuery(query, false) as unknown as MediaQueryList
+    },
+  })
+}
+
+async function settle(): Promise<void> {
+  for (let index = 0; index < 4; index += 1) {
+    await flushPromises()
+    await nextTick()
+  }
+}
+
+async function mountStage() {
+  wrapper = await mountSuspended(GameStage)
+  for (let index = 0; index < 20 && mocks.instances.length === 0; index += 1) {
+    await flushPromises()
+  }
+  return wrapper
+}
+
+function makeHud(overrides: Partial<HudSnapshot> = {}): HudSnapshot {
+  return {
+    score: 120,
+    phaseIndex: 0,
+    phaseCount: 3,
+    phaseKind: 'swarm',
+    phaseLabel: 'Swarm',
+    stage: 'playing',
+    timerTicks: 60 * 90,
+    quotaRemaining: 100,
+    bossHp: null,
+    bossMaxHp: null,
+    tankHp: 100,
+    tankMaxHp: 100,
+    alive: true,
+    weapon: 'cannon',
+    ammo: null,
+    lockTargetId: null,
+    allies: [
+      { participantId: 'p1', name: 'Alpha', hp: 100, maxHp: 100, alive: true, respawnTicks: 0 },
+      { participantId: 'p2', name: 'Bravo', hp: 100, maxHp: 100, alive: true, respawnTicks: 0 },
+      { participantId: 'p3', name: 'Charlie', hp: 100, maxHp: 100, alive: true, respawnTicks: 0 },
+    ],
+    ...overrides,
+  }
+}
+
+beforeEach(() => {
+  mocks.instances.length = 0
+  mocks.state.holdPrepare = false
+  mocks.state.prepareReject = false
+  mocks.state.releasePrepare = null
+  localStorage.clear()
+  installMatchMedia()
+})
+
+afterEach(() => {
+  wrapper?.unmount()
+  wrapper = null
+})
+
+it('shows loading progress, transitions start -> playing -> results, saves the run and retries', async () => {
+  mocks.state.holdPrepare = true
+  const page = await mountStage()
+  const game = mocks.instances[0]
+  expect(game).toBeTruthy()
+  expect(page.text()).toContain('Loading…')
+  expect(page.text()).not.toContain('Could not load the game.')
+
+  game.emitLoading(0.42)
+  await nextTick()
+  expect(page.text()).toContain('Loading 42%')
+
+  mocks.state.holdPrepare = false
+  mocks.state.releasePrepare?.()
+  await settle()
+  expect(page.text()).toContain('Ready,')
+  expect(page.text()).toContain('Play')
+  expect(game.prepareCalls).toBe(1)
+  expect(game.startCalls).toBe(0)
+
+  await page.findAll('button').find((button: any) => button.text() === 'Play')!.trigger('click')
+  await nextTick()
+  expect(game.startCalls).toBe(1)
+  expect(page.text()).not.toContain('Ready,')
+
+  game.emitHud(makeHud())
+  await nextTick()
+  expect(page.text()).toContain('Score 120')
+  expect(page.text()).toContain('1:30')
+  expect(page.text()).toContain('Alpha')
+
+  const summary: RunSummary = {
+    outcome: 'win',
+    score: 4321,
+    phaseId: 'boss',
+    phaseIndex: 2,
+    kills: 100,
+    durationTicks: 60 * 125,
+    deaths: 1,
+    allyDeaths: 2,
+  }
+  game.emitResult(summary)
+  await settle()
+  expect(page.text()).toContain('WIN')
+  expect(page.text()).toContain('4321')
+  expect(page.text()).toContain('Wingmen down: 2')
+  const stored = JSON.parse(localStorage.getItem('tank-game:v1:scores') ?? 'null')
+  expect(stored.results).toHaveLength(1)
+  expect(stored.results[0]).toMatchObject({ score: 4321, outcome: 'win', allyDeaths: 2 })
+
+  await page.findAll('button').find((button: any) => button.text() === 'Retry')!.trigger('click')
+  await nextTick()
+  expect(game.restartCalls).toBe(1)
+  expect(page.text()).not.toContain('Wingmen down: 2')
+})
+
+it('shows the error overlay on prepare failure and Retry recreates the engine and prepares again', async () => {
+  mocks.state.prepareReject = true
+  const page = await mountStage()
+  await settle()
+  expect(mocks.instances).toHaveLength(1)
+  const first = mocks.instances[0]
+  expect(page.text()).toContain('Could not load the game.')
+  expect(page.findAll('button').find((button: any) => button.text() === 'Retry')).toBeTruthy()
+  expect(first.destroyCalls).toBe(0)
+
+  mocks.state.prepareReject = false
+  await page.findAll('button').find((button: any) => button.text() === 'Retry')!.trigger('click')
+  await settle()
+  expect(mocks.instances).toHaveLength(2)
+  expect(first.destroyCalls).toBe(1)
+  const second = mocks.instances[1]
+  expect(second.prepareCalls).toBe(1)
+  expect(page.text()).toContain('Ready,')
+  expect(page.text()).not.toContain('Could not load the game.')
+})
+
+it('auto-pauses on hidden tabs and window blur without resuming, and applies pause-overlay settings', async () => {
+  const page = await mountStage()
+  const game = mocks.instances[0]
+  await settle()
+  await page.findAll('button').find((button: any) => button.text() === 'Play')!.trigger('click')
+  await nextTick()
+
+  Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+  document.dispatchEvent(new Event('visibilitychange'))
+  await nextTick()
+  expect(game.pauseCalls).toBe(1)
+  expect(page.text()).toContain('Paused')
+
+  Object.defineProperty(document, 'hidden', { configurable: true, value: false })
+  document.dispatchEvent(new Event('visibilitychange'))
+  await nextTick()
+  expect(game.resumeCalls).toBe(0)
+  expect(page.text()).toContain('Paused')
+
+  await page.findAll('button').find((button: any) => button.text() === 'Low')!.trigger('click')
+  await page.findAll('button').find((button: any) => button.text() === 'Reduced motion: Off')!.trigger('click')
+  await nextTick()
+  expect(game.qualityCalls).toContain('low')
+  expect(game.reducedMotionCalls).toContain(true)
+
+  await page.findAll('button').find((button: any) => button.text() === 'Resume')!.trigger('click')
+  await nextTick()
+  expect(game.resumeCalls).toBe(1)
+  expect(page.text()).not.toContain('Paused')
+
+  window.dispatchEvent(new Event('blur'))
+  await nextTick()
+  expect(game.pauseCalls).toBe(2)
+  expect(page.text()).toContain('Paused')
+})
+
+it('clears held touch input when paused by window blur', async () => {
+  installMatchMedia({ coarse: true })
+  const page = await mountStage()
+  const game = mocks.instances[0]
+  await settle()
+  await page.findAll('button').find((button: any) => button.text() === 'Play')!.trigger('click')
+  await nextTick()
+
+  const fire = page.get('button[aria-label="Fire"]')
+  expect(fire.exists()).toBe(true)
+  await fire.trigger('pointerdown')
+  expect(game.touchCalls).toContainEqual(['fire', true])
+
+  window.dispatchEvent(new Event('blur'))
+  await nextTick()
+  expect(game.pauseCalls).toBe(1)
+  expect(game.touchCalls).toContainEqual(['fire', false])
+  expect(page.text()).toContain('Paused')
+})
+
+it('auto-pauses on a coarse-pointer portrait device, shows the rotate prompt, and stays paused after returning to landscape', async () => {
+  installMatchMedia({ coarse: true, portrait: false })
+  const page = await mountStage()
+  const game = mocks.instances[0]
+  await settle()
+  await page.findAll('button').find((button: any) => button.text() === 'Play')!.trigger('click')
+  await nextTick()
+
+  const fire = page.get('button[aria-label="Fire"]')
+  await fire.trigger('pointerdown')
+  expect(game.touchCalls).toContainEqual(['fire', true])
+
+  portrait.setMatches(true)
+  await nextTick()
+  expect(game.pauseCalls).toBe(1)
+  expect(game.touchCalls).toContainEqual(['fire', false])
+  expect(page.text()).toContain('Rotate your device to landscape')
+  expect(page.text()).toContain('Paused')
+
+  portrait.setMatches(false)
+  await nextTick()
+  expect(page.text()).not.toContain('Rotate your device to landscape')
+  expect(page.text()).toContain('Paused')
+  expect(game.resumeCalls).toBe(0)
+
+  await page.findAll('button').find((button: any) => button.text() === 'Resume')!.trigger('click')
+  await nextTick()
+  expect(game.resumeCalls).toBe(1)
+  expect(page.text()).not.toContain('Paused')
+})
+
+it('does not show the rotate prompt for portrait fine-pointer desktop windows', async () => {
+  installMatchMedia({ coarse: false, portrait: true })
+  const page = await mountStage()
+  await settle()
+  await page.findAll('button').find((button: any) => button.text() === 'Play')!.trigger('click')
+  await nextTick()
+  expect(page.text()).not.toContain('Rotate your device to landscape')
+  expect(page.findAll('button').find((button: any) => button.text() === 'Fire')).toBeFalsy()
+})
