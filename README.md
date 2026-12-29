@@ -80,6 +80,8 @@ The committed text files in `research/reference-images/manifest.md`, `research/s
 
 ## Licence policy
 
+Root licence files: [`LICENSE`](LICENSE) (MIT, code) and [`ASSET-LICENSES.md`](ASSET-LICENSES.md) (original and third-party asset terms).
+
 - Code: MIT.
 - Original assets (models, textures, audio, UI, writing): CC BY 4.0.
 - Third-party assets: CC0, CC BY 4.0 or CC BY 3.0 only, with CC BY-SA 4.0 as a deliberate exception only.

@@ -17,7 +17,10 @@ it('renders credits, licence badges, licence texts and attribution on one page',
   expect(text).toContain('CC BY 4.0')
   expect(text).toContain('None yet')
   expect(text).toContain('Cloudflare Workers')
-  for (const removed of ['GlitchTip', 'Valkey', 'Umami', 'PostgreSQL', 'Caddy']) {
+  expect(text).toContain('Umami')
+  expect(text).toContain('Lorc')
+  expect(text).toContain('Delapouite')
+  for (const removed of ['GlitchTip', 'Valkey', 'PostgreSQL', 'Caddy']) {
     expect(text).not.toContain(removed)
   }
   const hrefs = page.findAll('a').map(a => a.attributes('href'))

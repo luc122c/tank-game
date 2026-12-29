@@ -49,7 +49,14 @@ it('provides local Cloudflare preview and deploy scripts backed by pinned Wrangl
     usedIn: ['site'],
   })
   const services = CREDITS.filter((entry) => entry.category === 'service')
-  expect(services.map((entry) => entry.id)).toEqual(['service-cloudflare-workers'])
+  expect(services.map((entry) => entry.id)).toEqual(['service-cloudflare-workers', 'service-umami'])
+  expect(CREDITS.find((entry) => entry.id === 'service-umami')).toMatchObject({
+    category: 'service',
+    title: 'Umami (self-hosted analytics)',
+    creator: 'Umami Software',
+    licence: 'MIT',
+    usedIn: ['site'],
+  })
 })
 
 it('defines security headers and cache rules via Cloudflare _headers', () => {

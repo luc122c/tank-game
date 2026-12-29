@@ -88,21 +88,27 @@ function findNoticeText(dir, pkg) {
     let files = []
     try {
       files = readdirSync(dir)
-        .filter((file) => /^(LICEN[CS]E|COPYING)(\.|$)/i.test(file))
+        .filter((file) => /^(LICEN[CS]E|COPYING|UNLICENSE)([-._].*)?$/i.test(file))
         .sort()
     } catch {
       files = []
     }
+    const notices = []
+    const usedFiles = []
     for (const file of files) {
       const full = join(dir, file)
       try {
         if (!statSync(full).isFile()) continue
         const text = readFileSync(full, 'utf8').trim()
-        if (text) return { text, file }
+        if (text) {
+          notices.push(text)
+          usedFiles.push(file)
+        }
       } catch {
         // keep looking
       }
     }
+    if (notices.length > 0) return { text: notices.join('\n\n'), file: usedFiles.join(', ') }
   }
   const license = typeof pkg?.license === 'string'
     ? pkg.license

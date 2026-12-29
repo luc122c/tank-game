@@ -97,10 +97,24 @@ it('maps every public asset file (except public/licenses/** and hosting metadata
   const iconCredit = CREDITS.find((entry) => entry.id === 'game-icons')
   expect(iconCredit).toMatchObject({
     category: 'font-ui',
-    creator: 'GameIcons contributors',
+    creator: 'Lorc, Delapouite, Carl Olsen, sbed',
     licence: 'CC-BY-3.0',
   })
   expect(iconCredit?.attributionText).toContain('Game Icons')
+  for (const author of ['Lorc', 'Delapouite', 'Carl Olsen', 'sbed']) {
+    expect(iconCredit?.attributionText).toContain(author)
+  }
+  expect(existsSync(join(root, 'LICENSE'))).toBe(true)
+  expect(readFileSync(join(root, 'LICENSE'), 'utf8')).toMatch(/MIT License/)
+  expect(existsSync(join(root, 'ASSET-LICENSES.md'))).toBe(true)
+  const notices = readFileSync(join(publicDir, 'licenses', 'THIRD-PARTY-NOTICES.md'), 'utf8')
+  const noticeSection = (name: string) => notices
+    .split(/\n## /)
+    .find((block) => block.startsWith(`${name}@`)) ?? ''
+  expect(notices).toMatch(/Permission is hereby granted, free of charge/i)
+  expect(noticeSection('emoji-regex')).not.toContain('License declared in package.json')
+  expect(noticeSection('ignore')).not.toContain('License declared in package.json')
+  expect(noticeSection('type-fest')).toMatch(/CC0|MIT/)
   const modelCredit = CREDITS.find((entry) => entry.id === 'model-quaternius-tank')
   expect(modelCredit).toMatchObject({
     category: 'model',
