@@ -13,6 +13,13 @@ export type OrientedBody = {
   heading: number
 }
 
+export type RectBlocker = {
+  x: number
+  z: number
+  halfWidth: number
+  halfDepth: number
+}
+
 const EPSILON = 1e-9
 
 function clamp(value: number, min: number, max: number): number {
@@ -105,6 +112,180 @@ export function clampBoxToArena(
   body.z = clamp(body.z, -limitZ, limitZ)
 }
 
+export function resolveBoxRects(
+  body: OrientedBody,
+  shape: BoxCollisionShape,
+  rects: readonly RectBlocker[],
+): void {
+  if (rects.length === 0) return
+  for (let pass = 0; pass < 2; pass += 1) {
+    for (const rect of rects) {
+      const overlap = boxOverlap(
+        body,
+        shape,
+        { x: rect.x, z: rect.z, heading: 0 },
+        { halfWidth: rect.halfWidth, halfLength: rect.halfDepth },
+      )
+      if (overlap.overlap <= 1e-7) continue
+      body.x += overlap.nx * overlap.overlap
+      body.z += overlap.nz * overlap.overlap
+    }
+  }
+}
+
+export function resolveCircleRects(point: { x: number; z: number }, radius: number, rects: readonly RectBlocker[]): void {
+  if (rects.length === 0) return
+  for (let pass = 0; pass < 2; pass += 1) {
+    for (const rect of rects) {
+      const halfWidth = rect.halfWidth + radius
+      const halfDepth = rect.halfDepth + radius
+      const dx = point.x - rect.x
+      const dz = point.z - rect.z
+      const overlapX = halfWidth - Math.abs(dx)
+      const overlapZ = halfDepth - Math.abs(dz)
+      if (overlapX <= 1e-7 || overlapZ <= 1e-7) continue
+      if (overlapX <= overlapZ) point.x += (dx >= 0 ? 1 : -1) * overlapX
+      else point.z += (dz >= 0 ? 1 : -1) * overlapZ
+    }
+  }
+}
+
+function segmentRectEntry(
+  from: Vec2,
+  to: Vec2,
+  rect: RectBlocker,
+  padding: number,
+): number | null {
+  const halfWidth = rect.halfWidth + padding
+  const halfDepth = rect.halfDepth + padding
+  const minX = rect.x - halfWidth
+  const maxX = rect.x + halfWidth
+  const minZ = rect.z - halfDepth
+  const maxZ = rect.z + halfDepth
+  const dx = to.x - from.x
+  const dz = to.z - from.z
+  let tMin = 0
+  let tMax = 1
+  const axes: [number, number, number, number][] = [
+    [dx, from.x, minX, maxX],
+    [dz, from.z, minZ, maxZ],
+  ]
+  for (const [delta, origin, min, max] of axes) {
+    if (Math.abs(delta) <= EPSILON) {
+      if (origin < min || origin > max) return null
+      continue
+    }
+    const t1 = (min - origin) / delta
+    const t2 = (max - origin) / delta
+    const near = Math.min(t1, t2)
+    const far = Math.max(t1, t2)
+    tMin = Math.max(tMin, near)
+    tMax = Math.min(tMax, far)
+    if (tMin > tMax) return null
+  }
+  return tMin <= 1 && tMax >= 0 ? tMin : null
+}
+
+function pointInRects(x: number, z: number, rects: readonly RectBlocker[], padding: number): boolean {
+  for (const rect of rects) {
+    if (Math.abs(x - rect.x) < rect.halfWidth + padding && Math.abs(z - rect.z) < rect.halfDepth + padding) {
+      return true
+    }
+  }
+  return false
+}
+
+/** Unit direction toward a goal, sliding along building faces when the direct line is blocked. */
+export function steerAroundRects(
+  from: Vec2,
+  to: Vec2,
+  rects: readonly RectBlocker[],
+  padding: number,
+  sideBias: number,
+): Vec2 {
+  const dx = to.x - from.x
+  const dz = to.z - from.z
+  const length = Math.hypot(dx, dz)
+  if (length <= EPSILON) return { x: 0, z: -1 }
+  const baseX = dx / length
+  const baseZ = dz / length
+  if (rects.length === 0) return { x: baseX, z: baseZ }
+  const fromInside = pointInRects(from.x, from.z, rects, padding)
+  if (!fromInside) {
+    let blocking: RectBlocker | null = null
+    let bestEntry = Number.POSITIVE_INFINITY
+    for (const rect of rects) {
+      const entry = segmentRectEntry(from, to, rect, padding)
+      if (entry !== null && entry < bestEntry) {
+        blocking = rect
+        bestEntry = entry
+      }
+    }
+    if (!blocking) return { x: baseX, z: baseZ }
+    return steerAlongRect(from, to, blocking, padding, sideBias)
+  }
+  return { x: baseX, z: baseZ }
+}
+
+function steerAlongRect(
+  from: Vec2,
+  to: Vec2,
+  blocking: RectBlocker,
+  padding: number,
+  sideBias: number,
+): Vec2 {
+  const minX = blocking.x - blocking.halfWidth - padding
+  const maxX = blocking.x + blocking.halfWidth + padding
+  const minZ = blocking.z - blocking.halfDepth - padding
+  const maxZ = blocking.z + blocking.halfDepth + padding
+  const left = from.x <= minX
+  const right = from.x >= maxX
+  const lowZ = from.z <= minZ
+  const highZ = from.z >= maxZ
+  const clockwise = sideBias >= 0
+  let tx = 0
+  let tz = 0
+
+  if (clockwise) {
+    if (right && lowZ) tz = 1
+    else if (right && highZ) tx = -1
+    else if (left && highZ) tz = -1
+    else if (left && lowZ) tx = 1
+    else if (lowZ) tx = 1
+    else if (right) tz = 1
+    else if (highZ) tx = -1
+    else if (left) tz = -1
+  } else {
+    if (left && lowZ) tz = 1
+    else if (left && highZ) tx = 1
+    else if (right && highZ) tz = -1
+    else if (right && lowZ) tx = -1
+    else if (lowZ) tx = -1
+    else if (left) tz = 1
+    else if (highZ) tx = 1
+    else if (right) tz = -1
+  }
+  if (tx === 0 && tz === 0) {
+    const outX = from.x - blocking.x
+    const outZ = from.z - blocking.z
+    if (Math.abs(outX) / (blocking.halfWidth + padding) > Math.abs(outZ) / (blocking.halfDepth + padding)) {
+      tx = outX >= 0 ? 1 : -1
+    } else {
+      tz = outZ >= 0 ? 1 : -1
+    }
+  }
+  const outwardX = left ? -1 : right ? 1 : 0
+  const outwardZ = lowZ ? -1 : highZ ? 1 : 0
+  let dirX = tx + outwardX * 0.35
+  let dirZ = tz + outwardZ * 0.35
+  const length = Math.hypot(dirX, dirZ)
+  if (length > EPSILON) {
+    dirX /= length
+    dirZ /= length
+  }
+  return { x: dirX, z: dirZ }
+}
+
 export function resolveTankBlockers(
   tank: OrientedBody,
   blockers: readonly BlockerDef[],
@@ -144,6 +325,7 @@ export function resolveTankTankOverlaps(
   shape: BoxCollisionShape,
   arena: { width: number; depth: number },
   blockers: readonly BlockerDef[] = [],
+  rectBlockers: readonly RectBlocker[] = [],
 ): void {
   for (let pass = 0; pass < 3; pass += 1) {
     for (let i = 0; i < tanks.length; i += 1) {
@@ -160,6 +342,7 @@ export function resolveTankTankOverlaps(
       }
     }
     for (const tank of tanks) {
+      if (rectBlockers.length > 0) resolveBoxRects(tank, shape, rectBlockers)
       if (blockers.length > 0) resolveTankBlockers(tank, blockers, shape)
       clampBoxToArena(tank, shape, arena)
     }

@@ -253,6 +253,46 @@ it('avoids a telegraphed hazard first and does not fire while escaping', () => {
   expect(offCentre.right).toBe(true)
 })
 
+it('sends wingmen to distinct flank slots around a shared target instead of stacking in one spot', () => {
+  const controller = makeController()
+  const player = makeTank('p0', 0, 8)
+  const p1 = makeTank('p1', 0, 0)
+  const p2 = makeTank('p2', 0, 0)
+  const p3 = makeTank('p3', 0, 0)
+  const tanks = [player, p1, p2, p3]
+  const enemies = [makeEnemy('boss', 0, -6, { kind: 'boss', aimRadius: 4 })]
+  const left = commandFor(controller, { tank: p1, player, tanks, enemies, participantId: 'p1' })
+  const right = commandFor(controller, { tank: p2, player, tanks, enemies, participantId: 'p2' })
+  const opposite = commandFor(controller, { tank: p3, player, tanks, enemies, participantId: 'p3' })
+  expect(left.right).toBe(false)
+  expect(left.left).toBe(false)
+  expect(right.right).toBe(true)
+  expect(right.left).toBe(false)
+  expect(opposite.left).toBe(true)
+  expect(opposite.right).toBe(false)
+})
+
+it('spreads same-tier wingman targets across different enemies', () => {
+  const controller = makeController()
+  const player = makeTank('p0', 0, 8)
+  const p1 = makeTank('p1', 0, 0)
+  const p2 = makeTank('p2', 0, 0)
+  const p3 = makeTank('p3', 0, 0)
+  const tanks = [player, p1, p2, p3]
+  const enemies = [
+    makeEnemy('e1', -6, -10),
+    makeEnemy('e2', 0, -10),
+    makeEnemy('e3', 6, -10),
+  ]
+  const first = commandFor(controller, { tank: p1, player, tanks, enemies, participantId: 'p1' })
+  const second = commandFor(controller, { tank: p2, player, tanks, enemies, participantId: 'p2' })
+  const third = commandFor(controller, { tank: p3, player, tanks, enemies, participantId: 'p3' })
+  expect(first.left || first.right).toBe(false)
+  expect(second.left || second.right).toBe(true)
+  expect(third.left || third.right).toBe(true)
+  expect(new Set([first, second, third].map((command) => `${command.left}:${command.right}`)).size).toBeGreaterThan(1)
+})
+
 it('returns all-false input for a dead or respawning tank', () => {
   const controller = makeController()
   const dead = commandFor(controller, {

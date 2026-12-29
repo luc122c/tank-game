@@ -359,6 +359,43 @@ it('keeps the player penalty (-5s) and 120-tick respawn unchanged with a squad',
   expect(sim.getSnapshot().tanks[1].alive).toBe(true)
 })
 
+it('spreads all three wingmen into distinct flank positions around the boss instead of clumping', () => {
+  const sim = makeSquadSim({
+    level: {
+      arena: { width: 60, depth: 50 },
+      tankStart: { x: 0, z: 12 },
+      allyStarts: [{ x: -3, z: 12 }, { x: 3, z: 12 }, { x: 0, z: 15 }],
+    },
+    phase: {
+      id: 'boss',
+      kind: 'boss',
+      title: 'Boss',
+      intro: { text: 'Boss', durationTicks: 1 },
+      timerSec: 60,
+      objectives: [{ type: 'defeat-boss', bossKind: 'mini-boss', hp: 5000 }],
+      spawn: { type: 'boss', bossKind: 'mini-boss', start: { x: 0, z: 0 } },
+    },
+    tuning: {
+      miniBoss: {
+        sweep: { windupTicks: 9999, radius: 0.01, damage: 0 },
+      },
+    },
+  })
+  startPlaying(sim)
+  for (let tick = 0; tick < 300; tick += 1) sim.step({ p0: NONE })
+  const allies = sim.getSnapshot().tanks.filter((tank) => tank.role === 'ally' && tank.alive)
+  expect(allies).toHaveLength(3)
+  let minimumSeparation = Number.POSITIVE_INFINITY
+  for (let i = 0; i < allies.length; i += 1) {
+    for (let j = i + 1; j < allies.length; j += 1) {
+      const first = allies[i]!
+      const second = allies[j]!
+      minimumSeparation = Math.min(minimumSeparation, Math.hypot(first.x - second.x, first.z - second.z))
+    }
+  }
+  expect(minimumSeparation).toBeGreaterThan(3.5)
+})
+
 it('keeps wingmen within the arena and outside collision blockers while attacking', () => {
   const sim = makeSquadSim({
     level: {
