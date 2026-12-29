@@ -337,7 +337,7 @@ The first release gives the player a small **local profile** so the tank feels l
 
 ### 8.1 Stack and licences (checked 2026-12-28)
 
-- Nuxt 4.7.1 (MIT), Vue 3.5.48 (MIT), Three.js 0.188.0 (MIT; `WebGPURenderer` from `three/webgpu`, WebGPU backend with automatic WebGL 2 fallback), Vite 8.4.6 (MIT), TypeScript 7.1.2 (Apache-2.0), `@vueuse/nuxt` / `@vueuse/core` 15.1.0 (MIT).
+- Nuxt 4.7.1 (MIT), Vue 3.5.48 (MIT), Three.js 0.188.0 (MIT; `WebGPURenderer` from `three/webgpu`, WebGPU backend with automatic WebGL 2 fallback), Vite 8.4.6 (MIT), TypeScript 6.0.3 (Apache-2.0; 7.x is the native compiler and is not yet accepted by vue-tsc 3.4.5), `@vueuse/nuxt` / `@vueuse/core` 15.1.0 (MIT).
 - Observability SDK: `@sentry/vue` 11.29.0 (MIT), sent only to our self-hosted GlitchTip. Build/deploy-only source-map tool: `glitchtip-cli` (MIT, beta; optional).
 - Self-hosted services (not bundled in browser): Umami 3.x (MIT; app + PostgreSQL), GlitchTip 7.x (MIT; app + PostgreSQL, optional Valkey omitted in our deployment), PostgreSQL (PostgreSQL Licence), Caddy 2.x (Apache-2.0) for the static site container. Versions are pinned when deployed; every service is recorded in the licence manifest.
 - Testing: Vitest 5.1.2 (MIT), `@nuxt/test-utils` 4.5.0 (MIT), `@vue/test-utils` 2.6.0 (MIT), `happy-dom` 21.0.4 (MIT); Playwright 1.66.1 (Apache-2.0) optional later.

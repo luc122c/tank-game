@@ -1,0 +1,127 @@
+import type { ScoreValues, TuningConfig } from './types'
+
+export const SIM_HZ = 60
+export const SIM_DT = 1 / 60
+
+export const DEFAULT_TUNING: TuningConfig = {
+  tank: {
+    maxHp: 100,
+    // Bounding-rectangle footprint matching the 3.03 x 4.42 hull/track bounds of the sourced tank.
+    halfWidth: 1.5,
+    halfLength: 2.2,
+    forwardSpeed: 8,
+    reverseSpeed: 5,
+    turnRateRad: Math.PI / 2,
+    hitInvulnTicks: 60,
+    respawnInvulnTicks: 60,
+    playerRespawnTicks: 120,
+    playerRespawnPenaltyTicks: 300,
+  },
+  lock: { halfAngleRad: 0.1, range: 40 },
+  weapons: {
+    cannon: {
+      damage: 20,
+      intervalTicks: 20,
+      projectileSpeed: 55,
+      ammo: null,
+      splashRadius: 0,
+      cooldownTicks: 0,
+      staggerTicks: 0,
+    },
+    rotary: {
+      damage: 8,
+      intervalTicks: 8,
+      projectileSpeed: 60,
+      ammo: 150,
+      splashRadius: 0,
+      cooldownTicks: 0,
+      staggerTicks: 0,
+    },
+    'siege-rocket': {
+      damage: 250,
+      intervalTicks: 48,
+      projectileSpeed: 32,
+      ammo: 3,
+      splashRadius: 4,
+      cooldownTicks: 48,
+      staggerTicks: 90,
+    },
+  },
+  swarm: {
+    skitter: {
+      hp: 20,
+      speed: 4,
+      contactDamage: 10,
+      contactCooldownTicks: 60,
+      // Bounding-rectangle footprint of the skitter model (~2.0 x 1.86).
+      halfWidth: 1,
+      halfLength: 0.93,
+      aimRadius: 1.1,
+      aimHeight: 0.8,
+    },
+    perch: {
+      hp: 20,
+      attackIntervalTicks: 150,
+      projectileSpeed: 14,
+      damage: 8,
+      attackRange: 40,
+      aimRadius: 1.2,
+      aimHeight: 4,
+    },
+    volatile: { chainRadius: 7 },
+    rotaryMilestones: [10, 25, 45, 65, 85],
+  },
+  pickups: { radius: 2.5, ttlTicks: 720, heal: 15 },
+  miniBoss: {
+    aimRadius: 4,
+    aimHeight: 5,
+    moveSpeed: 2.2,
+    turnRateRad: 2.4,
+    attackIntervalTicks: 150,
+    sweep: { windupTicks: 60, activeTicks: 30, range: 12, radius: 4.5, halfAngleRad: 1, damage: 20 },
+    rubble: { windupTicks: 75, radius: 3.5, damage: 20, circles: 3, spread: 5 },
+    stomp: { windupTicks: 60, radius: 4.5, damage: 25 },
+    pickupThresholds: [0.66, 0.33],
+  },
+  boss: {
+    aimRadius: 6.5,
+    aimHeight: 11,
+    moveSpeed: 1.6,
+    turnRateRad: 1.8,
+    attackIntervalTicks: 140,
+    slam: { windupTicks: 75, activeTicks: 45, radius: 4, damage: 25, ringCount: 2, ringSpeed: 9 },
+    barrage: { windupTicks: 75, radius: 3.2, damage: 20, circles: 5, spread: 9 },
+    sweep: { windupTicks: 90, activeTicks: 40, halfWidth: 4.5, safeSideWidth: 8, damage: 30 },
+    phase2IntervalMultiplier: 0.75,
+    phase2ExtraCircles: 1,
+    pickupThresholds: [0.5, 0.25],
+  },
+  destructibles: { propHp: 20, heroBuildingHp: 1000 },
+  wingman: {
+    respawnTicks: 300,
+    reactionTicks: 18,
+    retargetTicks: 60,
+    formationOffsets: [
+      { x: -4, z: 3 },
+      { x: 4, z: 3 },
+      { x: 0, z: 7 },
+    ],
+    separation: 2.5,
+    edgeMargin: 2,
+    turnGain: 1,
+    stopDistance: 4,
+    hazardMargin: 1.2,
+  },
+}
+
+export const SCORE_VALUES: ScoreValues = {
+  droneKill: 10,
+  volatileKill: 25,
+  propDestroyed: 5,
+  heroBuildingCollapsed: 200,
+  miniBossDefeated: 1000,
+  bossDefeated: 3000,
+  phaseClear: 250,
+  timeBonusPerSecond: 10,
+  winBonus: 1000,
+}

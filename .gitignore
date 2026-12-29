@@ -2,7 +2,8 @@
 node_modules/
 .nuxt/
 .output/
-dist/
+dist
+.wrangler/
 *.tsbuildinfo
 
 # Environment and local files
