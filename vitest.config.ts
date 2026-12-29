@@ -18,6 +18,15 @@ export default defineConfig({
           environment: 'node',
         },
       },
+      {
+        test: {
+          name: 'e2e',
+          include: ['test/e2e/**/*.spec.ts'],
+          environment: 'node',
+          testTimeout: 120000,
+          hookTimeout: 120000,
+        },
+      },
       await defineVitestProject({
         test: {
           name: 'nuxt',

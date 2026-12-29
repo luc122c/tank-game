@@ -11,9 +11,13 @@ import {
 } from '~/game/storage/scoreBook'
 import type { RunResult, ScoreBook } from '~/game/storage/scoreBook'
 import { STORAGE_KEYS } from '~/types/persistence'
+import { safeJsonSerializer } from '~/utils/storage'
 
 export function useScores() {
-  const stored = useLocalStorage<ScoreBook>(STORAGE_KEYS.scores, () => emptyScoreBook(), { flush: 'sync' })
+  const stored = useLocalStorage<ScoreBook>(STORAGE_KEYS.scores, () => emptyScoreBook(), {
+    flush: 'sync',
+    serializer: safeJsonSerializer,
+  })
   const book = computed<ScoreBook>(() => parseScoreBook(stored.value))
   const topCache = new Map<string, ComputedRef<RunResult[]>>()
   const bestCache = new Map<string, ComputedRef<RunResult | null>>()

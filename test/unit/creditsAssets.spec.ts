@@ -79,7 +79,7 @@ it('maps every public asset file (except public/licenses/**) to a CREDITS localP
   const allPublicFiles = listFiles(publicDir)
     .map((file) => relative(publicDir, file).replaceAll('\\', '/'))
     .filter((path) => !path.startsWith('licenses/'))
-  expect(allPublicFiles).toEqual(expect.arrayContaining(['textures/asphalt.webp', 'textures/concrete.webp', 'textures/facade.webp']))
+  expect(allPublicFiles).toEqual(expect.arrayContaining(['textures/asphalt.webp', 'textures/concrete.webp', 'textures/facade.webp', 'favicon.svg']))
   const localPaths = new Set(CREDITS.map((entry) => entry.localPath).filter(Boolean))
   expect(allPublicFiles.filter((path) => !localPaths.has(path))).toEqual([])
 

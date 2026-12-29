@@ -3,12 +3,14 @@ import { useLocalStorage } from '@vueuse/core'
 import { STORAGE_KEYS } from '~/types/persistence'
 import type { GameSettings } from '~/types/persistence'
 import { DEFAULT_SETTINGS, normalizeSettings } from '~/utils/settings'
+import { safeJsonSerializer } from '~/utils/storage'
 
 const QUALITY_VALUES: GameSettings['quality'][] = ['auto', 'high', 'low']
 
 export function useSettings() {
   const stored = useLocalStorage<GameSettings>(STORAGE_KEYS.settings, () => structuredClone(DEFAULT_SETTINGS), {
     flush: 'sync',
+    serializer: safeJsonSerializer,
   })
   const settings = computed<GameSettings>(() => normalizeSettings(stored.value))
 

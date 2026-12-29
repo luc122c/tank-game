@@ -34,3 +34,10 @@ it('offers only preset pickers (no textbox) and persists callsign and avatar cho
   expect(selectedAvatar.attributes('aria-label')).toMatch(/gear/i)
   expect(page.text()).toContain('Gunner')
 })
+
+it('recovers from corrupt stored profile data with the default preset profile', async () => {
+  localStorage.setItem('tank-game:v1:profile', '{broken')
+  const page = await mountSuspended(ProfileEditor)
+  expect(page.text()).toContain('Captain')
+  expect(page.find('input, textarea').exists()).toBe(false)
+})

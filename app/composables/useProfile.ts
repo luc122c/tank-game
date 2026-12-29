@@ -5,10 +5,12 @@ import { isCallsignId } from '~/data/callsigns'
 import { STORAGE_KEYS } from '~/types/persistence'
 import type { PlayerProfile } from '~/types/persistence'
 import { DEFAULT_PROFILE, normalizeProfile, resolveDisplayName } from '~/utils/profile'
+import { safeJsonSerializer } from '~/utils/storage'
 
 export function useProfile() {
   const stored = useLocalStorage<PlayerProfile>(STORAGE_KEYS.profile, () => structuredClone(DEFAULT_PROFILE), {
     flush: 'sync',
+    serializer: safeJsonSerializer,
   })
   const profile = computed<PlayerProfile>(() => normalizeProfile(stored.value))
   const displayName = computed(() => resolveDisplayName(profile.value))

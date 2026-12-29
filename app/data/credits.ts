@@ -35,6 +35,17 @@ export const CREDITS: CreditEntry[] = [
     usedIn: ['game', 'site'],
   },
   {
+    id: 'original-favicon',
+    category: 'original',
+    title: 'Site favicon',
+    creator: 'tank-game contributors',
+    licence: 'CC-BY-4.0',
+    licenceUrl: CC_BY_URL,
+    attributionText: 'Original tank-game site favicon by the tank-game contributors, licensed under CC BY 4.0.',
+    usedIn: ['site'],
+    localPath: 'favicon.svg',
+  },
+  {
     id: 'original-callsigns',
     category: 'original',
     title: 'Preset callsign list',

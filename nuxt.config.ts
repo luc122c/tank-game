@@ -8,6 +8,9 @@ export default defineNuxtConfig({
       htmlAttrs: { lang: 'en' },
       title: 'tank-game',
       viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
+      link: [
+        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+      ],
       meta: [
         { name: 'description', content: 'An original browser tank game: a four-tank PvE squad fights through a city arena.' },
       ],
