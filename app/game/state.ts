@@ -1,7 +1,13 @@
-import { DEFAULT_TUNING, SCORE_VALUES, SIM_DT, SIM_HZ } from './config'
+import { DEFAULT_TUNING, SIM_DT, SIM_HZ } from './config'
+import { selectLockTarget } from './aiming'
 import { SeededRng } from './rng'
+import { phaseClearBonus, scoreForEnemyKill, timeBonusFor, winBonus } from './scoring'
+import { applyPickup } from './weapons'
 import { stepTankMovement } from './systems/movement'
+import { SwarmDirector } from './systems/swarm'
+import type { SwarmEnemy } from './systems/swarm'
 import type {
+  DeepPartial,
   DestructibleSnapshot,
   EnemyKind,
   EnemySnapshot,
@@ -15,6 +21,7 @@ import type {
   PhaseDefinition,
   PhaseEffect,
   PhaseIntroEvent,
+  PickupKind,
   PickupSnapshot,
   ProjectileSnapshot,
   QualityLevel,
@@ -22,10 +29,10 @@ import type {
   SimEvent,
   SimPhase,
   SimSnapshot,
-  SpawnDef,
   TankSnapshot,
   TuningConfig,
   Vec2,
+  WeaponId,
 } from './types'
 
 export type GameSimOptions = {
@@ -34,18 +41,23 @@ export type GameSimOptions = {
   participants: Participant[]
   seed?: number
   quality?: QualityLevel
-  tuning?: Partial<TuningConfig>
+  tuning?: DeepPartial<TuningConfig>
 }
 
-type InternalTank = TankSnapshot & { startX: number; startZ: number }
+type InternalTank = TankSnapshot & {
+  startX: number
+  startZ: number
+  fireCooldownTicks: number
+}
 
-type PhaseRuntime = {
-  index: number
-  def: PhaseDefinition
-  stage: 'intro' | 'playing'
-  introTicks: number
-  introAnnounced: boolean
-  timerTicks: number
+type InternalProjectile = ProjectileSnapshot & {
+  speed: number
+  dirX: number
+  dirZ: number
+  damage: number
+  splashRadius: number
+  staggerTicks: number
+  ttlTicks: number
 }
 
 const ENEMY_KINDS: EnemyKind[] = ['skitter', 'perch', 'mini-boss', 'boss']
@@ -257,16 +269,20 @@ export class GameSim {
   private ended = false
   private result: RunSummary | null = null
   private tanks: InternalTank[] = []
-  private enemies: EnemySnapshot[] = []
-  private projectiles: ProjectileSnapshot[] = []
+  private enemies: SwarmEnemy[] = []
+  private projectiles: InternalProjectile[] = []
   private pickups: PickupSnapshot[] = []
   private destructibles: DestructibleSnapshot[] = []
   private hazards: HazardSnapshot[] = []
+  private swarm: SwarmDirector | null = null
   private kills = 0
   private deaths = 0
   private allyDeaths = 0
   private phaseKills = 0
+  private nextMilestoneIndex = 0
   private bossHp: number | null = null
+  private nextProjectileNumber = 1
+  private nextPickupNumber = 1
 
   constructor(options: GameSimOptions) {
     validateMode(options.mode)
@@ -287,8 +303,7 @@ export class GameSim {
     let allyIndex = 0
     for (const participant of participants) {
       if (participant.control === 'local-human') {
-        const start = this.level.tankStart
-        tanks.push(this.createTank(participant, 'player', participant.displayName ?? 'Player', start))
+        tanks.push(this.createTank(participant, 'player', participant.displayName ?? 'Player', this.level.tankStart))
       } else {
         const start = this.level.allyStarts[allyIndex] ?? this.level.tankStart
         const name = participant.displayName ?? `Ally ${allyIndex + 1}`
@@ -317,6 +332,7 @@ export class GameSim {
       lockTargetId: null,
       startX: start.x,
       startZ: start.z,
+      fireCooldownTicks: 0,
     }
   }
 
@@ -354,6 +370,16 @@ export class GameSim {
     this.introTicks = phase.intro.durationTicks
     this.introAnnounced = false
     this.timerTicks = phase.timerSec * SIM_HZ
+    this.swarm = null
+  }
+
+  private enterPlayingPhase(): void {
+    const phase = this.currentPhase()
+    this.phaseStage = 'playing'
+    this.timerTicks = phase.timerSec * SIM_HZ
+    this.phaseKills = 0
+    this.nextMilestoneIndex = 0
+    this.swarm = phase.spawn.type === 'swarm' ? new SwarmDirector(phase.spawn, this.quality) : null
   }
 
   private phaseIntroEvent(): PhaseIntroEvent {
@@ -399,6 +425,57 @@ export class GameSim {
     }
   }
 
+  private tankSnapshot(tank: InternalTank): TankSnapshot {
+    return {
+      participantId: tank.participantId,
+      role: tank.role,
+      displayName: tank.displayName,
+      x: tank.x,
+      z: tank.z,
+      heading: tank.heading,
+      hp: tank.hp,
+      maxHp: tank.maxHp,
+      alive: tank.alive,
+      respawnTicks: tank.respawnTicks,
+      invulnTicks: tank.invulnTicks,
+      weapon: tank.weapon,
+      ammo: tank.ammo,
+      lockTargetId: tank.lockTargetId,
+    }
+  }
+
+  private enemySnapshot(enemy: SwarmEnemy): EnemySnapshot {
+    return {
+      id: enemy.id,
+      kind: enemy.kind,
+      x: enemy.x,
+      z: enemy.z,
+      aimRadius: enemy.aimRadius,
+      aimHeight: enemy.aimHeight,
+      hp: enemy.hp,
+      maxHp: enemy.maxHp,
+      alive: enemy.alive,
+      volatile: enemy.volatile,
+    }
+  }
+
+  private projectileSnapshot(projectile: InternalProjectile): ProjectileSnapshot {
+    return {
+      id: projectile.id,
+      ownerId: projectile.ownerId,
+      ownerKind: projectile.ownerKind,
+      weapon: projectile.weapon,
+      x: projectile.x,
+      y: projectile.y,
+      z: projectile.z,
+      targetId: projectile.targetId,
+    }
+  }
+
+  protected resolveCommands(commands: Readonly<Record<string, InputCommand>>): Readonly<Record<string, InputCommand>> {
+    return commands
+  }
+
   step(commands: Readonly<Record<string, InputCommand>> = {}): SimEvent[] {
     const events: SimEvent[] = []
     if (this.ended) return events
@@ -411,13 +488,11 @@ export class GameSim {
       }
       this.introTicks -= 1
       if (this.introTicks <= 0) {
-        const phase = this.currentPhase()
-        this.phaseStage = 'playing'
-        this.timerTicks = phase.timerSec * SIM_HZ
+        this.enterPlayingPhase()
         events.push({
           type: 'phase-started',
           phaseIndex: this.phaseIndex,
-          phaseId: phase.id,
+          phaseId: this.currentPhase().id,
           timerTicks: this.timerTicks,
         })
       }
@@ -443,11 +518,15 @@ export class GameSim {
       return events
     }
 
-    // Fixed order for this tick: (1) AI command fill (Task 7B) -> (2) movement -> (3) aiming/combat/systems
-    // (Tasks 7, 7B, 8) -> (4) objective completion. Timer and end checks above always run first.
+    // Fixed order: timers/respawn -> command resolution (AI fill in Task 7B) -> movement -> aiming ->
+    // firing -> projectiles -> swarm/enemies -> pickups -> objective completion.
+    this.updateTankTimers(events)
+    const resolved = this.resolveCommands(commands)
+
     for (const tank of this.tanks) {
-      const command = commands[tank.participantId]
-      if (!command || !tank.alive) continue
+      if (!tank.alive) continue
+      const command = resolved[tank.participantId]
+      if (!command) continue
       const moved = stepTankMovement(
         { x: tank.x, z: tank.z, heading: tank.heading },
         command,
@@ -461,15 +540,357 @@ export class GameSim {
       tank.heading = moved.heading
     }
 
+    this.updateLocks(events)
+
+    for (const tank of this.tanks) {
+      if (!tank.alive) continue
+      if (resolved[tank.participantId]?.fire) this.tryFireTank(tank, events)
+    }
+
+    this.updateProjectiles(events)
+    this.updateSwarm(events)
+    this.updatePickups(events)
+    this.checkObjectives(events)
+
     return events
+  }
+
+  private updateTankTimers(events: SimEvent[]): void {
+    for (const tank of this.tanks) {
+      if (tank.invulnTicks > 0) tank.invulnTicks -= 1
+      if (tank.fireCooldownTicks > 0) tank.fireCooldownTicks -= 1
+      if (!tank.alive) {
+        tank.respawnTicks -= 1
+        if (tank.respawnTicks <= 0) this.respawnTank(tank, events)
+      }
+    }
+  }
+
+  private respawnTank(tank: InternalTank, events: SimEvent[]): void {
+    tank.alive = true
+    tank.hp = tank.maxHp
+    tank.respawnTicks = 0
+    tank.invulnTicks = this.tuning.tank.respawnInvulnTicks
+    tank.x = tank.startX
+    tank.z = tank.startZ
+    tank.heading = 0
+    tank.weapon = 'cannon'
+    tank.ammo = null
+    tank.lockTargetId = null
+    tank.fireCooldownTicks = 0
+    events.push({ type: 'tank-respawned', participantId: tank.participantId, x: tank.x, z: tank.z })
+  }
+
+  private destroyTank(tank: InternalTank, events: SimEvent[]): void {
+    tank.alive = false
+    tank.hp = 0
+    tank.weapon = 'cannon'
+    tank.ammo = null
+    tank.fireCooldownTicks = 0
+    if (tank.lockTargetId !== null) {
+      tank.lockTargetId = null
+      events.push({ type: 'lock-changed', targetId: null })
+    }
+    if (tank.role === 'player') {
+      tank.respawnTicks = this.tuning.tank.playerRespawnTicks
+      this.deaths += 1
+      this.timerTicks = Math.max(0, this.timerTicks - this.tuning.tank.playerRespawnPenaltyTicks)
+    } else {
+      tank.respawnTicks = this.tuning.wingman.respawnTicks
+      this.allyDeaths += 1
+    }
+    events.push({ type: 'tank-destroyed', participantId: tank.participantId, x: tank.x, z: tank.z })
+  }
+
+  private damageTank(participantId: string, amount: number, events: SimEvent[]): void {
+    const tank = this.tanks.find((candidate) => candidate.participantId === participantId)
+    if (!tank || !tank.alive || tank.invulnTicks > 0 || amount <= 0) return
+    tank.hp = Math.max(0, tank.hp - amount)
+    tank.invulnTicks = this.tuning.tank.hitInvulnTicks
+    events.push({ type: 'tank-damaged', participantId, hp: tank.hp })
+    if (tank.hp <= 0) this.destroyTank(tank, events)
+  }
+
+  private updateLocks(events: SimEvent[]): void {
+    for (const tank of this.tanks) {
+      if (!tank.alive) {
+        if (tank.lockTargetId !== null) {
+          tank.lockTargetId = null
+          events.push({ type: 'lock-changed', targetId: null })
+        }
+        continue
+      }
+      const next = selectLockTarget({
+        tank: this.tankSnapshot(tank),
+        enemies: this.enemies,
+        currentId: tank.lockTargetId,
+        tuning: this.tuning,
+      })
+      if (next !== tank.lockTargetId) {
+        tank.lockTargetId = next
+        events.push({ type: 'lock-changed', targetId: next })
+      }
+    }
+  }
+
+  private tryFireTank(tank: InternalTank, events: SimEvent[]): void {
+    if (tank.fireCooldownTicks > 0) return
+    if (tank.ammo !== null && tank.ammo <= 0) {
+      tank.weapon = 'cannon'
+      tank.ammo = null
+      return
+    }
+    const weapon: WeaponId = tank.weapon
+    const spec = this.tuning.weapons[weapon]
+    const target = tank.lockTargetId !== null
+      ? this.enemies.find((enemy) => enemy.id === tank.lockTargetId && enemy.alive)
+      : undefined
+    let dirX = Math.sin(tank.heading)
+    let dirZ = -Math.cos(tank.heading)
+    if (target) {
+      const dx = target.x - tank.x
+      const dz = target.z - tank.z
+      const distance = Math.hypot(dx, dz)
+      if (distance > 0) {
+        dirX = dx / distance
+        dirZ = dz / distance
+      }
+    }
+    const id = `pr-${String(this.nextProjectileNumber++).padStart(5, '0')}`
+    const y = 1.4
+    this.projectiles.push({
+      id,
+      ownerId: tank.participantId,
+      ownerKind: 'tank',
+      weapon,
+      x: tank.x,
+      y,
+      z: tank.z,
+      targetId: target?.id ?? null,
+      speed: spec.projectileSpeed,
+      dirX,
+      dirZ,
+      damage: spec.damage,
+      splashRadius: spec.splashRadius,
+      staggerTicks: spec.staggerTicks,
+      ttlTicks: 180,
+    })
+    events.push({ type: 'shot-fired', ownerId: tank.participantId, weapon, x: tank.x, y, z: tank.z })
+    tank.fireCooldownTicks = spec.intervalTicks
+    if (tank.ammo !== null) {
+      tank.ammo -= 1
+      if (tank.ammo <= 0) {
+        tank.weapon = 'cannon'
+        tank.ammo = null
+      }
+    }
+  }
+
+  private spawnEnemyProjectile(enemy: SwarmEnemy, targetParticipantId: string, events: SimEvent[]): void {
+    const target = this.tanks.find((tank) => tank.participantId === targetParticipantId && tank.alive)
+    if (!target) return
+    const dx = target.x - enemy.x
+    const dz = target.z - enemy.z
+    const distance = Math.hypot(dx, dz)
+    if (distance <= 0) return
+    const spec = this.tuning.swarm.perch
+    const id = `pr-${String(this.nextProjectileNumber++).padStart(5, '0')}`
+    this.projectiles.push({
+      id,
+      ownerId: enemy.id,
+      ownerKind: 'enemy',
+      weapon: 'enemy',
+      x: enemy.x,
+      y: enemy.aimHeight,
+      z: enemy.z,
+      targetId: target.participantId,
+      speed: spec.projectileSpeed,
+      dirX: dx / distance,
+      dirZ: dz / distance,
+      damage: spec.damage,
+      splashRadius: 0,
+      staggerTicks: 0,
+      ttlTicks: 240,
+    })
+    events.push({ type: 'shot-fired', ownerId: enemy.id, weapon: 'enemy', x: enemy.x, y: enemy.aimHeight, z: enemy.z })
+  }
+
+  private damageEnemy(enemy: SwarmEnemy, damage: number, events: SimEvent[]): void {
+    if (!enemy.alive) return
+    enemy.hp = Math.max(0, enemy.hp - damage)
+    if (enemy.hp <= 0) this.destroyEnemy(enemy, events)
+  }
+
+  private destroyEnemy(enemy: SwarmEnemy, events: SimEvent[]): void {
+    if (!enemy.alive) return
+    enemy.alive = false
+    const index = this.enemies.indexOf(enemy)
+    if (index >= 0) this.enemies.splice(index, 1)
+    const points = scoreForEnemyKill(enemy)
+    this.score += points
+    this.kills += 1
+    const phase = this.currentPhase()
+    const quota = phase.objectives.find(
+      (objective): objective is Extract<ObjectiveDef, { type: 'destroy-quota' }> => objective.type === 'destroy-quota',
+    )
+    if (quota && quota.enemyKinds.includes(enemy.kind)) this.phaseKills += 1
+    events.push({ type: 'enemy-killed', id: enemy.id, kind: enemy.kind, x: enemy.x, z: enemy.z, volatile: enemy.volatile, points })
+
+    if (phase.spawn.type === 'swarm') {
+      while (
+        this.nextMilestoneIndex < this.tuning.swarm.rotaryMilestones.length
+        && this.phaseKills >= this.tuning.swarm.rotaryMilestones[this.nextMilestoneIndex]!
+      ) {
+        this.spawnPickup('rotary', enemy.x, enemy.z, events)
+        this.nextMilestoneIndex += 1
+      }
+    }
+
+    if (enemy.volatile) {
+      const radius = this.tuning.swarm.volatile.chainRadius
+      events.push({ type: 'explosion', x: enemy.x, y: 1, z: enemy.z, radius })
+      const nearby = this.enemies.filter(
+        (other) => other.alive && Math.hypot(other.x - enemy.x, other.z - enemy.z) <= radius,
+      )
+      for (const other of nearby) this.destroyEnemy(other, events)
+    }
+  }
+
+  protected spawnPickup(kind: PickupKind, x: number, z: number, events: SimEvent[]): void {
+    const id = `pk-${String(this.nextPickupNumber++).padStart(4, '0')}`
+    this.pickups.push({ id, kind, x, z, ttlTicks: this.tuning.pickups.ttlTicks })
+    events.push({ type: 'pickup-spawned', id, kind, x, z })
+  }
+
+  private hitEnemyWithProjectile(projectile: InternalProjectile, target: SwarmEnemy, events: SimEvent[]): void {
+    projectile.x = target.x
+    projectile.z = target.z
+    this.damageEnemy(target, projectile.damage, events)
+    if (projectile.splashRadius > 0) {
+      events.push({ type: 'explosion', x: projectile.x, y: projectile.y, z: projectile.z, radius: projectile.splashRadius })
+      const splashTargets = this.enemies.filter(
+        (enemy) => enemy.alive && enemy !== target && Math.hypot(enemy.x - projectile.x, enemy.z - projectile.z) <= projectile.splashRadius,
+      )
+      for (const enemy of splashTargets) this.damageEnemy(enemy, projectile.damage, events)
+    }
+  }
+
+  private isOutsideArena(x: number, z: number): boolean {
+    return Math.abs(x) > this.level.arena.width / 2 + 2 || Math.abs(z) > this.level.arena.depth / 2 + 2
+  }
+
+  private updateProjectiles(events: SimEvent[]): void {
+    const remaining: InternalProjectile[] = []
+    for (const projectile of this.projectiles) {
+      projectile.ttlTicks -= 1
+      if (projectile.ttlTicks <= 0) continue
+      const step = projectile.speed * SIM_DT
+
+      if (projectile.ownerKind === 'tank') {
+        const target = projectile.targetId !== null
+          ? this.enemies.find((enemy) => enemy.id === projectile.targetId && enemy.alive)
+          : undefined
+        if (target) {
+          const dx = target.x - projectile.x
+          const dz = target.z - projectile.z
+          const distance = Math.hypot(dx, dz)
+          if (distance <= step + Math.max(0.4, target.aimRadius)) {
+            this.hitEnemyWithProjectile(projectile, target, events)
+            continue
+          }
+          if (distance > 0) {
+            projectile.dirX = dx / distance
+            projectile.dirZ = dz / distance
+          }
+        } else {
+          projectile.targetId = null
+        }
+        projectile.x += projectile.dirX * step
+        projectile.z += projectile.dirZ * step
+        if (this.isOutsideArena(projectile.x, projectile.z)) continue
+        remaining.push(projectile)
+      } else {
+        projectile.x += projectile.dirX * step
+        projectile.z += projectile.dirZ * step
+        let hitTank: InternalTank | null = null
+        for (const tank of this.tanks) {
+          if (!tank.alive) continue
+          if (Math.hypot(tank.x - projectile.x, tank.z - projectile.z) <= this.tuning.tank.radius + 0.6) {
+            hitTank = tank
+            break
+          }
+        }
+        if (hitTank) {
+          this.damageTank(hitTank.participantId, projectile.damage, events)
+          continue
+        }
+        if (this.isOutsideArena(projectile.x, projectile.z)) continue
+        remaining.push(projectile)
+      }
+    }
+    this.projectiles = remaining
+  }
+
+  private updateSwarm(events: SimEvent[]): void {
+    const phase = this.currentPhase()
+    if (phase.spawn.type !== 'swarm' || !this.swarm) return
+    this.swarm.stepSpawn({ enemies: this.enemies, rng: this.rng, level: this.level, tuning: this.tuning })
+    this.swarm.updateEnemies({
+      enemies: this.enemies,
+      tanks: this.tanks,
+      dt: SIM_DT,
+      tuning: this.tuning,
+      callbacks: {
+        damageTank: (participantId, damage) => this.damageTank(participantId, damage, events),
+        fireEnemyProjectile: (enemy, targetParticipantId) => this.spawnEnemyProjectile(enemy, targetParticipantId, events),
+      },
+    })
+  }
+
+  private updatePickups(events: SimEvent[]): void {
+    const remaining: PickupSnapshot[] = []
+    for (const pickup of this.pickups) {
+      pickup.ttlTicks -= 1
+      if (pickup.ttlTicks <= 0) continue
+      let collected = false
+      for (const tank of this.tanks) {
+        if (tank.role !== 'player' || !tank.alive) continue
+        if (Math.hypot(tank.x - pickup.x, tank.z - pickup.z) <= this.tuning.pickups.radius) {
+          applyPickup(tank, pickup.kind, this.tuning)
+          events.push({ type: 'pickup-collected', id: pickup.id, kind: pickup.kind })
+          collected = true
+          break
+        }
+      }
+      if (!collected) remaining.push(pickup)
+    }
+    this.pickups = remaining
+  }
+
+  private checkObjectives(events: SimEvent[]): void {
+    if (this.ended) return
+    const phase = this.currentPhase()
+    let allMet = true
+    for (const objective of phase.objectives) {
+      if (objective.type === 'destroy-quota') {
+        if (this.phaseKills < objective.count) {
+          allMet = false
+          break
+        }
+      } else if (objective.type === 'defeat-boss') {
+        allMet = false
+        break
+      }
+    }
+    if (allMet) this.completePhase(events)
   }
 
   protected completePhase(events: SimEvent[]): void {
     if (this.ended) return
     const phase = this.currentPhase()
     const isFinal = this.phaseIndex >= this.level.phases.length - 1
-    const timeBonus = Math.floor(this.timerTicks / 60) * SCORE_VALUES.timeBonusPerSecond
-    const clearBonus = isFinal ? 0 : SCORE_VALUES.phaseClear
+    const timeBonus = timeBonusFor(this.timerTicks)
+    const clearBonus = phaseClearBonus(isFinal)
     this.score += timeBonus + clearBonus
     events.push({
       type: 'phase-cleared',
@@ -484,16 +905,18 @@ export class GameSim {
     this.projectiles = []
     this.pickups = []
     this.hazards = []
+    this.swarm = null
     this.resetTanks()
     this.bossHp = null
     this.phaseKills = 0
+    this.nextMilestoneIndex = 0
 
     if (!isFinal) {
       this.phaseIndex += 1
       this.enterPhaseIntro()
       events.push(this.phaseIntroEvent())
     } else {
-      this.score += SCORE_VALUES.winBonus
+      this.score += winBonus()
       this.ended = true
       this.result = {
         outcome: 'win',
@@ -521,6 +944,7 @@ export class GameSim {
       tank.weapon = 'cannon'
       tank.ammo = null
       tank.lockTargetId = null
+      tank.fireCooldownTicks = 0
     }
   }
 
@@ -529,24 +953,9 @@ export class GameSim {
       tick: this.tick,
       phaseIndex: this.phaseIndex,
       phase: this.snapshotPhase(),
-      tanks: this.tanks.map((tank): TankSnapshot => ({
-        participantId: tank.participantId,
-        role: tank.role,
-        displayName: tank.displayName,
-        x: tank.x,
-        z: tank.z,
-        heading: tank.heading,
-        hp: tank.hp,
-        maxHp: tank.maxHp,
-        alive: tank.alive,
-        respawnTicks: tank.respawnTicks,
-        invulnTicks: tank.invulnTicks,
-        weapon: tank.weapon,
-        ammo: tank.ammo,
-        lockTargetId: tank.lockTargetId,
-      })),
-      enemies: this.enemies.map((enemy) => ({ ...enemy })),
-      projectiles: this.projectiles.map((projectile) => ({ ...projectile })),
+      tanks: this.tanks.map((tank) => this.tankSnapshot(tank)),
+      enemies: this.enemies.map((enemy) => this.enemySnapshot(enemy)),
+      projectiles: this.projectiles.map((projectile) => this.projectileSnapshot(projectile)),
       pickups: this.pickups.map((pickup) => ({ ...pickup })),
       destructibles: this.destructibles.map((destructible) => ({ ...destructible })),
       hazards: this.hazards.map((hazard) => ({ ...hazard })),

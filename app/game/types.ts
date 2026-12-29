@@ -2,6 +2,14 @@ export type Vec2 = { x: number; z: number }
 export type Vec3 = { x: number; y: number; z: number }
 export type EntityId = string
 
+export type DeepPartial<T> = {
+  [K in keyof T]?: T[K] extends readonly unknown[]
+    ? T[K]
+    : T[K] extends object
+      ? DeepPartial<T[K]>
+      : T[K]
+}
+
 export type InputCommand = {
   forward: boolean
   reverse: boolean
@@ -379,4 +387,83 @@ export type RunEndedEvent = {
   result: RunSummary
 }
 
-export type SimEvent = PhaseIntroEvent | PhaseStartedEvent | PhaseClearedEvent | RunEndedEvent
+export type EnemyKilledEvent = {
+  type: 'enemy-killed'
+  id: EntityId
+  kind: EnemyKind
+  x: number
+  z: number
+  volatile: boolean
+  points: number
+}
+
+export type ShotFiredEvent = {
+  type: 'shot-fired'
+  ownerId: string
+  weapon: WeaponId | 'enemy'
+  x: number
+  y: number
+  z: number
+}
+
+export type ExplosionEvent = {
+  type: 'explosion'
+  x: number
+  y: number
+  z: number
+  radius: number
+}
+
+export type PickupSpawnedEvent = {
+  type: 'pickup-spawned'
+  id: EntityId
+  kind: PickupKind
+  x: number
+  z: number
+}
+
+export type PickupCollectedEvent = {
+  type: 'pickup-collected'
+  id: EntityId
+  kind: PickupKind
+}
+
+export type TankDamagedEvent = {
+  type: 'tank-damaged'
+  participantId: string
+  hp: number
+}
+
+export type TankDestroyedEvent = {
+  type: 'tank-destroyed'
+  participantId: string
+  x: number
+  z: number
+}
+
+export type TankRespawnedEvent = {
+  type: 'tank-respawned'
+  participantId: string
+  x: number
+  z: number
+}
+
+export type LockChangedEvent = {
+  type: 'lock-changed'
+  targetId: EntityId | null
+}
+
+export type SimEvent =
+  | PhaseIntroEvent
+  | PhaseStartedEvent
+  | PhaseClearedEvent
+  | RunEndedEvent
+  | EnemyKilledEvent
+  | ShotFiredEvent
+  | ExplosionEvent
+  | PickupSpawnedEvent
+  | PickupCollectedEvent
+  | TankDamagedEvent
+  | TankDestroyedEvent
+  | TankRespawnedEvent
+  | LockChangedEvent
