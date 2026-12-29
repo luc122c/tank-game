@@ -97,6 +97,8 @@ it('builds low-poly drones, bosses, buildings, props, pickups and projectiles wi
   for (const leg of ['front-left', 'front-right', 'mid-left', 'mid-right', 'rear-left', 'rear-right']) {
     expect(skitter.getObjectByName(`leg-${leg}`)).toBeTruthy()
   }
+  expect((skitter.getObjectByName('leg-front-left') as Mesh).userData).toMatchObject({ walkerLeg: true, walkPhase: 0 })
+  expect((skitter.getObjectByName('leg-front-right') as Mesh).userData).toMatchObject({ walkerLeg: true, walkPhase: Math.PI })
   expect(perch.getObjectByName('guard-ring')).toBeTruthy()
   expect(perch.getObjectByName('thruster')).toBeTruthy()
   expect(perch.getObjectByName('eye')).toBeTruthy()
@@ -137,9 +139,16 @@ it('builds low-poly drones, bosses, buildings, props, pickups and projectiles wi
     const pickup = buildPickup(kind)
     expect(pickup.userData).toMatchObject({ role: 'pickup', kind })
     expect(countTriangles(pickup)).toBeGreaterThan(0)
-    expect(countTriangles(pickup)).toBeLessThanOrEqual(600)
+    expect(countTriangles(pickup)).toBeLessThanOrEqual(1500)
     assertFiniteBounds(pickup)
   }
+  const rotary = buildPickup('rotary')
+  expect(rotary.getObjectByName('rotary-gun')).toBeTruthy()
+  for (let index = 0; index < 6; index += 1) {
+    expect(rotary.getObjectByName(`barrel-${index}`)).toBeTruthy()
+  }
+  expect(rotary.getObjectByName('barrel-clamp-front')).toBeTruthy()
+  expect(rotary.getObjectByName('ammo-drum')).toBeTruthy()
 
   for (const kind of ['cannon', 'rotary', 'siege-rocket', 'enemy'] as const) {
     const projectile = buildProjectile(kind)

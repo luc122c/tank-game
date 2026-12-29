@@ -120,17 +120,20 @@ export function buildSkitter(materials: GameMaterials = createMaterials(), volat
   const eye = addPart(group, new SphereGeometry(0.2, 10, 8), materials.enemyRed, 'eye', 0, 0.66, -0.7)
   eye.scale.set(1, 1, 0.62)
 
-  const legs: [string, number, number, number][] = [
-    ['front-left', -0.56, -0.4, 0.64],
-    ['front-right', 0.56, -0.4, -0.64],
-    ['mid-left', -0.7, 0.02, 0.58],
-    ['mid-right', 0.7, 0.02, -0.58],
-    ['rear-left', -0.56, 0.44, 0.64],
-    ['rear-right', 0.56, 0.44, -0.64],
+  const legs: [string, number, number, number, number][] = [
+    ['front-left', -0.56, -0.4, 0.64, 0],
+    ['front-right', 0.56, -0.4, -0.64, Math.PI],
+    ['mid-left', -0.7, 0.02, 0.58, Math.PI],
+    ['mid-right', 0.7, 0.02, -0.58, 0],
+    ['rear-left', -0.56, 0.44, 0.64, 0],
+    ['rear-right', 0.56, 0.44, -0.64, Math.PI],
   ]
-  for (const [name, x, z, tilt] of legs) {
-    const leg = addPart(group, new CylinderGeometry(0.075, 0.145, 0.68, 6), materials.enemyDark, `leg-${name}`, x, 0.33, z)
+  for (const [name, x, z, tilt, phase] of legs) {
+    const leg = addPart(group, new CylinderGeometry(0.075, 0.15, 0.72, 6), materials.enemyDark, `leg-${name}`, x, 0.32, z)
     leg.rotation.z = tilt
+    leg.userData.walkerLeg = true
+    leg.userData.walkBaseTilt = tilt
+    leg.userData.walkPhase = phase
   }
 
   const tail = addPart(group, new ConeGeometry(0.17, 0.66, 8), accent, 'tail', 0, 0.98, 0.62)
@@ -273,8 +276,39 @@ export function buildPickup(kind: PickupKind, materials: GameMaterials = createM
   addPart(group, new CylinderGeometry(0.85, 0.95, 0.16, 10), materials.enemyDark, 'base', 0, 0.08, 0)
   addPart(group, new CylinderGeometry(0.3, 0.45, 0.3, 6), materials.enemyDark, 'pedestal', 0, 0.3, 0)
   if (kind === 'rotary') {
-    addPart(group, new CylinderGeometry(0.4, 0.4, 0.5, 8), colorMaterial, 'icon-rotary', 0, 0.95, 0)
-    addPart(group, new BoxGeometry(0.75, 0.16, 0.18), colorMaterial, 'icon-barrel', 0, 1.32, 0)
+    addPart(group, new CylinderGeometry(0.3, 0.42, 0.28, 8), materials.enemyDark, 'gun-mount', -0.32, 0.62, 0)
+    const gun = new Group()
+    gun.name = 'rotary-gun'
+    gun.position.set(-0.32, 1.02, 0)
+    gun.rotation.y = -0.35
+    group.add(gun)
+
+    addPart(gun, new BoxGeometry(0.62, 0.42, 0.44), materials.enemyDark, 'receiver', 0, 0, 0)
+    addPart(gun, new BoxGeometry(0.24, 0.26, 0.48), colorMaterial, 'receiver-plate', 0.06, 0.02, 0)
+    const motor = addPart(gun, new CylinderGeometry(0.26, 0.26, 0.18, 10), materials.enemyDark, 'motor', -0.4, 0, 0)
+    motor.rotation.z = Math.PI / 2
+    const axle = addPart(gun, new CylinderGeometry(0.04, 0.04, 0.5, 6), materials.enemyDark, 'barrel-axle', 0.64, 0, 0)
+    axle.rotation.z = Math.PI / 2
+    for (let index = 0; index < 6; index += 1) {
+      const angle = (index / 6) * Math.PI * 2
+      const barrel = addPart(
+        gun,
+        new CylinderGeometry(0.065, 0.065, 1.0, 7),
+        colorMaterial,
+        `barrel-${index}`,
+        0.64,
+        Math.cos(angle) * 0.145,
+        Math.sin(angle) * 0.145,
+      )
+      barrel.rotation.z = Math.PI / 2
+    }
+    for (const [name, x] of [['rear', 0.32], ['front', 0.94]] as const) {
+      const clamp = addPart(gun, new TorusGeometry(0.27, 0.045, 6, 14), materials.enemyDark, `barrel-clamp-${name}`, x, 0, 0)
+      clamp.rotation.y = Math.PI / 2
+    }
+    addPart(gun, new BoxGeometry(0.38, 0.3, 0.42), materials.enemyDark, 'ammo-drum', -0.16, -0.32, 0)
+    addPart(gun, new BoxGeometry(0.42, 0.08, 0.46), colorMaterial, 'ammo-drum-band', -0.16, -0.15, 0)
+    addPart(gun, new BoxGeometry(0.26, 0.08, 0.22), materials.enemyDark, 'carry-handle', -0.05, 0.26, 0)
   } else {
     addPart(group, new ConeGeometry(0.42, 1.15, 6), colorMaterial, 'icon-rocket', 0, 1.02, 0)
     addPart(group, new BoxGeometry(0.7, 0.2, 0.2), colorMaterial, 'icon-fins', 0, 0.55, 0)

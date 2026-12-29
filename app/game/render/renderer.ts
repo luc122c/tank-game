@@ -45,6 +45,17 @@ import { createProceduralSkyTexture } from './sky'
 
 export type RendererBackendInfo = { backend: 'webgpu' | 'webgl2' }
 
+type EnemyMotion = {
+  kind: string
+  lastX: number
+  lastZ: number
+  baseY: number
+  walkPhase: number
+  walkBlend: number
+  hoverSeed: number
+  legs: { mesh: Mesh; baseTilt: number; phase: number }[]
+}
+
 export type GameRendererOptions = {
   quality: QualityLevel
   reducedMotion: boolean
@@ -76,6 +87,7 @@ export class GameRenderer implements RuntimeRenderer {
   private viewport = { width: 1280, height: 720, dpr: 1 }
   private cameraReady = false
   private lastRenderTime: number | null = null
+  private elapsed = 0
   private readonly smoothedPosition = new Vector3(0, 6, 10)
   private readonly smoothedLookAt = new Vector3(0, 1.5, 0)
   private lockMarker: Mesh | null = null
@@ -83,6 +95,7 @@ export class GameRenderer implements RuntimeRenderer {
   private readonly tankObjects = new Map<string, Group>()
   private readonly tankAllyIndex = new Map<string, number>()
   private readonly enemyObjects = new Map<string, Group>()
+  private readonly enemyMotion = new Map<string, EnemyMotion>()
   private readonly pickupObjects = new Map<string, Group>()
   private readonly projectileObjects = new Map<string, Group>()
   private readonly hazardObjects = new Map<string, Mesh>()
@@ -308,16 +321,90 @@ export class GameRenderer implements RuntimeRenderer {
         object = this.buildEnemy(enemy)
         scene.add(object)
         this.enemyObjects.set(enemy.id, object)
+        this.enemyMotion.set(enemy.id, this.createEnemyMotion(object, enemy))
       }
+      const motion = this.enemyMotion.get(enemy.id)!
       const lift = enemy.kind === 'perch' ? Math.max(0, enemy.aimHeight - 0.5) : 0
+      const dx = enemy.x - motion.lastX
+      const dz = enemy.z - motion.lastZ
+      const distance = Math.hypot(dx, dz)
+      motion.lastX = enemy.x
+      motion.lastZ = enemy.z
+      motion.baseY = lift
+      if (enemy.kind === 'skitter') {
+        if (distance > 0.001) {
+          motion.walkPhase += distance * 7.5
+          motion.walkBlend = Math.min(1, motion.walkBlend + 0.35)
+          object.rotation.y = Math.atan2(-dx, -dz)
+        } else {
+          motion.walkBlend = Math.max(0, motion.walkBlend - 0.08)
+        }
+      }
       object.position.set(enemy.x, lift, enemy.z)
       object.visible = enemy.alive
+      this.applyEnemyMotion(object, motion)
     }
     for (const [id, object] of this.enemyObjects) {
       if (seen.has(id)) continue
       scene.remove(object)
       disposeObject(object)
       this.enemyObjects.delete(id)
+      this.enemyMotion.delete(id)
+    }
+  }
+
+  private createEnemyMotion(object: Group, enemy: EnemySnapshot): EnemyMotion {
+    const legs: EnemyMotion['legs'] = []
+    object.traverse((child) => {
+      const mesh = child as Mesh
+      if (!mesh.isMesh || mesh.userData.walkerLeg !== true) return
+      legs.push({
+        mesh,
+        baseTilt: Number(mesh.userData.walkBaseTilt) || 0,
+        phase: Number(mesh.userData.walkPhase) || 0,
+      })
+    })
+    let hash = 0
+    for (const character of enemy.id) hash = (hash * 31 + character.charCodeAt(0)) >>> 0
+    return {
+      kind: enemy.kind,
+      lastX: enemy.x,
+      lastZ: enemy.z,
+      baseY: 0,
+      walkPhase: 0,
+      walkBlend: 0,
+      hoverSeed: (hash % 628) / 100,
+      legs,
+    }
+  }
+
+  private applyEnemyMotion(object: Group, motion: EnemyMotion): void {
+    if (motion.kind === 'skitter') {
+      for (const leg of motion.legs) {
+        const swing = Math.sin(motion.walkPhase + leg.phase) * 0.5 * motion.walkBlend
+        const lift = Math.max(0, Math.cos(motion.walkPhase + leg.phase)) * 0.12 * motion.walkBlend
+        leg.mesh.rotation.x = swing
+        leg.mesh.rotation.z = leg.baseTilt + Math.sign(leg.baseTilt) * lift
+      }
+      const bob = Math.abs(Math.sin(motion.walkPhase * 2)) * 0.07 * motion.walkBlend
+      object.position.y = motion.baseY + bob
+      return
+    }
+    if (motion.kind === 'perch') {
+      object.position.y = motion.baseY + Math.sin(this.elapsed * 2.4 + motion.hoverSeed) * 0.08
+      const glow = object.getObjectByName('thruster-glow')
+      if (glow) {
+        const pulse = 1 + Math.sin(this.elapsed * 5 + motion.hoverSeed) * 0.12
+        glow.scale.set(pulse, 1, pulse)
+      }
+    }
+  }
+
+  private updateEnemyMotion(): void {
+    for (const [id, object] of this.enemyObjects) {
+      const motion = this.enemyMotion.get(id)
+      if (!motion) continue
+      this.applyEnemyMotion(object, motion)
     }
   }
 
@@ -448,8 +535,10 @@ export class GameRenderer implements RuntimeRenderer {
     const now = typeof performance !== 'undefined' ? performance.now() / 1000 : Date.now() / 1000
     const dt = this.lastRenderTime === null ? 0 : Math.min(0.05, Math.max(0, now - this.lastRenderTime))
     this.lastRenderTime = now
+    this.elapsed += dt
     this.fx?.update(dt)
     this.city?.update(dt)
+    this.updateEnemyMotion()
 
     const player: TankSnapshot | undefined = this.latestSnapshot?.tanks.find((tank) => tank.role === 'player')
     if (player) {
@@ -516,6 +605,7 @@ export class GameRenderer implements RuntimeRenderer {
     for (const map of [this.tankObjects, this.enemyObjects, this.pickupObjects, this.projectileObjects]) {
       map.clear()
     }
+    this.enemyMotion.clear()
     for (const mesh of this.hazardObjects.values()) mesh.geometry.dispose()
     this.hazardObjects.clear()
     this.destructibleObjects.clear()
@@ -538,5 +628,6 @@ export class GameRenderer implements RuntimeRenderer {
     this.renderer?.dispose()
     this.renderer = null
     this.cameraReady = false
+    this.elapsed = 0
   }
 }
