@@ -84,6 +84,14 @@ Purpose: keep open bugs/requests visible if the working session is compacted. Fi
 - **Files:** `app/game/systems/bosses.ts`, `app/game/render/renderer.ts`, `app/game/types.ts`, `app/game/state.ts`, `app/game/config.ts`
 - **Next step:** Keep a sticky boss target with taunt/hold hysteresis, drive boss heading in simulation with bounded angular turn rate and expose heading in snapshots, have renderer use snapshot heading, and debounce orbit direction flips at arena edges; add tests.
 
+## Branch review follow-ups (2026-12-29)
+
+- **Icon attribution / root licences / notices** — Fixed. Game Icons credits now name Lorc, Delapouite, Carl Olsen and sbed with icon titles/source links; added root `LICENSE` + `ASSET-LICENSES.md`; added Umami service credit; notices generator now reads `LICENSE-MIT`/`license-mit`/`license-cc0`/multiple files and regenerated `THIRD-PARTY-NOTICES.md`. 11 build/server-only packages still lack a standalone licence file and use the package.json declaration fallback; revisit if any become browser-shipped.
+- **Final boss trade-dress risk** — Fixed. `buildTowerWalker` replaced by original open-frame `buildGantryWalker` (exposed reactor core, cross-braced truss, no facade/windows/roof); guide/how-to-play copy updated to "gantry walker".
+- **Per-run randomness + quality** — Fixed. `Game` generates a fresh uint32 seed from browser Web Crypto each run/restart (injectable `seedSource` for tests) and passes active quality into `GameSim`; snapshots expose `seed`/`quality`.
+- **Umami invalid URL privacy** — Fixed. Invalid/empty Umami script URLs warn and disable analytics/error reporting instead of falling back to Umami Cloud; privacy copy updated.
+- **Minor lifecycle/UI follow-ups** — Fixed: perch spawn jitter, duplicate phase-intro event suppressed, `credits_viewed` tracked on mount, `FxSystem.reset`/camera snap on restart, async `/play` loading unmount guards, keyboard/gamepad pause resume, system reduced-motion initial default, CSP + HSTS headers.
+
 ## Recently resolved
 
 - **Entity phasing / mismatched collision shapes** — fixed in `022a469`. Tanks and skitters now use oriented bounding rectangles matching rendered hull/skitter bounds plus separation (tank–tank, tank–skitter, skitter–skitter).
