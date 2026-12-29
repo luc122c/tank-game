@@ -23,16 +23,19 @@ Status: the MVP implementation is complete on `feat/mvp` (one city level, four-t
 
 ## Development
 
+The project pins **npm 12.2.3** via `packageManager` in `package.json` and uses **Corepack** in CI and the documented commands.
+
 ```bash
-npm ci --no-audit --no-fund
+corepack enable
+corepack npm ci --no-audit --no-fund
 cp .env.example .env  # optional: local public Umami values (never commit .env)
-npm run dev       # local dev server
-npm run generate  # static build into .output/public
-npm run preview:cloudflare  # generate and preview the Workers static site (wrangler dev)
-npm run deploy:cloudflare   # generate and deploy to Cloudflare Workers
-npm test          # unit + Nuxt + e2e tests
-npm run test:bundle  # build and snapshot game download sizes
-npx nuxt typecheck
+corepack npm run dev       # local dev server
+corepack npm run generate  # static build into .output/public
+corepack npm run preview:cloudflare  # generate and preview the Workers static site (wrangler dev)
+corepack npm run deploy:cloudflare   # generate and deploy to Cloudflare Workers
+corepack npm test          # unit + Nuxt + e2e tests
+corepack npm run test:bundle  # build and snapshot game download sizes
+corepack npx nuxt typecheck
 ```
 
 The bundle-size test snapshots client JS/CSS, game static assets and the initial `/play` payload. If the numbers change it fails with a diff; update the baseline intentionally with `npm run test:bundle -- -u`.
@@ -41,12 +44,12 @@ The bundle-size test snapshots client JS/CSS, game static assets and the initial
 
 `wrangler.jsonc` configures `.output/public` as an assets-only Cloudflare Worker (no server code): generated route folders are served without trailing slashes, unknown paths return `404.html`, and the custom-domain route `tank.nelson.zone` is attached to the Worker (`routes` with `custom_domain: true`). The `nelson.zone` zone must be active in the same Cloudflare account. `public/_headers` supplies security headers (including CSP and HSTS) plus immutable caching for `/_nuxt/*` and one-week caching for models, textures, licence files and the favicon. The CSP allows Umami scripts/connections on `cloud.umami.is` and `pip.nelson.zone`; if you change `NUXT_PUBLIC_UMAMI_SCRIPT_URL` to another host, add that host to `script-src` and `connect-src`.
 
-Deployment uses **Cloudflare Workers Builds** Git integration (no GitHub Actions deploy workflow): in the Cloudflare dashboard connect the repository to the Worker named `tank-game` (the name must match `wrangler.jsonc`), set the production branch to `main`, Build command to `npm run generate`, and Deploy command to `npx wrangler deploy`. Add these build variables under **Settings > Build > Build variables and secrets** for the existing Umami instance and release labels:
+Deployment uses **Cloudflare Workers Builds** Git integration (no GitHub Actions deploy workflow): in the Cloudflare dashboard connect the repository to the Worker named `tank-game` (the name must match `wrangler.jsonc`), set the production branch to `main`, Build command to `corepack npm run generate`, and Deploy command to `corepack npx wrangler deploy`. Corepack reads the pinned `packageManager` field from `package.json` (npm 12.2.3); keep the build Node image on Node 24 LTS (>=24.15) for npm 12. Add these build variables under **Settings > Build > Build variables and secrets** for the existing Umami instance and release labels:
 
 - `NUXT_PUBLIC_UMAMI_SCRIPT_URL` (full http(s) script URL, e.g. `https://analytics.example.com/script.js`; invalid values warn and disable analytics/error reporting; its host must also be allowed in `script-src` and `connect-src` of the CSP in `public/_headers`, currently `cloud.umami.is` and `pip.nelson.zone`), `NUXT_PUBLIC_UMAMI_WEBSITE_ID` (from the Umami website settings), and optional `NUXT_PUBLIC_UMAMI_DOMAINS` (comma-separated hostnames, no protocol)
 - optional error labels: `NUXT_PUBLIC_APP_ENVIRONMENT` (`production`, `staging`, `preview` or `development`; defaults to `production`) and `NUXT_PUBLIC_APP_RELEASE` (Cloudflare injects `WORKERS_CI_COMMIT_SHA` at build time if you want to map it)
 
-Workers Builds installs dependencies, runs the build command, then the deploy command (using the Wrangler version in `package.json`). Set the Umami/app variables as **Build variables** (Settings → Build → Build variables and secrets), not Worker runtime variables: this is an assets-only Worker with no runtime script, and the static build bakes these public values into the generated HTML. Do not add them to `wrangler.jsonc` `vars`. For manual local deployment run `npx wrangler login` once, then `npm run deploy:cloudflare`. The custom domain `tank.nelson.zone` is declared in `wrangler.jsonc`; Wrangler creates/attaches its DNS record on deploy when `nelson.zone` is active in the account. `.github/workflows/ci.yml` remains as the PR/main test, typecheck, generated-build and `wrangler deploy --dry-run` check.
+Workers Builds installs dependencies, runs the build command, then the deploy command (using the Wrangler version in `package.json`). Set the Umami/app variables as **Build variables** (Settings → Build → Build variables and secrets), not Worker runtime variables: this is an assets-only Worker with no runtime script, and the static build bakes these public values into the generated HTML. Do not add them to `wrangler.jsonc` `vars`. For manual local deployment run `corepack npx wrangler login` once, then `corepack npm run deploy:cloudflare`. The custom domain `tank.nelson.zone` is declared in `wrangler.jsonc`; Wrangler creates/attaches its DNS record on deploy when `nelson.zone` is active in the account. `.github/workflows/ci.yml` remains as the PR/main test, typecheck, generated-build and `wrangler deploy --dry-run` check, and enables Corepack before running all npm/npx commands.
 
 Recommended **Settings → Build → Build watch paths**: set Include paths to `*` and paste this comma-separated Exclude paths list:
 

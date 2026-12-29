@@ -28,22 +28,25 @@ jobs:
           node-version: 24
           cache: npm
 
+      - name: Enable Corepack
+        run: corepack enable
+
       - name: Install dependencies
-        run: npm ci --no-audit --no-fund
+        run: corepack npm ci --no-audit --no-fund
 
       - name: Run unit, Nuxt and e2e tests
-        run: npm test
+        run: corepack npm test
 
       - name: Check download bundle sizes
-        run: npm run test:bundle
+        run: corepack npm run test:bundle
 
       - name: Typecheck
-        run: npx nuxt typecheck
+        run: corepack npx nuxt typecheck
 
       - name: Build static site
-        run: npm run generate
+        run: corepack npm run generate
 
       - name: Validate Cloudflare Workers static bundle
-        run: npx wrangler deploy --dry-run
+        run: corepack npx wrangler deploy --dry-run
         env:
           WRANGLER_SEND_METRICS: false
