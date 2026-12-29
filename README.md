@@ -25,6 +25,7 @@ Status: the MVP implementation is complete on `feat/mvp` (one city level, four-t
 
 ```bash
 npm ci --no-audit --no-fund
+cp .env.example .env  # optional: local public Umami values (never commit .env)
 npm run dev       # local dev server
 npm run generate  # static build into .output/public
 npm run preview:cloudflare  # generate and preview the Workers static site (wrangler dev)
@@ -47,7 +48,7 @@ Deployment uses **Cloudflare Workers Builds** Git integration (no GitHub Actions
 
 Workers Builds installs dependencies, runs the build command, then the deploy command (using the Wrangler version in `package.json`). For manual local deployment run `npx wrangler login` once, then `npm run deploy:cloudflare`. After the first deploy, attach a custom domain/route to the Worker in the Cloudflare dashboard. `.github/workflows/ci.yml` remains as the PR/main test, typecheck, generated-build and `wrangler deploy --dry-run` check.
 
-Use `/play?renderer=webgl` to force the WebGL 2 fallback for QA. Dev/test defaults leave the Umami tracker unconfigured, so no analytics or error-report requests are made.
+Use `/play?renderer=webgl` to force the WebGL 2 fallback for QA. Dev/test defaults leave the Umami tracker unconfigured, so no analytics or error-report requests are made. `.env.example` documents the public `NUXT_PUBLIC_*` build variables; the same values are configured in Cloudflare Workers Builds for deploys.
 
 ## Repository layout
 

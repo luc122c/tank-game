@@ -81,4 +81,16 @@ it('uses Cloudflare Workers Builds Git integration instead of a deploy workflow'
   }
   expect(readme.toLowerCase()).not.toContain('glitchtip')
   expect(readme.toLowerCase()).not.toContain('sentry')
+  const envExample = read('.env.example')
+  for (const variable of [
+    'NUXT_PUBLIC_UMAMI_SCRIPT_URL',
+    'NUXT_PUBLIC_UMAMI_WEBSITE_ID',
+    'NUXT_PUBLIC_UMAMI_DOMAINS',
+    'NUXT_PUBLIC_APP_ENVIRONMENT',
+    'NUXT_PUBLIC_APP_RELEASE',
+  ]) {
+    expect(envExample).toContain(`${variable}=`)
+  }
+  expect(envExample).toMatch(/NUXT_PUBLIC_UMAMI_SCRIPT_URL=\n/)
+  expect(envExample).toMatch(/NUXT_PUBLIC_UMAMI_WEBSITE_ID=\n/)
 })
