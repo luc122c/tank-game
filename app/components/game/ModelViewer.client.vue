@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { GUIDE_MODEL_IDS, getModelGuideEntry } from '~/data/modelGuide'
-import type { ShowcaseModelEntry } from '~/data/modelGuide'
+import { GUIDE_MODEL_IDS, MODEL_CATEGORY_GROUPS, getModelGuideEntry } from '~/data/modelGuide'
+import type { ModelCategory, ShowcaseModelEntry } from '~/data/modelGuide'
 import type { ModelViewerScene } from '~/game/render/modelViewerScene'
 
 const props = defineProps<{
@@ -9,6 +9,7 @@ const props = defineProps<{
   initialId?: string
   label?: string
   wireframeToggle?: boolean
+  groupTabs?: boolean
 }>()
 
 const entries = computed<ShowcaseModelEntry[]>(() => {
@@ -25,6 +26,22 @@ const selectedId = ref(
     : (entries.value[0]?.id ?? ''),
 )
 const active = computed(() => entries.value.find((entry) => entry.id === selectedId.value) ?? entries.value[0])
+const groupedEntries = computed(() => {
+  const groups: { category: ModelCategory; label: string; entries: ShowcaseModelEntry[] }[] = []
+  for (const entry of entries.value) {
+    let group = groups.find((candidate) => candidate.category === entry.category)
+    if (!group) {
+      group = {
+        category: entry.category,
+        label: MODEL_CATEGORY_GROUPS[entry.category] ?? entry.categoryLabel,
+        entries: [],
+      }
+      groups.push(group)
+    }
+    group.entries.push(entry)
+  }
+  return groups
+})
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const status = ref<'loading' | 'ready' | 'error'>('loading')
 const wireframe = ref(false)
@@ -135,7 +152,30 @@ onBeforeUnmount(() => {
       </button>
     </div>
 
-    <div class="model-viewer__tabs" role="group" aria-label="Choose a model">
+    <div v-if="props.groupTabs" class="model-viewer__tab-groups">
+      <div
+        v-for="group in groupedEntries"
+        :key="group.category"
+        class="model-viewer__tab-group"
+        role="group"
+        :aria-label="group.label"
+      >
+        <p class="model-viewer__tab-label">{{ group.label }}</p>
+        <div class="model-viewer__tab-buttons">
+          <button
+            v-for="entry in group.entries"
+            :key="entry.id"
+            type="button"
+            class="pill-button"
+            :aria-pressed="entry.id === selectedId ? 'true' : 'false'"
+            @click="selectModel(entry.id)"
+          >
+            {{ entry.name }}
+          </button>
+        </div>
+      </div>
+    </div>
+    <div v-else class="model-viewer__tabs" role="group" aria-label="Choose a model">
       <button
         v-for="entry in entries"
         :key="entry.id"

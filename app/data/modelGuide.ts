@@ -1,5 +1,14 @@
 export type ModelCategory = 'squad' | 'enemy' | 'boss' | 'pickup' | 'projectile' | 'city'
 
+export const MODEL_CATEGORY_GROUPS: Record<ModelCategory, string> = {
+  squad: 'Tanks',
+  enemy: 'Enemies',
+  boss: 'Bosses',
+  pickup: 'Pickups',
+  projectile: 'Projectiles',
+  city: 'Scenery',
+}
+
 export type ShowcaseModelEntry = {
   id: string
   name: string

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import {
   GUIDE_MODEL_IDS,
+  MODEL_CATEGORY_GROUPS,
   MODEL_GUIDE,
   SHOWCASE_MODEL_IDS,
   getModelGuideEntry,
@@ -22,4 +23,12 @@ it('defines a unique, complete model guide with clear enemy and pickup descripti
   expect(getModelGuideEntry('skitter')?.description).toMatch(/crawler/i)
   expect(getModelGuideEntry('pickup-rotary')?.description).toMatch(/gatling/i)
   expect(getModelGuideEntry('missing')).toBeUndefined()
+  expect(MODEL_CATEGORY_GROUPS).toEqual({
+    squad: 'Tanks',
+    enemy: 'Enemies',
+    boss: 'Bosses',
+    pickup: 'Pickups',
+    projectile: 'Projectiles',
+    city: 'Scenery',
+  })
 })
