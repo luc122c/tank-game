@@ -7,11 +7,14 @@ const withoutDebugPages = {
 const publicConfigString = () => z.string().default('')
 const optionalUrl = z.url().or(z.literal(''))
 const appEnvironment = z.enum(['production', 'staging', 'preview', 'development']).default('production')
+const UMAMI_CLOUD_SCRIPT_URL = 'https://cloud.umami.is/script.js'
 
 // Nuxt's compact runtime-config validator checks types/enums but not format refinements,
-// so validate the URL refinement before the build starts.
-if (!optionalUrl.safeParse(process.env.NUXT_PUBLIC_UMAMI_SCRIPT_URL ?? '').success) {
-  throw new Error('NUXT_PUBLIC_UMAMI_SCRIPT_URL must be a valid URL (for example https://analytics.example.com/script.js) or empty.')
+// so validate the URL refinement before the build starts and fall back to Umami Cloud.
+const configuredUmamiScriptUrl = process.env.NUXT_PUBLIC_UMAMI_SCRIPT_URL ?? ''
+if (!optionalUrl.safeParse(configuredUmamiScriptUrl).success) {
+  console.warn(`NUXT_PUBLIC_UMAMI_SCRIPT_URL is not a valid URL; falling back to ${UMAMI_CLOUD_SCRIPT_URL}.`)
+  process.env.NUXT_PUBLIC_UMAMI_SCRIPT_URL = UMAMI_CLOUD_SCRIPT_URL
 }
 
 export default defineNuxtConfig({
