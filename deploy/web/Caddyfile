@@ -1,0 +1,28 @@
+:8080 {
+	root * /srv
+	encode zstd gzip
+
+	@immutable {
+		path /_nuxt/*
+	}
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+	@assets {
+		path /textures/* /licenses/*
+	}
+	header @assets Cache-Control "public, max-age=604800"
+
+	@html {
+		path / *.html
+	}
+	header @html Cache-Control "no-cache"
+
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+	}
+
+	try_files {path} {path}/ {path}.html /200.html
+	file_server
+}

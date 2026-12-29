@@ -1,0 +1,79 @@
+# Wrapper values: everything under `glitchtip:` is passed to the upstream GlitchTip chart 9.2.0 (app 7.0.0).
+# Verified against the upstream values.yaml of chart 9.2.0 on 2026-12-29:
+# - glitchtip.existingSecret/existingSecretKey -> SECRET_KEY
+# - glitchtip.database.existingSecret/existingSecretKey -> DATABASE_URL
+# - glitchtip.valkey.existingSecret/existingSecretKey -> REDIS_URL (required when the bundled Valkey is off)
+# - valkey.enabled / postgresql.enabled disable the chart's bundled dependencies.
+glitchtip:
+  fullnameOverride: glitchtip
+  replicaCount: 1
+  image:
+    repository: glitchtip/glitchtip
+    tag: "7.0.0"
+    pullPolicy: IfNotPresent
+  ingress:
+    enabled: false
+  service:
+    type: ClusterIP
+    port: 80
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  symbolicationCache:
+    enabled: true
+    sizeMB: 512
+  tests:
+    configuration:
+      enabled: false
+  valkey:
+    enabled: false
+  postgresql:
+    enabled: false
+  glitchtip:
+    existingSecret: tank-game-secrets
+    existingSecretKey: GLITCHTIP_SECRET_KEY
+    domain: "https://errors.example.invalid"
+    database:
+      existingSecret: tank-game-secrets
+      existingSecretKey: GLITCHTIP_DATABASE_URL
+    valkey:
+      existingSecret: tank-game-secrets
+      existingSecretKey: GLITCHTIP_REDIS_URL
+  extraEnvVars:
+    - name: EMAIL_URL
+      valueFrom:
+        secretKeyRef:
+          name: tank-game-secrets
+          key: EMAIL_URL
+    - name: DEFAULT_FROM_EMAIL
+      valueFrom:
+        secretKeyRef:
+          name: tank-game-secrets
+          key: DEFAULT_FROM_EMAIL
+    - name: ALLOWED_HOSTS
+      value: "errors.example.invalid,glitchtip-web,localhost"
+    - name: CSRF_TRUSTED_ORIGINS
+      value: "https://errors.example.invalid"
+    - name: ENABLE_USER_REGISTRATION
+      value: "False"
+    - name: GLITCHTIP_ENABLE_UPTIME
+      value: "False"
+    - name: GLITCHTIP_ENABLE_LOGS
+      value: "False"
+    - name: GLITCHTIP_ENABLE_MCP
+      value: "False"
+    - name: GLITCHTIP_MAX_EVENT_LIFE_DAYS
+      value: "90"
+    - name: GLITCHTIP_CHUNK_UPLOAD_USE_RELATIVE_URL
+      value: "true"
+  extraVolumes:
+    - name: uploads
+      persistentVolumeClaim:
+        claimName: glitchtip-uploads
+  extraVolumeMounts:
+    - name: uploads
+      mountPath: /code/uploads
