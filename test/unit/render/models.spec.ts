@@ -180,6 +180,30 @@ it('builds low-poly drones, bosses, buildings, props, pickups and projectiles wi
     assertFiniteBounds(projectile)
   }
 
+  const heroBuilding = buildHeroBuilding(0)
+  const partBounds = (name: string) => new Box3().setFromObject(heroBuilding.getObjectByName(name)!)
+  const body = partBounds('body')
+  const roof = partBounds('roof')
+  expect(roof.min.y).toBeLessThan(body.max.y)
+  expect(roof.max.y).toBeGreaterThan(body.max.y)
+  const roofVent = partBounds('roof-vent')
+  expect(roofVent.min.y).toBeLessThan(roof.max.y)
+  expect(roofVent.max.y).toBeGreaterThan(roof.max.y)
+  for (let floor = 0; floor < 4; floor += 1) {
+    const front = partBounds(`window-band-${floor}`)
+    const side = partBounds(`window-side-${floor}`)
+    expect(front.min.z).toBeLessThan(body.min.z)
+    expect(front.max.z).toBeGreaterThan(body.min.z)
+    expect(front.min.x).toBeGreaterThan(body.min.x)
+    expect(front.max.x).toBeLessThan(body.max.x)
+    expect(side.min.x).toBeLessThan(body.max.x)
+    expect(side.max.x).toBeGreaterThan(body.max.x)
+    expect(side.min.z).toBeGreaterThan(body.min.z)
+    expect(side.max.z).toBeLessThan(body.max.z)
+    expect(side.min.x).toBeGreaterThan(front.max.x)
+    expect(side.min.z).toBeGreaterThan(front.max.z)
+  }
+
   const shadowedGroups: Group[] = [miniBoss, boss, buildHeroBuilding(0)]
   for (const group of shadowedGroups) {
     let shadows = 0

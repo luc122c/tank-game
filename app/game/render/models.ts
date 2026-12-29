@@ -438,14 +438,16 @@ export function buildHeroBuilding(index: number, materials: GameMaterials = crea
   group.name = `hero-building-${index}`
   group.userData = { role: 'hero-building', index, baseHeight: height }
   addPart(group, new BoxGeometry(6, height, 6), materials.buildingFacade, 'body', 0, height / 2, 0, true)
-  addPart(group, new BoxGeometry(6.4, 0.5, 6.4), materials.buildingConcrete, 'roof', 0, height + 0.25, 0, true)
+  // Embed the roof slightly into the body and keep panel outer faces off the facade planes
+  // so overlapping faces never produce z-fighting.
+  addPart(group, new BoxGeometry(6.4, 0.54, 6.4), materials.buildingConcrete, 'roof', 0, height + 0.23, 0, true)
   for (let floor = 0; floor < 4; floor += 1) {
     const y = 3 + floor * ((height - 5) / 4)
-    addPart(group, new BoxGeometry(6.1, 0.28, 1.4), materials.cityConcrete, `window-band-${floor}`, 0, y, -2.3, true)
-    addPart(group, new BoxGeometry(1.4, 0.28, 6.1), materials.cityConcrete, `window-side-${floor}`, 2.3, y, 0, true)
+    addPart(group, new BoxGeometry(5.7, 0.28, 0.12), materials.cityConcrete, `window-band-${floor}`, 0, y, -3.04, true)
+    addPart(group, new BoxGeometry(0.12, 0.28, 5.7), materials.cityConcrete, `window-side-${floor}`, 3.04, y, 0, true)
   }
   addPart(group, new BoxGeometry(1.1, 1.5, 1.1), materials.cityConcrete, 'roof-unit', 1.6, height + 1.1, 1.4, true)
-  addPart(group, new BoxGeometry(0.8, 0.8, 0.8), materials.buildingConcrete, 'roof-vent', -1.7, height + 0.9, -1.2, true)
+  addPart(group, new BoxGeometry(0.8, 0.8, 0.8), materials.buildingConcrete, 'roof-vent', -1.7, height + 0.88, -1.2, true)
   return group
 }
 
