@@ -319,27 +319,30 @@ onBeforeUnmount(() => {
     <div v-if="state === 'loading'" class="stage-overlay stage-loading" role="status" aria-live="polite">
       <p>{{ loadingLabel }}</p>
     </div>
-    <StartOverlay
-      v-else-if="state === 'start'"
-      :best-score="bestScore"
-      :on-play="startGame"
-      :on-how-to-play="handleHowToPlay"
-    />
-    <PauseOverlay
-      v-else-if="state === 'paused'"
-      @resume="resumeGame"
-      @restart="restartRun"
-      @quit="goHome"
-    />
-    <ResultsOverlay
-      v-else-if="state === 'results' && result"
-      :result="result"
-      :personal-best="personalBest"
-      :rank="rank"
-      :top-results="topResults"
-      @retry="restartRun"
-      @home="goHome"
-    />
+    <div v-else-if="state === 'start'" class="stage-overlay overlay">
+      <StartOverlay
+        :best-score="bestScore"
+        :on-play="startGame"
+        :on-how-to-play="handleHowToPlay"
+      />
+    </div>
+    <div v-else-if="state === 'paused'" class="stage-overlay overlay">
+      <PauseOverlay
+        @resume="resumeGame"
+        @restart="restartRun"
+        @quit="goHome"
+      />
+    </div>
+    <div v-else-if="state === 'results' && result" class="stage-overlay overlay">
+      <ResultsOverlay
+        :result="result"
+        :personal-best="personalBest"
+        :rank="rank"
+        :top-results="topResults"
+        @retry="restartRun"
+        @home="goHome"
+      />
+    </div>
     <div v-else-if="state === 'error'" class="stage-overlay stage-error" role="alert">
       <h2>Could not load the game.</h2>
       <p>{{ errorMessage }}</p>

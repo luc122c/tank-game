@@ -244,6 +244,7 @@ it('shows loading progress, transitions start -> playing -> results, saves the r
   await settle()
   expect(page.text()).toContain('Ready,')
   expect(page.text()).toContain('Play')
+  expect(page.find('.game-stage > .stage-overlay.overlay .start-overlay').exists()).toBe(true)
   expect(game.prepareCalls).toBe(1)
   expect(game.startCalls).toBe(0)
 
@@ -288,6 +289,7 @@ it('shows loading progress, transitions start -> playing -> results, saves the r
   await settle()
   expect(page.text()).toContain('WIN')
   expect(page.text()).toContain('4321')
+  expect(page.find('.game-stage > .stage-overlay.overlay .results-overlay').exists()).toBe(true)
   expect(page.text()).toContain('Wingmen down: 2')
   expect(telemetry.trackCalls).toContainEqual(['run_ended', { outcome: 'win', phaseId: 'boss', quality: 'high' }])
   const stored = JSON.parse(localStorage.getItem('tank-game:v1:scores') ?? 'null')
@@ -338,6 +340,7 @@ it('auto-pauses on hidden tabs and window blur without resuming, and applies pau
   await nextTick()
   expect(game.pauseCalls).toBe(1)
   expect(page.text()).toContain('Paused')
+  expect(page.find('.game-stage > .stage-overlay.overlay .pause-overlay').exists()).toBe(true)
 
   Object.defineProperty(document, 'hidden', { configurable: true, value: false })
   document.dispatchEvent(new Event('visibilitychange'))
