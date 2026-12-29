@@ -64,6 +64,9 @@ it('defines security headers and cache rules via Cloudflare _headers', () => {
   expect(headers).toMatch(/^\/\*\n\s+X-Content-Type-Options: nosniff$/m)
   expect(headers).toContain('Referrer-Policy: strict-origin-when-cross-origin')
   expect(headers).toContain('X-Frame-Options: DENY')
+  expect(headers).toContain('Strict-Transport-Security: max-age=31536000; includeSubDomains')
+  expect(headers).toContain("Content-Security-Policy: default-src 'self'")
+  expect(headers).toContain("frame-ancestors 'none'")
   expect(headers).toMatch(/\/_nuxt\/\*\n\s+Cache-Control: public, max-age=31536000, immutable/)
   for (const path of ['/favicon.svg', '/models/*', '/textures/*', '/licenses/*']) {
     expect(headers).toMatch(new RegExp(`${path.replaceAll('*', '\\*')}\\n\\s+Cache-Control: public, max-age=604800`))
