@@ -30,12 +30,12 @@ import { createMaterials, disposeMaterials } from './materials'
 import type { GameMaterials } from './materials'
 import {
   buildConstructionWalker,
+  buildGantryWalker,
   buildPerch,
   buildPickup,
   buildProjectile,
   buildSkitter,
   buildTank,
-  buildTowerWalker,
 } from './models'
 import { buildCityScene } from './cityScene'
 import type { CityScene } from './cityScene'
@@ -541,7 +541,7 @@ export class GameRenderer implements RuntimeRenderer {
     if (enemy.kind === 'skitter') return buildSkitter(materials, enemy.volatile)
     if (enemy.kind === 'perch') return buildPerch(materials, enemy.volatile)
     if (enemy.kind === 'mini-boss') return buildConstructionWalker(materials)
-    return buildTowerWalker(materials)
+    return buildGantryWalker(materials)
   }
 
   private syncPickups(snapshot: SimSnapshot): void {

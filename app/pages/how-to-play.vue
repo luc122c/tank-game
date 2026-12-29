@@ -83,7 +83,7 @@ import { GUIDE_MODEL_IDS } from '~/data/modelGuide'
     <ol>
       <li><strong>Swarm:</strong> destroy 100 robots before the 90-second timer ends. Clear the swarm to earn a time bonus.</li>
       <li><strong>Mini-boss:</strong> defeat the construction walker before the 60-second timer ends.</li>
-      <li><strong>Boss:</strong> defeat the tower walker before the 90-second timer ends.</li>
+      <li><strong>Boss:</strong> defeat the gantry walker before the 90-second timer ends.</li>
     </ol>
     <p>Every phase opens with a short, unskippable title card. When a phase is cleared, all four tanks are repaired and reset to their starting positions. Use the Pause menu to resume, restart, change settings or quit.</p>
 

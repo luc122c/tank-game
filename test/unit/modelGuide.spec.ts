@@ -22,6 +22,9 @@ it('defines a unique, complete model guide with clear enemy and pickup descripti
   expect(getModelGuideEntry('perch')?.description).toMatch(/hover/i)
   expect(getModelGuideEntry('skitter')?.description).toMatch(/crawler/i)
   expect(getModelGuideEntry('pickup-rotary')?.description).toMatch(/gatling/i)
+  const boss = getModelGuideEntry('boss')!
+  expect(boss.name).toMatch(/gantry/i)
+  expect(boss.description.toLowerCase()).not.toMatch(/building|tower/)
   expect(getModelGuideEntry('missing')).toBeUndefined()
   expect(MODEL_CATEGORY_GROUPS).toEqual({
     squad: 'Tanks',

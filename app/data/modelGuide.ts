@@ -74,10 +74,10 @@ export const MODEL_GUIDE: ShowcaseModelEntry[] = [
   },
   {
     id: 'boss',
-    name: 'Tower walker',
+    name: 'Gantry walker',
     category: 'boss',
     categoryLabel: 'Boss',
-    description: 'The final boss: a building-sized crane machine that slams, barrages and sweeps with its wrecking ball. It enrages at half HP.',
+    description: 'The final boss: an open-frame gantry walker with an exposed reactor core and wrecking ball that slams, barrages and sweeps. It enrages at half HP.',
   },
   {
     id: 'pickup-rotary',

@@ -11,8 +11,8 @@ import {
   buildProjectile,
   buildProp,
   buildSkitter,
+  buildGantryWalker,
   buildTank,
-  buildTowerWalker,
   countTriangles,
 } from '~/game/render/models'
 import type { Group, Mesh, Object3D } from 'three/webgpu'
@@ -77,11 +77,24 @@ it('builds a distinct low-poly tank for the player and each wingman within budge
   expect(new Set(allies.map((tank) => tank.name)).size).toBe(3)
 })
 
+it('builds the final boss as an open-frame gantry, not a facade building', () => {
+  const boss = buildGantryWalker()
+  const forbiddenNames = ['tower-body', 'tower-crown', 'roof-slab', 'window-band-0']
+  boss.traverse((child) => {
+    const mesh = child as Mesh
+    if (!mesh.isMesh) return
+    expect(forbiddenNames).not.toContain(mesh.name)
+    expect((mesh.material as { name?: string }).name).not.toBe('city-facade')
+  })
+  expect(boss.getObjectByName('leg-upper-left')).toBeTruthy()
+  expect(boss.getObjectByName('eye')).toBeTruthy()
+})
+
 it('builds low-poly drones, bosses, buildings, props, pickups and projectiles within budgets', () => {
   const skitter = buildSkitter()
   const perch = buildPerch()
   const miniBoss = buildConstructionWalker()
-  const boss = buildTowerWalker()
+  const boss = buildGantryWalker()
   expect(skitter.userData).toMatchObject({ role: 'enemy', kind: 'skitter' })
   expect(perch.userData).toMatchObject({ role: 'enemy', kind: 'perch' })
   expect(miniBoss.userData).toMatchObject({ role: 'enemy', kind: 'mini-boss' })

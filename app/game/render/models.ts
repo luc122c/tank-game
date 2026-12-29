@@ -280,41 +280,50 @@ export function buildConstructionWalker(materials: GameMaterials = createMateria
   return group
 }
 
-export function buildTowerWalker(materials: GameMaterials = createMaterials()): Group {
+export function buildGantryWalker(materials: GameMaterials = createMaterials()): Group {
   const group = new Group()
   group.name = 'boss'
   group.userData = { role: 'enemy', kind: 'boss' }
 
-  addPart(group, new BoxGeometry(4.4, 1.8, 3.6), materials.cityConcrete, 'tower-undercarriage', 0, 1.3, 0, true)
-  addPart(group, new BoxGeometry(5.4, 7.2, 4.2), materials.cityFacade, 'tower-body', 0, 5.65, 0, true)
-  addPart(group, new BoxGeometry(4.6, 1.4, 3.4), materials.cityFacade, 'tower-crown', 0, 9.95, 0, true)
-  addPart(group, new BoxGeometry(5.0, 0.35, 3.8), materials.cityConcrete, 'roof-slab', 0, 10.8, 0, true)
-  addPart(group, new BoxGeometry(5.3, 0.55, 4.1), materials.enemyRed, 'girder-band', 0, 2.35, 0, true)
+  // Open structural frame: an exposed reactor core held inside cross-braced ribs.
+  addPart(group, new CylinderGeometry(1.35, 1.65, 3.2, 10), materials.enemyDark, 'reactor-core', 0, 4.2, 0, true)
+  addPart(group, new CylinderGeometry(0.78, 0.95, 0.7, 10), materials.enemyRed, 'reactor-collar', 0, 2.65, 0, true)
+  addPart(group, new CylinderGeometry(0.72, 0.9, 0.75, 10), materials.roadAccent, 'reactor-cap', 0, 5.85, 0, true)
+  const reactorOrb = addPart(group, new SphereGeometry(0.62, 12, 8), materials.enemyPurple, 'reactor-orb', 0, 6.55, 0, true)
+  reactorOrb.scale.set(1, 1.1, 1)
+  addPart(group, new TorusGeometry(0.86, 0.12, 6, 18), materials.enemyRed, 'reactor-ring', 0, 6.55, 0, true)
 
   for (const sideX of [-1, 1] as const) {
     for (const sideZ of [-1, 1] as const) {
-      addPart(
-        group,
-        new BoxGeometry(0.42, 7.1, 0.42),
-        materials.enemyDark,
-        `corner-column-${sideX < 0 ? 'w' : 'e'}-${sideZ < 0 ? 'n' : 's'}`,
-        sideX * 2.46,
-        5.65,
-        sideZ * 1.86,
-        true,
-      )
+      const corner = `${sideX < 0 ? 'w' : 'e'}-${sideZ < 0 ? 'n' : 's'}`
+      addPart(group, new BoxGeometry(0.34, 5.9, 0.34), materials.enemyDark, `truss-rib-${corner}`, sideX * 2.35, 5.55, sideZ * 1.65, true)
+      addPart(group, new BoxGeometry(0.46, 0.55, 0.46), materials.enemyRed, `truss-clamp-${corner}`, sideX * 2.35, 3.05, sideZ * 1.65, true)
+      addPart(group, new BoxGeometry(0.46, 0.55, 0.46), materials.enemyRed, `truss-clamp-top-${corner}`, sideX * 2.35, 8.35, sideZ * 1.65, true)
     }
   }
-  for (let floor = 0; floor < 5; floor += 1) {
-    addPart(group, new BoxGeometry(4.4, 0.3, 0.14), materials.enemyDark, `window-band-${floor}`, 0, 3.35 + floor * 1.15, -2.14, true)
+  for (const sideZ of [-1, 1] as const) {
+    const label = sideZ < 0 ? 'front' : 'back'
+    addPart(group, new BoxGeometry(4.6, 0.28, 0.28), materials.enemyDark, `gantry-top-${label}`, 0, 8.4, sideZ * 1.65, true)
+    addPart(group, new BoxGeometry(4.6, 0.28, 0.28), materials.enemyDark, `gantry-bottom-${label}`, 0, 3.1, sideZ * 1.65, true)
+    const braceA = addPart(group, new BoxGeometry(5.0, 0.2, 0.2), materials.enemyDark, `truss-brace-${label}-a`, 0, 5.75, sideZ * 1.65, true)
+    braceA.rotation.z = 0.72
+    const braceB = addPart(group, new BoxGeometry(5.0, 0.2, 0.2), materials.enemyDark, `truss-brace-${label}-b`, 0, 5.75, sideZ * 1.65, true)
+    braceB.rotation.z = -0.72
   }
-  addPart(group, new BoxGeometry(2.2, 0.88, 0.12), materials.enemyDark, 'warning-sign-frame', 0, 8.35, -2.15, true)
-  addPart(group, new BoxGeometry(1.92, 0.62, 0.14), materials.enemyPurple, 'warning-sign', 0, 8.35, -2.22, true)
+  for (const sideX of [-1, 1] as const) {
+    const label = sideX < 0 ? 'left' : 'right'
+    addPart(group, new BoxGeometry(0.28, 0.28, 3.4), materials.enemyDark, `gantry-top-${label}`, sideX * 2.35, 8.4, 0, true)
+    const sideBraceA = addPart(group, new BoxGeometry(0.2, 0.2, 3.8), materials.enemyRed, `truss-side-brace-${label}-a`, sideX * 2.35, 5.35, 0, true)
+    sideBraceA.rotation.x = 0.72
+    const sideBraceB = addPart(group, new BoxGeometry(0.2, 0.2, 3.8), materials.enemyRed, `truss-side-brace-${label}-b`, sideX * 2.35, 5.35, 0, true)
+    sideBraceB.rotation.x = -0.72
+  }
 
-  addPart(group, new BoxGeometry(2.4, 1.6, 2.0), materials.enemyDark, 'head', 0, 11.45, -0.4, true)
-  const eyeSocket = addPart(group, new TorusGeometry(0.56, 0.1, 6, 18), materials.enemyRed, 'eye-socket', 0, 11.45, -1.42, true)
-  eyeSocket.name = 'eye-socket'
-  const eye = addPart(group, new SphereGeometry(0.48, 12, 8), materials.enemyPurple, 'eye', 0, 11.45, -1.48, true)
+  addPart(group, new CylinderGeometry(0.25, 0.32, 2.1, 8), materials.enemyDark, 'neck-stalk', 0, 9.45, -0.35, true)
+  addPart(group, new BoxGeometry(2.15, 1.25, 1.7), materials.enemyDark, 'head', 0, 10.75, -0.45, true)
+  addPart(group, new BoxGeometry(2.35, 0.2, 1.9), materials.enemyRed, 'head-brow', 0, 11.4, -0.45, true)
+  addPart(group, new TorusGeometry(0.56, 0.1, 6, 18), materials.enemyRed, 'eye-socket', 0, 10.75, -1.34, true)
+  const eye = addPart(group, new SphereGeometry(0.48, 12, 8), materials.enemyPurple, 'eye', 0, 10.75, -1.4, true)
   eye.scale.set(1, 1, 0.62)
 
   for (const side of [-1, 1] as const) {
@@ -323,17 +332,20 @@ export function buildTowerWalker(materials: GameMaterials = createMaterials()): 
     const knee = addPart(group, new CylinderGeometry(0.62, 0.62, 1.1, 10), materials.enemyDark, `knee-${label}`, side * 2.9, 2.15, 0.85, true)
     knee.rotation.x = Math.PI / 2
     addPart(group, new BoxGeometry(0.9, 2.0, 1.0), materials.enemyDark, `leg-lower-${label}`, side * 2.9, 1.05, 0.85, true)
-    addPart(group, new BoxGeometry(1.35, 0.42, 1.75), materials.cityConcrete, `foot-${label}`, side * 2.9, 0.21, 0.7, true)
+    addPart(group, new BoxGeometry(1.35, 0.42, 1.75), materials.enemyDark, `foot-${label}`, side * 2.9, 0.21, 0.7, true)
+    addPart(group, new BoxGeometry(0.5, 0.3, 0.85), materials.enemyRed, `foot-toe-${label}`, side * 2.9, 0.24, -0.3, true)
   }
 
   addPart(group, new BoxGeometry(0.45, 0.45, 5.2), materials.roadAccent, 'crane-arm', 3.4, 8.6, -1.8, true)
-  addPart(group, new BoxGeometry(0.32, 2.0, 0.32), materials.cityConcrete, 'crane-brace', 3.4, 7.65, -0.35, true)
-  addPart(group, new BoxGeometry(1.2, 1.2, 1.2), materials.cityConcrete, 'crane-weight', 3.4, 8.2, 0.75, true)
+  addPart(group, new BoxGeometry(0.32, 2.0, 0.32), materials.enemyDark, 'crane-brace', 3.4, 7.65, -0.35, true)
+  addPart(group, new BoxGeometry(1.2, 1.2, 1.2), materials.enemyDark, 'crane-weight', 3.4, 8.2, 0.75, true)
   addPart(group, new CylinderGeometry(0.06, 0.06, 2.4, 8), materials.enemyRed, 'crane-cable', 3.4, 7.3, -4, true)
   addPart(group, new SphereGeometry(0.86, 12, 8), materials.enemyRed, 'crane-ball', 3.4, 5.75, -4, true)
 
-  addPart(group, new SphereGeometry(0.22, 8, 6), materials.enemyRed, 'beacon-left', -1.9, 11.05, -1.2, true)
-  addPart(group, new SphereGeometry(0.22, 8, 6), materials.enemyRed, 'beacon-right', 1.9, 11.05, -1.2, true)
+  addPart(group, new CylinderGeometry(0.06, 0.08, 0.8, 6), materials.enemyDark, 'beacon-stem-left', -2.35, 8.85, -1.0, true)
+  addPart(group, new CylinderGeometry(0.06, 0.08, 0.8, 6), materials.enemyDark, 'beacon-stem-right', 2.35, 8.85, -1.0, true)
+  addPart(group, new SphereGeometry(0.22, 8, 6), materials.enemyRed, 'beacon-left', -2.35, 9.35, -1.0, true)
+  addPart(group, new SphereGeometry(0.22, 8, 6), materials.enemyRed, 'beacon-right', 2.35, 9.35, -1.0, true)
   return group
 }
 
