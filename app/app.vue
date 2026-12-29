@@ -1,6 +1,16 @@
 <script setup lang="ts">
 import { scrubUmamiPayload } from '~/utils/errorTracking'
 
+useSeoMeta({
+  title: 'tank-game',
+  description: 'An original browser tank game: a four-tank PvE squad fights through a city arena.',
+})
+
+useHead({
+  htmlAttrs: { lang: 'en' },
+  link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+})
+
 const config = useRuntimeConfig()
 const publicConfig = (config.public ?? {}) as Record<string, unknown>
 const umamiScriptUrl = typeof publicConfig.umamiScriptUrl === 'string' ? publicConfig.umamiScriptUrl : ''

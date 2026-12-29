@@ -30,6 +30,11 @@ function builtTextFiles(dir: string): string[] {
 describe('public static routes', () => {
   it('serves the landing page with Play and How to Play links', async () => {
     const html = await $fetch('/')
+    expect(html).toMatch(/<html\s+lang="en"/)
+    expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">')
+    expect(html).toContain('<title>tank-game</title>')
+    expect(html).toContain('<meta name="description" content="An original browser tank game: a four-tank PvE squad fights through a city arena.">')
+    expect(html).toContain('<link rel="icon" type="image/svg+xml" href="/favicon.svg">')
     expect(html).toContain('href="/play"')
     expect(html).toContain('href="/how-to-play"')
     expect(html).toContain('href="/credits"')

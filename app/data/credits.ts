@@ -202,6 +202,18 @@ export const CREDITS: CreditEntry[] = [
     buildOnly: true,
   },
   {
+    id: 'nuxt-devtools',
+    category: 'library',
+    title: '@nuxt/devtools',
+    packageName: '@nuxt/devtools',
+    version: '3.4.5',
+    creator: 'Nuxt DevTools contributors',
+    sourceUrl: 'https://devtools.nuxt.com/',
+    licence: 'MIT',
+    licenceUrl: MIT_URL,
+    buildOnly: true,
+  },
+  {
     id: 'nuxt-test-utils',
     category: 'library',
     title: '@nuxt/test-utils',

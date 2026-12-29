@@ -27,6 +27,7 @@
     "vue": "^3.5.48"
   },
   "devDependencies": {
+    "@nuxt/devtools": "^3.4.5",
     "@nuxt/test-utils": "^4.5.0",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",

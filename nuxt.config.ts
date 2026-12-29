@@ -5,7 +5,7 @@ const withoutDebugPages = {
   pages: { pattern: ['**/*.vue', '!debug/**'] },
 }
 const publicConfigString = () => z.string().default('')
-const optionalUrl = z.string().url().or(z.literal(''))
+const optionalUrl = z.url().or(z.literal(''))
 const appEnvironment = z.enum(['production', 'staging', 'preview', 'development']).default('production')
 
 // Nuxt's compact runtime-config validator checks types/enums but not format refinements,
@@ -20,7 +20,7 @@ export default defineNuxtConfig({
   $production: withoutDebugPages,
   $test: withoutDebugPages,
   css: ['~/assets/css/main.css'],
-  devtools: { enabled: false },
+  devtools: { enabled: true },
   runtimeConfig: {
     public: {
       umamiScriptUrl: optionalUrl.default(''),
@@ -28,19 +28,6 @@ export default defineNuxtConfig({
       umamiDomains: publicConfigString(),
       appRelease: publicConfigString(),
       appEnvironment,
-    },
-  },
-  app: {
-    head: {
-      htmlAttrs: { lang: 'en' },
-      title: 'tank-game',
-      viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
-      link: [
-        { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
-      ],
-      meta: [
-        { name: 'description', content: 'An original browser tank game: a four-tank PvE squad fights through a city arena.' },
-      ],
     },
   },
 })
