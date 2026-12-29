@@ -29,6 +29,7 @@ function makeEnemy(id: string, x: number, z: number, overrides: Partial<EnemySna
     kind: 'skitter',
     x,
     z,
+    heading: 0,
     aimRadius: 0.5,
     aimHeight: 0.8,
     hp: 20,

@@ -482,6 +482,7 @@ export class GameSim {
       kind: enemy.kind,
       x: enemy.x,
       z: enemy.z,
+      heading: enemy.heading,
       aimRadius: enemy.aimRadius,
       aimHeight: enemy.aimHeight,
       hp: enemy.hp,

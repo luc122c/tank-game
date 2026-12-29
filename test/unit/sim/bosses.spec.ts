@@ -416,6 +416,118 @@ it('orbits around a nearby tank at stand-off instead of standing still', () => {
   }
 })
 
+it('turns toward a target gradually instead of snapping direction', () => {
+  const tank: TankSnapshot = {
+    participantId: 'p0',
+    role: 'player',
+    displayName: 'Player',
+    x: 0,
+    z: 10,
+    heading: 0,
+    hp: 100,
+    maxHp: 100,
+    alive: true,
+    respawnTicks: 0,
+    invulnTicks: 0,
+    weapon: 'cannon',
+    ammo: null,
+    lockTargetId: null,
+  }
+  for (const kind of ['mini-boss', 'boss'] as const) {
+    const director = new BossDirector({ id: kind, kind, hp: 5000, start: { x: 0, z: 0 }, tuning: DEFAULT_TUNING })
+    const rng = new SeededRng(7)
+    const events: SimEvent[] = []
+    const turnRate = kind === 'boss' ? DEFAULT_TUNING.boss.turnRateRad : DEFAULT_TUNING.miniBoss.turnRateRad
+    const maxTurn = turnRate / 60
+    let previous = director.snapshot().heading
+    let maxDelta = 0
+    for (let tick = 0; tick < 150; tick += 1) {
+      director.update({ tanks: [tank], arena: { width: 60, depth: 50 }, rng, events, damageTank: () => {} })
+      const current = director.snapshot().heading
+      const delta = Math.abs(Math.atan2(Math.sin(current - previous), Math.cos(current - previous)))
+      maxDelta = Math.max(maxDelta, delta)
+      previous = current
+    }
+    const final = director.snapshot()
+    const desired = Math.atan2(tank.x - final.x, -(tank.z - final.z))
+    const remaining = Math.abs(Math.atan2(Math.sin(desired - final.heading), Math.cos(desired - final.heading)))
+    expect(maxDelta).toBeGreaterThan(0)
+    expect(maxDelta).toBeLessThanOrEqual(maxTurn + 1e-6)
+    expect(remaining).toBeLessThan(0.1)
+  }
+})
+
+it('holds its current target briefly and ignores small distance advantages before switching', () => {
+  const tank = (participantId: string, x: number, z: number): TankSnapshot => ({
+    participantId,
+    role: participantId === 'p0' ? 'player' : 'ally',
+    displayName: participantId,
+    x,
+    z,
+    heading: 0,
+    hp: 100,
+    maxHp: 100,
+    alive: true,
+    respawnTicks: 0,
+    invulnTicks: 0,
+    weapon: 'cannon',
+    ammo: null,
+    lockTargetId: null,
+  })
+  const director = new BossDirector({ id: 'boss', kind: 'boss', hp: 5000, start: { x: 0, z: 0 }, tuning: DEFAULT_TUNING })
+  const rng = new SeededRng(9)
+  const events: SimEvent[] = []
+  const first = tank('p0', 4, 0)
+  const second = tank('p1', -5, 0)
+  director.update({ tanks: [first, second], arena: { width: 60, depth: 50 }, rng, events, damageTank: () => {} })
+  expect(director.currentTargetId).toBe('p0')
+
+  const closer = tank('p1', -3, 0)
+  for (let tick = 0; tick < 60; tick += 1) {
+    director.update({ tanks: [first, closer], arena: { width: 60, depth: 50 }, rng, events, damageTank: () => {} })
+  }
+  expect(director.currentTargetId).toBe('p0')
+
+  const muchCloser = tank('p1', -1, 0)
+  for (let tick = 0; tick < 45; tick += 1) {
+    director.update({ tanks: [first, muchCloser], arena: { width: 60, depth: 50 }, rng, events, damageTank: () => {} })
+  }
+  expect(director.currentTargetId).toBe('p1')
+})
+
+it('keeps its target if another tank becomes only slightly closer after the hold window', () => {
+  const tank = (participantId: string, x: number, z: number): TankSnapshot => ({
+    participantId,
+    role: participantId === 'p0' ? 'player' : 'ally',
+    displayName: participantId,
+    x,
+    z,
+    heading: 0,
+    hp: 100,
+    maxHp: 100,
+    alive: true,
+    respawnTicks: 0,
+    invulnTicks: 0,
+    weapon: 'cannon',
+    ammo: null,
+    lockTargetId: null,
+  })
+  const director = new BossDirector({ id: 'boss', kind: 'boss', hp: 5000, start: { x: 0, z: 0 }, tuning: DEFAULT_TUNING })
+  const rng = new SeededRng(10)
+  const events: SimEvent[] = []
+  const current = tank('p0', 6, 0)
+  const slightlyCloser = tank('p1', 0, 20)
+  director.update({ tanks: [current, slightlyCloser], arena: { width: 60, depth: 50 }, rng, events, damageTank: () => {} })
+  expect(director.currentTargetId).toBe('p0')
+  slightlyCloser.x = 4
+  slightlyCloser.z = 4
+  for (let tick = 0; tick < 120; tick += 1) {
+    director.update({ tanks: [current, slightlyCloser], arena: { width: 60, depth: 50 }, rng, events, damageTank: () => {} })
+  }
+  expect(director.currentTargetId).toBe('p0')
+  expect(director.snapshot().heading).toBeDefined()
+})
+
 it('shortens boss attack intervals and adds a debris circle in phase 2', () => {
   const tuning = {
     ...DEFAULT_TUNING,

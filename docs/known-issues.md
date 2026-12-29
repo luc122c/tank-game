@@ -66,6 +66,14 @@ Purpose: keep open bugs/requests visible if the working session is compacted. Fi
 - **Files:** `app/game/levels/city.ts`, `app/game/state.ts`, `app/game/systems/movement.ts`, `app/game/systems/collision.ts`
 - **Next step:** Add collision for active hero buildings (AABB/rectangle vs tank OBB, removed when destroyed/collapsed) and consider prop circles where appropriate; add regression tests that tanks cannot pass through buildings and can pass after collapse.
 
+### KI-009 — Boss glitches/flicks rapidly between facing directions and targets
+- **Status:** Fixed
+- **Area:** Boss movement / facing / renderer
+- **Evidence:** Screen recording shows the boss rapidly snapping between two headings; when turned to one tank it flicks to another too quickly.
+- **Root cause:** Renderer recomputes the nearest living tank every tick and assigns `object.rotation.y` directly (no easing, no target hysteresis). Simulation also reselects the nearest tank every tick for movement and orbit direction can reverse immediately when clamped at arena edges.
+- **Files:** `app/game/systems/bosses.ts`, `app/game/render/renderer.ts`, `app/game/types.ts`, `app/game/state.ts`, `app/game/config.ts`
+- **Next step:** Keep a sticky boss target with taunt/hold hysteresis, drive boss heading in simulation with bounded angular turn rate and expose heading in snapshots, have renderer use snapshot heading, and debounce orbit direction flips at arena edges; add tests.
+
 ## Recently resolved
 
 - **Entity phasing / mismatched collision shapes** — fixed in `022a469`. Tanks and skitters now use oriented bounding rectangles matching rendered hull/skitter bounds plus separation (tank–tank, tank–skitter, skitter–skitter).

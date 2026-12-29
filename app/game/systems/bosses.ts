@@ -21,10 +21,17 @@ type ActiveAttack = {
 }
 
 const MINIMUM_WINDUP_TICKS = 45
+const TARGET_HOLD_TICKS = 90
+const TARGET_SWITCH_MARGIN = 4
+const ORBIT_BLOCKED_FLIP_TICKS = 18
 
 function clamp(value: number, min: number, max: number): number {
   if (min > max) return (min + max) / 2
   return Math.max(min, Math.min(max, value))
+}
+
+function wrapAngle(angle: number): number {
+  return Math.atan2(Math.sin(angle), Math.cos(angle))
 }
 
 export class BossDirector {
@@ -36,6 +43,7 @@ export class BossDirector {
   readonly aimHeight: number
   readonly maxHp: number
   hp: number
+  heading: number
   alive = true
   private readonly tuning: TuningConfig
   private phaseTwo = false
@@ -45,18 +53,26 @@ export class BossDirector {
   private attack: ActiveAttack | null = null
   private nextHazardNumber = 1
   private orbitDirection: 1 | -1
+  private orbitBlockedTicks = 0
+  private targetParticipantId: string | null = null
+  private targetHoldTicks = 0
 
   constructor(args: { id: string; kind: BossKind; hp: number; start: Vec2; tuning: TuningConfig }) {
     this.id = args.id
     this.kind = args.kind
     this.x = args.start.x
     this.z = args.start.z
+    this.heading = Math.atan2(-args.start.x, args.start.z)
     this.maxHp = args.hp
     this.hp = args.hp
     this.tuning = args.tuning
     this.aimRadius = args.kind === 'boss' ? args.tuning.boss.aimRadius : args.tuning.miniBoss.aimRadius
     this.aimHeight = args.kind === 'boss' ? args.tuning.boss.aimHeight : args.tuning.miniBoss.aimHeight
     this.orbitDirection = args.kind === 'mini-boss' ? 1 : -1
+  }
+
+  get currentTargetId(): string | null {
+    return this.targetParticipantId
   }
 
   get currentAttack(): BossAttackName | null {
@@ -77,6 +93,7 @@ export class BossDirector {
       kind: this.kind,
       x: this.x,
       z: this.z,
+      heading: this.heading,
       aimRadius: this.aimRadius,
       aimHeight: this.aimHeight,
       hp: this.hp,
@@ -116,21 +133,59 @@ export class BossDirector {
     return this.tuning.miniBoss.attackIntervalTicks
   }
 
-  private moveTowardTanks(tanks: TankSnapshot[], arena: { width: number; depth: number }): void {
-    let target: TankSnapshot | null = null
-    let targetDistance = Number.POSITIVE_INFINITY
+  private selectTarget(tanks: TankSnapshot[]): TankSnapshot | null {
+    let current: TankSnapshot | null = null
+    let currentDistance = Number.POSITIVE_INFINITY
+    let nearest: TankSnapshot | null = null
+    let nearestDistance = Number.POSITIVE_INFINITY
     for (const tank of tanks) {
       if (!tank.alive) continue
       const distance = Math.hypot(tank.x - this.x, tank.z - this.z)
+      if (tank.participantId === this.targetParticipantId && distance < currentDistance) {
+        current = tank
+        currentDistance = distance
+      }
       if (
-        distance < targetDistance
-        || (distance === targetDistance && target && tank.participantId < target.participantId)
+        distance < nearestDistance
+        || (distance === nearestDistance && nearest && tank.participantId < nearest.participantId)
       ) {
-        target = tank
-        targetDistance = distance
+        nearest = tank
+        nearestDistance = distance
       }
     }
-    if (!target || targetDistance <= 0) return
+    if (!current) {
+      this.targetParticipantId = nearest?.participantId ?? null
+      this.targetHoldTicks = 0
+      return nearest
+    }
+    this.targetHoldTicks = Math.min(TARGET_HOLD_TICKS, this.targetHoldTicks + 1)
+    if (
+      nearest
+      && nearest.participantId !== current.participantId
+      && this.targetHoldTicks >= TARGET_HOLD_TICKS
+      && nearestDistance + TARGET_SWITCH_MARGIN < currentDistance
+    ) {
+      this.targetParticipantId = nearest.participantId
+      this.targetHoldTicks = 0
+      return nearest
+    }
+    return current
+  }
+
+  private faceTarget(target: TankSnapshot): void {
+    const dx = target.x - this.x
+    const dz = target.z - this.z
+    if (Math.hypot(dx, dz) <= 1e-6) return
+    const desired = Math.atan2(dx, -dz)
+    const turnRate = this.kind === 'boss' ? this.tuning.boss.turnRateRad : this.tuning.miniBoss.turnRateRad
+    const maxTurn = Math.max(0, turnRate) * SIM_DT
+    const delta = wrapAngle(desired - this.heading)
+    this.heading = wrapAngle(this.heading + clamp(delta, -maxTurn, maxTurn))
+  }
+
+  private moveTowardTarget(target: TankSnapshot, arena: { width: number; depth: number }): void {
+    const targetDistance = Math.hypot(target.x - this.x, target.z - this.z)
+    if (targetDistance <= 0) return
 
     // Keep a stand-off distance so the walker advances around the fight but never parks on a tank.
     const standoff = this.aimRadius + 3.5
@@ -146,6 +201,7 @@ export class BossDirector {
       const approachStep = Math.min(maxStep, targetDistance - standoff)
       this.x = clamp(this.x + (dx / targetDistance) * approachStep, -limitX, limitX)
       this.z = clamp(this.z + (dz / targetDistance) * approachStep, -limitZ, limitZ)
+      this.orbitBlockedTicks = 0
       return
     }
 
@@ -165,12 +221,15 @@ export class BossDirector {
       return { x, z, moved: Math.hypot(x - this.x, z - this.z) }
     }
     let candidate = attempt(this.orbitDirection)
-    if (candidate.moved < orbitStep * 0.25) {
-      const alternate = attempt(this.orbitDirection === 1 ? -1 : 1)
-      if (alternate.moved > candidate.moved) {
+    if (candidate.moved < orbitStep * 0.3) {
+      this.orbitBlockedTicks += 1
+      if (this.orbitBlockedTicks >= ORBIT_BLOCKED_FLIP_TICKS) {
         this.orbitDirection = this.orbitDirection === 1 ? -1 : 1
-        candidate = alternate
+        this.orbitBlockedTicks = 0
+        candidate = attempt(this.orbitDirection)
       }
+    } else {
+      this.orbitBlockedTicks = 0
     }
     this.x = candidate.x
     this.z = candidate.z
@@ -182,7 +241,11 @@ export class BossDirector {
       this.staggerTicks -= 1
       return
     }
-    this.moveTowardTanks(args.tanks, args.arena)
+    const target = this.selectTarget(args.tanks)
+    if (target) {
+      this.moveTowardTarget(target, args.arena)
+      this.faceTarget(target)
+    }
     if (this.attack) {
       this.attack.ticksLeft -= 1
       if (this.attack.ticksLeft <= 0) this.resolveAttack(args)

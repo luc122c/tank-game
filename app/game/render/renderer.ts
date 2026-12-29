@@ -383,18 +383,8 @@ export class GameRenderer implements RuntimeRenderer {
         } else {
           motion.walkBlend = Math.max(0, motion.walkBlend - 0.06)
         }
-        // Face the nearest living squad tank so the walker always looks engaged.
-        let target: TankSnapshot | null = null
-        let best = Number.POSITIVE_INFINITY
-        for (const tank of snapshot.tanks) {
-          if (!tank.alive) continue
-          const distanceToTank = Math.hypot(tank.x - enemy.x, tank.z - enemy.z)
-          if (distanceToTank < best) {
-            best = distanceToTank
-            target = tank
-          }
-        }
-        if (target) object.rotation.y = Math.atan2(-(target.x - enemy.x), -(target.z - enemy.z))
+        // Simulation drives a smoothly turning, sticky heading; never snap to a different tank here.
+        object.rotation.y = -enemy.heading
       }
       object.position.set(enemy.x, lift, enemy.z)
       object.visible = enemy.alive

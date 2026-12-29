@@ -189,6 +189,7 @@ export type TuningConfig = {
     aimRadius: number
     aimHeight: number
     moveSpeed: number
+    turnRateRad: number
     attackIntervalTicks: number
     sweep: { windupTicks: number; activeTicks: number; range: number; radius: number; halfAngleRad: number; damage: number }
     rubble: { windupTicks: number; radius: number; damage: number; circles: number; spread: number }
@@ -199,6 +200,7 @@ export type TuningConfig = {
     aimRadius: number
     aimHeight: number
     moveSpeed: number
+    turnRateRad: number
     attackIntervalTicks: number
     slam: { windupTicks: number; activeTicks: number; radius: number; damage: number; ringCount: number; ringSpeed: number }
     barrage: { windupTicks: number; radius: number; damage: number; circles: number; spread: number }
@@ -264,6 +266,7 @@ export type EnemySnapshot = {
   kind: EnemyKind
   x: number
   z: number
+  heading: number
   aimRadius: number
   aimHeight: number
   hp: number
