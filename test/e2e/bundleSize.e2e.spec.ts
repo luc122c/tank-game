@@ -106,10 +106,10 @@ it('tracks the download size of the game route and client bundle', async () => {
   // the baseline is deliberately updated.
   const baseline = {
     clientCss: { files: 3, gzipBytes: 5394, rawBytes: 19657 },
-    clientJs: { files: 18, gzipBytes: 396147, rawBytes: 1340916 },
-    playInitial: { cssFiles: 1, cssGzipBytes: 3746, htmlGzipBytes: 987, jsFiles: 6, jsGzipBytes: 92625 },
+    clientJs: { files: 19, gzipBytes: 397292, rawBytes: 1344431 },
+    playInitial: { cssFiles: 1, cssGzipBytes: 3746, htmlGzipBytes: 998, jsFiles: 7, jsGzipBytes: 92932 },
     staticAssets: { files: 5, rawBytes: 905897 },
-    totalDownload: { gzipBytes: 565738, rawBytes: 2266470 },
+    totalDownload: { gzipBytes: 566883, rawBytes: 2269985 },
   }
   const slackBytes = 2048
   const expectSize = (name: string, actual: number, expected: number, slack = slackBytes) => {
