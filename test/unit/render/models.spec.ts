@@ -82,15 +82,30 @@ it('builds low-poly drones, bosses, buildings, props, pickups and projectiles wi
   expect(miniBoss.userData).toMatchObject({ role: 'enemy', kind: 'mini-boss' })
   expect(boss.userData).toMatchObject({ role: 'enemy', kind: 'boss' })
 
-  expect(countTriangles(skitter)).toBeGreaterThan(0)
-  expect(countTriangles(skitter)).toBeLessThanOrEqual(600)
-  expect(countTriangles(perch)).toBeGreaterThan(0)
-  expect(countTriangles(perch)).toBeLessThanOrEqual(600)
-  expect(countTriangles(miniBoss)).toBeGreaterThan(50)
+  expect(countTriangles(skitter)).toBeGreaterThan(300)
+  expect(countTriangles(skitter)).toBeLessThanOrEqual(2000)
+  expect(countTriangles(perch)).toBeGreaterThan(500)
+  expect(countTriangles(perch)).toBeLessThanOrEqual(2500)
+  expect(countTriangles(miniBoss)).toBeGreaterThan(300)
   expect(countTriangles(miniBoss)).toBeLessThanOrEqual(5000)
-  expect(countTriangles(boss)).toBeGreaterThan(50)
+  expect(countTriangles(boss)).toBeGreaterThan(300)
   expect(countTriangles(boss)).toBeLessThanOrEqual(9000)
   for (const model of [skitter, perch, miniBoss, boss]) assertFiniteBounds(model)
+
+  expect(skitter.getObjectByName('carapace')).toBeTruthy()
+  expect(skitter.getObjectByName('eye')).toBeTruthy()
+  for (const leg of ['front-left', 'front-right', 'mid-left', 'mid-right', 'rear-left', 'rear-right']) {
+    expect(skitter.getObjectByName(`leg-${leg}`)).toBeTruthy()
+  }
+  expect(perch.getObjectByName('guard-ring')).toBeTruthy()
+  expect(perch.getObjectByName('thruster')).toBeTruthy()
+  expect(perch.getObjectByName('eye')).toBeTruthy()
+
+  const sharedMaterials = createMaterials()
+  expect((buildPerch(sharedMaterials).getObjectByName('guard-ring') as Mesh).material).toBe(sharedMaterials.enemyPurple)
+  const volatilePerch = buildPerch(sharedMaterials, true)
+  expect(volatilePerch.userData.volatile).toBe(true)
+  expect((volatilePerch.getObjectByName('guard-ring') as Mesh).material).toBe(sharedMaterials.enemyRed)
 
   let skitterShadows = 0
   skitter.traverse((child) => {

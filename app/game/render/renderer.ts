@@ -323,8 +323,8 @@ export class GameRenderer implements RuntimeRenderer {
 
   private buildEnemy(enemy: EnemySnapshot): Group {
     const materials = this.materials!
-    if (enemy.kind === 'skitter') return buildSkitter(materials)
-    if (enemy.kind === 'perch') return buildPerch(materials)
+    if (enemy.kind === 'skitter') return buildSkitter(materials, enemy.volatile)
+    if (enemy.kind === 'perch') return buildPerch(materials, enemy.volatile)
     if (enemy.kind === 'mini-boss') return buildConstructionWalker(materials)
     return buildTowerWalker(materials)
   }

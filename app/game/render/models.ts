@@ -106,29 +106,68 @@ export function buildTank(
   return group
 }
 
-export function buildSkitter(materials: GameMaterials = createMaterials()): Group {
+export function buildSkitter(materials: GameMaterials = createMaterials(), volatile = false): Group {
   const group = new Group()
   group.name = 'skitter'
-  group.userData = { role: 'enemy', kind: 'skitter' }
-  addPart(group, new SphereGeometry(0.65, 6, 4), materials.enemyDark, 'body', 0, 0.65, 0)
-  addPart(group, new BoxGeometry(0.42, 0.28, 0.42), materials.enemyRed, 'core', 0, 0.85, -0.38)
-  addPart(group, new BoxGeometry(0.18, 0.5, 0.18), materials.enemyDark, 'leg-front-left', -0.55, 0.25, -0.4)
-  addPart(group, new BoxGeometry(0.18, 0.5, 0.18), materials.enemyDark, 'leg-front-right', 0.55, 0.25, -0.4)
-  addPart(group, new BoxGeometry(0.18, 0.5, 0.18), materials.enemyDark, 'leg-rear-left', -0.55, 0.25, 0.4)
-  addPart(group, new BoxGeometry(0.18, 0.5, 0.18), materials.enemyDark, 'leg-rear-right', 0.55, 0.25, 0.4)
-  addPart(group, new ConeGeometry(0.16, 0.5, 5), materials.enemyRed, 'stinger', 0, 1.15, 0.15)
+  group.userData = { role: 'enemy', kind: 'skitter', volatile }
+  const accent = volatile ? materials.enemyRed : materials.enemyPurple
+
+  const body = addPart(group, new SphereGeometry(0.66, 12, 8), materials.enemyDark, 'body', 0, 0.64, 0)
+  body.scale.set(1.1, 0.72, 1.3)
+  const carapace = addPart(group, new SphereGeometry(0.54, 12, 7), accent, 'carapace', 0, 0.86, 0.08)
+  carapace.scale.set(1.06, 0.52, 1.16)
+  addPart(group, new TorusGeometry(0.26, 0.055, 6, 16), materials.enemyDark, 'eye-socket', 0, 0.66, -0.66)
+  const eye = addPart(group, new SphereGeometry(0.2, 10, 8), materials.enemyRed, 'eye', 0, 0.66, -0.7)
+  eye.scale.set(1, 1, 0.62)
+
+  const legs: [string, number, number, number][] = [
+    ['front-left', -0.56, -0.4, 0.64],
+    ['front-right', 0.56, -0.4, -0.64],
+    ['mid-left', -0.7, 0.02, 0.58],
+    ['mid-right', 0.7, 0.02, -0.58],
+    ['rear-left', -0.56, 0.44, 0.64],
+    ['rear-right', 0.56, 0.44, -0.64],
+  ]
+  for (const [name, x, z, tilt] of legs) {
+    const leg = addPart(group, new CylinderGeometry(0.075, 0.145, 0.68, 6), materials.enemyDark, `leg-${name}`, x, 0.33, z)
+    leg.rotation.z = tilt
+  }
+
+  const tail = addPart(group, new ConeGeometry(0.17, 0.66, 8), accent, 'tail', 0, 0.98, 0.62)
+  tail.rotation.x = 1.05
   return group
 }
 
-export function buildPerch(materials: GameMaterials = createMaterials()): Group {
+export function buildPerch(materials: GameMaterials = createMaterials(), volatile = false): Group {
   const group = new Group()
   group.name = 'perch'
-  group.userData = { role: 'enemy', kind: 'perch' }
-  addPart(group, new BoxGeometry(1.1, 0.85, 1.1), materials.enemyDark, 'body', 0, 0, 0)
-  addPart(group, new SphereGeometry(0.26, 6, 4), materials.enemyPurple, 'sensor', 0, 0.05, -0.62)
-  addPart(group, new BoxGeometry(0.8, 0.16, 0.8), materials.enemyPurple, 'armor-cap', 0, 0.48, 0)
-  addPart(group, new CylinderGeometry(0.04, 0.04, 0.8, 5), materials.enemyRed, 'antenna', 0.3, 0.95, 0.2)
-  addPart(group, new TorusGeometry(0.32, 0.08, 4, 8), materials.enemyPurple, 'ring', 0, -0.55, 0)
+  group.userData = { role: 'enemy', kind: 'perch', volatile }
+  const accent = volatile ? materials.enemyRed : materials.enemyPurple
+
+  // Hovering sentry drone: saucer body, glowing eye, purple guard ring and down-thruster.
+  const body = addPart(group, new SphereGeometry(0.72, 12, 8), materials.enemyDark, 'body', 0, 0, 0)
+  body.scale.set(1.28, 0.64, 1.28)
+  addPart(group, new CylinderGeometry(0.4, 0.62, 0.2, 10), accent, 'armor-cap', 0, 0.36, 0)
+  const topRim = addPart(group, new TorusGeometry(0.43, 0.055, 6, 18), materials.enemyDark, 'top-rim', 0, 0.49, 0)
+  topRim.rotation.x = Math.PI / 2
+
+  addPart(group, new TorusGeometry(0.27, 0.06, 6, 16), materials.enemyDark, 'eye-socket', 0, 0.02, -0.86)
+  const eye = addPart(group, new SphereGeometry(0.21, 10, 8), materials.enemyRed, 'eye', 0, 0.02, -0.92)
+  eye.scale.set(1, 1, 0.62)
+
+  const guardRing = addPart(group, new TorusGeometry(0.84, 0.085, 8, 24), accent, 'guard-ring', 0, -0.02, 0)
+  guardRing.rotation.x = Math.PI / 2
+
+  for (const side of [-1, 1] as const) {
+    const fin = addPart(group, new BoxGeometry(0.12, 0.36, 0.64), accent, `fin-${side < 0 ? 'left' : 'right'}`, side * 0.9, 0.08, 0.06)
+    fin.rotation.z = side * -0.22
+    fin.rotation.y = side * 0.18
+  }
+
+  addPart(group, new CylinderGeometry(0.38, 0.54, 0.34, 10), materials.enemyDark, 'thruster', 0, -0.48, 0)
+  addPart(group, new CylinderGeometry(0.23, 0.34, 0.08, 10), accent, 'thruster-glow', 0, -0.69, 0)
+  addPart(group, new CylinderGeometry(0.035, 0.05, 0.78, 6), materials.enemyDark, 'antenna', 0.22, 0.84, 0.18)
+  addPart(group, new SphereGeometry(0.075, 8, 6), materials.enemyRed, 'antenna-tip', 0.22, 1.26, 0.18)
   return group
 }
 
@@ -136,16 +175,36 @@ export function buildConstructionWalker(materials: GameMaterials = createMateria
   const group = new Group()
   group.name = 'mini-boss'
   group.userData = { role: 'enemy', kind: 'mini-boss' }
-  addPart(group, new BoxGeometry(3.6, 2.2, 3), materials.enemyDark, 'chassis', 0, 2.2, 0, true)
-  addPart(group, new BoxGeometry(2.2, 1.5, 2.1), materials.enemyRed, 'cab', 0, 4, -0.35, true)
-  addPart(group, new BoxGeometry(2.6, 0.28, 2.5), materials.cityConcrete, 'warning-plate', 0, 3.2, -0.2, true)
-  addPart(group, new BoxGeometry(0.9, 2.8, 0.9), materials.enemyDark, 'leg-left', -1.75, 1, 0.5, true)
-  addPart(group, new BoxGeometry(0.9, 2.8, 0.9), materials.enemyDark, 'leg-right', 1.75, 1, 0.5, true)
-  addPart(group, new BoxGeometry(0.5, 3.2, 0.5), materials.cityConcrete, 'arm-boom', 2.4, 4.2, -0.3, true)
-  const ball = addPart(group, new SphereGeometry(1.05, 8, 6), materials.enemyRed, 'wrecking-ball', 3.3, 2.8, -0.9, true)
+
+  addPart(group, new BoxGeometry(3.3, 0.7, 2.4), materials.cityConcrete, 'undercarriage', 0, 1.25, 0, true)
+  addPart(group, new BoxGeometry(3.6, 1.9, 2.8), materials.enemyDark, 'chassis', 0, 2.35, 0, true)
+  addPart(group, new BoxGeometry(3.72, 0.16, 2.92), materials.enemyRed, 'chassis-trim', 0, 1.55, 0, true)
+  addPart(group, new BoxGeometry(2.7, 0.32, 2.3), materials.cityConcrete, 'warning-plate', 0, 3.25, -0.2, true)
+  for (const side of [-1, 1] as const) {
+    const label = side < 0 ? 'left' : 'right'
+    addPart(group, new BoxGeometry(0.95, 0.42, 1.5), materials.cityConcrete, `foot-${label}`, side * 1.75, 0.21, 0.35, true)
+    addPart(group, new CylinderGeometry(0.42, 0.55, 2.35, 10), materials.enemyDark, `leg-${label}`, side * 1.75, 1.38, 0.45, true)
+    addPart(group, new SphereGeometry(0.5, 10, 7), materials.enemyDark, `hip-${label}`, side * 1.75, 2.62, 0.45, true)
+    addPart(group, new CylinderGeometry(0.16, 0.2, 1.15, 8), materials.enemyDark, `exhaust-${label}`, side * 1.05, 3.55, 1.15, true)
+  }
+  for (let index = -1; index <= 1; index += 1) {
+    addPart(group, new BoxGeometry(0.52, 0.2, 0.1), materials.roadAccent, `warning-stripe-${index}`, index * 0.75, 3.25, -1.37, true)
+  }
+
+  addPart(group, new BoxGeometry(2.1, 1.35, 1.9), materials.enemyRed, 'cab', 0, 4.05, -0.35, true)
+  addPart(group, new BoxGeometry(2.35, 0.18, 2.15), materials.enemyDark, 'cab-roof', 0, 4.82, -0.35, true)
+  addPart(group, new BoxGeometry(1.5, 0.5, 0.1), materials.cityConcrete, 'windshield', 0, 4.2, -1.31, true)
+
+  addPart(group, new BoxGeometry(0.5, 3.0, 0.5), materials.cityConcrete, 'arm-boom', 2.35, 4.1, -0.3, true)
+  addPart(group, new BoxGeometry(2.0, 0.36, 0.4), materials.cityConcrete, 'arm-jib', 3.25, 5.65, -0.55, true)
+  addPart(group, new CylinderGeometry(0.055, 0.055, 1.85, 8), materials.enemyRed, 'crane-cable', 4.1, 4.75, -0.55, true)
+  const ball = addPart(group, new SphereGeometry(0.95, 12, 8), materials.enemyRed, 'wrecking-ball', 4.1, 3.35, -0.55, true)
   ball.rotation.z = 0.3
-  addPart(group, new BoxGeometry(1.4, 0.7, 0.4), materials.enemyDark, 'sensor-head', 0, 5.05, -0.5, true)
-  addPart(group, new BoxGeometry(0.28, 0.28, 0.28), materials.enemyPurple, 'beacon', 0, 5.6, -0.5, true)
+
+  addPart(group, new BoxGeometry(1.5, 0.72, 0.45), materials.enemyDark, 'sensor-head', 0, 5.35, -0.42, true)
+  addPart(group, new SphereGeometry(0.25, 10, 8), materials.enemyPurple, 'sensor-eye', 0, 5.35, -0.69, true)
+  addPart(group, new CylinderGeometry(0.08, 0.1, 0.38, 6), materials.enemyDark, 'beacon-stem', 0, 5.86, -0.42, true)
+  addPart(group, new SphereGeometry(0.24, 10, 8), materials.enemyPurple, 'beacon', 0, 6.18, -0.42, true)
   return group
 }
 
@@ -153,17 +212,56 @@ export function buildTowerWalker(materials: GameMaterials = createMaterials()): 
   const group = new Group()
   group.name = 'boss'
   group.userData = { role: 'enemy', kind: 'boss' }
-  addPart(group, new BoxGeometry(5.5, 8.2, 4.2), materials.cityFacade, 'tower-body', 0, 5.6, 0, true)
-  addPart(group, new BoxGeometry(4.2, 2.4, 3.4), materials.cityConcrete, 'tower-undercarriage', 0, 1.5, 0, true)
-  addPart(group, new BoxGeometry(4.8, 0.6, 3.8), materials.enemyRed, 'girder-band', 0, 7.2, 0, true)
-  addPart(group, new BoxGeometry(2.2, 1.8, 2.1), materials.enemyDark, 'head', 0, 10.4, -0.4, true)
-  addPart(group, new SphereGeometry(0.48, 6, 4), materials.enemyPurple, 'eye', 0, 10.4, -1.45, true)
-  addPart(group, new BoxGeometry(1.1, 6.2, 1.1), materials.enemyDark, 'leg-left', -2.9, 2.1, 0.8, true)
-  addPart(group, new BoxGeometry(1.1, 6.2, 1.1), materials.enemyDark, 'leg-right', 2.9, 2.1, 0.8, true)
-  addPart(group, new BoxGeometry(0.45, 0.45, 5), materials.roadAccent, 'crane-arm', 3.4, 8.6, -1.8, true)
-  addPart(group, new BoxGeometry(1.1, 1.1, 1.1), materials.cityConcrete, 'crane-weight', 3.4, 8.2, 0.6, true)
-  addPart(group, new CylinderGeometry(0.06, 0.06, 2.4, 5), materials.enemyRed, 'crane-cable', 3.4, 7.3, -4, true)
-  addPart(group, new SphereGeometry(0.72, 7, 5), materials.enemyRed, 'crane-ball', 3.4, 5.9, -4, true)
+
+  addPart(group, new BoxGeometry(4.4, 1.8, 3.6), materials.cityConcrete, 'tower-undercarriage', 0, 1.3, 0, true)
+  addPart(group, new BoxGeometry(5.4, 7.2, 4.2), materials.cityFacade, 'tower-body', 0, 5.65, 0, true)
+  addPart(group, new BoxGeometry(4.6, 1.4, 3.4), materials.cityFacade, 'tower-crown', 0, 9.95, 0, true)
+  addPart(group, new BoxGeometry(5.0, 0.35, 3.8), materials.cityConcrete, 'roof-slab', 0, 10.8, 0, true)
+  addPart(group, new BoxGeometry(5.3, 0.55, 4.1), materials.enemyRed, 'girder-band', 0, 2.35, 0, true)
+
+  for (const sideX of [-1, 1] as const) {
+    for (const sideZ of [-1, 1] as const) {
+      addPart(
+        group,
+        new BoxGeometry(0.42, 7.1, 0.42),
+        materials.enemyDark,
+        `corner-column-${sideX < 0 ? 'w' : 'e'}-${sideZ < 0 ? 'n' : 's'}`,
+        sideX * 2.46,
+        5.65,
+        sideZ * 1.86,
+        true,
+      )
+    }
+  }
+  for (let floor = 0; floor < 5; floor += 1) {
+    addPart(group, new BoxGeometry(4.4, 0.3, 0.14), materials.enemyDark, `window-band-${floor}`, 0, 3.35 + floor * 1.15, -2.14, true)
+  }
+  addPart(group, new BoxGeometry(2.2, 0.88, 0.12), materials.enemyDark, 'warning-sign-frame', 0, 8.35, -2.15, true)
+  addPart(group, new BoxGeometry(1.92, 0.62, 0.14), materials.enemyPurple, 'warning-sign', 0, 8.35, -2.22, true)
+
+  addPart(group, new BoxGeometry(2.4, 1.6, 2.0), materials.enemyDark, 'head', 0, 11.45, -0.4, true)
+  const eyeSocket = addPart(group, new TorusGeometry(0.56, 0.1, 6, 18), materials.enemyRed, 'eye-socket', 0, 11.45, -1.42, true)
+  eyeSocket.name = 'eye-socket'
+  const eye = addPart(group, new SphereGeometry(0.48, 12, 8), materials.enemyPurple, 'eye', 0, 11.45, -1.48, true)
+  eye.scale.set(1, 1, 0.62)
+
+  for (const side of [-1, 1] as const) {
+    const label = side < 0 ? 'left' : 'right'
+    addPart(group, new BoxGeometry(1.0, 2.4, 1.1), materials.enemyDark, `leg-upper-${label}`, side * 2.9, 3.3, 0.8, true)
+    const knee = addPart(group, new CylinderGeometry(0.62, 0.62, 1.1, 10), materials.enemyDark, `knee-${label}`, side * 2.9, 2.15, 0.85, true)
+    knee.rotation.x = Math.PI / 2
+    addPart(group, new BoxGeometry(0.9, 2.0, 1.0), materials.enemyDark, `leg-lower-${label}`, side * 2.9, 1.05, 0.85, true)
+    addPart(group, new BoxGeometry(1.35, 0.42, 1.75), materials.cityConcrete, `foot-${label}`, side * 2.9, 0.21, 0.7, true)
+  }
+
+  addPart(group, new BoxGeometry(0.45, 0.45, 5.2), materials.roadAccent, 'crane-arm', 3.4, 8.6, -1.8, true)
+  addPart(group, new BoxGeometry(0.32, 2.0, 0.32), materials.cityConcrete, 'crane-brace', 3.4, 7.65, -0.35, true)
+  addPart(group, new BoxGeometry(1.2, 1.2, 1.2), materials.cityConcrete, 'crane-weight', 3.4, 8.2, 0.75, true)
+  addPart(group, new CylinderGeometry(0.06, 0.06, 2.4, 8), materials.enemyRed, 'crane-cable', 3.4, 7.3, -4, true)
+  addPart(group, new SphereGeometry(0.86, 12, 8), materials.enemyRed, 'crane-ball', 3.4, 5.75, -4, true)
+
+  addPart(group, new SphereGeometry(0.22, 8, 6), materials.enemyRed, 'beacon-left', -1.9, 11.05, -1.2, true)
+  addPart(group, new SphereGeometry(0.22, 8, 6), materials.enemyRed, 'beacon-right', 1.9, 11.05, -1.2, true)
   return group
 }
 
