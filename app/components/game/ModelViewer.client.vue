@@ -8,6 +8,7 @@ const props = defineProps<{
   modelIds?: readonly string[]
   initialId?: string
   label?: string
+  wireframeToggle?: boolean
 }>()
 
 const entries = computed<ShowcaseModelEntry[]>(() => {
@@ -26,6 +27,7 @@ const selectedId = ref(
 const active = computed(() => entries.value.find((entry) => entry.id === selectedId.value) ?? entries.value[0])
 const canvasRef = ref<HTMLCanvasElement | null>(null)
 const status = ref<'loading' | 'ready' | 'error'>('loading')
+const wireframe = ref(false)
 
 let viewer: ModelViewerScene | null = null
 let disposed = false
@@ -40,6 +42,11 @@ function supports3d(): boolean {
   } catch {
     return false
   }
+}
+
+function toggleWireframe(): void {
+  wireframe.value = !wireframe.value
+  viewer?.setWireframe(wireframe.value)
 }
 
 function selectModel(id: string): void {
@@ -82,6 +89,7 @@ onMounted(async () => {
       return
     }
     viewer = instance
+    viewer.setWireframe(wireframe.value)
     status.value = 'ready'
     if (selectionVersion !== version && active.value) {
       try {
@@ -114,6 +122,17 @@ onBeforeUnmount(() => {
       <p v-else-if="status === 'error'" class="model-viewer__status" role="status">
         3D preview unavailable in this browser.
       </p>
+    </div>
+
+    <div v-if="props.wireframeToggle" class="model-viewer__tools">
+      <button
+        type="button"
+        class="pill-button"
+        :aria-pressed="wireframe ? 'true' : 'false'"
+        @click="toggleWireframe"
+      >
+        Wireframe: {{ wireframe ? 'On' : 'Off' }}
+      </button>
     </div>
 
     <div class="model-viewer__tabs" role="group" aria-label="Choose a model">

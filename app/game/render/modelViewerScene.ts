@@ -18,6 +18,7 @@ import type { Object3D } from 'three/webgpu'
 import { createMaterials, disposeMaterials } from './materials'
 import type { GameMaterials } from './materials'
 import { buildShowcaseModel } from './showcase'
+import { setModelWireframe } from './wireframe'
 import { disposeTankTemplate, loadTankTemplate } from './tankModel'
 import type { TankTemplate } from './tankModel'
 import type { ShowcaseModelEntry } from '../../data/modelGuide'
@@ -51,6 +52,7 @@ export class ModelViewerScene {
   private currentAnimation: ViewerAnimation = null
   private legs: ViewerLeg[] = []
   private glow: Object3D | null = null
+  private wireframe = false
   private modelBaseY = 0
   private walkPhase = 0
   private elapsed = 0
@@ -168,6 +170,7 @@ export class ModelViewerScene {
     object.position.set(-center.x * scale, -bounds.min.y * scale + 0.06, -center.z * scale)
 
     this.currentModel = object
+    setModelWireframe(object, this.wireframe)
     this.modelBaseY = object.position.y
     this.currentAnimation = entry.animation ?? null
     this.legs = []
@@ -188,6 +191,11 @@ export class ModelViewerScene {
     this.walkPhase = 0
     this.turntable.rotation.y = Math.PI - 0.35
     this.turntable.add(object)
+  }
+
+  setWireframe(enabled: boolean): void {
+    this.wireframe = enabled
+    if (this.currentModel) setModelWireframe(this.currentModel, enabled)
   }
 
   resize(width: number, height: number): void {

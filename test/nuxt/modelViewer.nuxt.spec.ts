@@ -18,3 +18,21 @@ it('renders a selectable model guide and updates the active model description', 
   expect(page.text()).toContain('hovering sentry')
   expect(page.text()).toContain('Perch')
 })
+
+it('shows a wireframe toggle when enabled and flips its state', async () => {
+  const hidden = await mountSuspended(ModelViewer, { props: { modelIds: ['skitter'] } })
+  expect(hidden.text()).not.toContain('Wireframe:')
+  hidden.unmount()
+
+  const page = await mountSuspended(ModelViewer, {
+    props: { modelIds: ['skitter', 'perch'], wireframeToggle: true },
+  })
+  const toggle = () => page.findAll('button').find((button) => button.text().startsWith('Wireframe:'))!
+  expect(toggle().text()).toBe('Wireframe: Off')
+  expect(toggle().attributes('aria-pressed')).toBe('false')
+  await toggle().trigger('click')
+  expect(toggle().text()).toBe('Wireframe: On')
+  expect(toggle().attributes('aria-pressed')).toBe('true')
+  await toggle().trigger('click')
+  expect(toggle().text()).toBe('Wireframe: Off')
+})
