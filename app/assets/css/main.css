@@ -313,9 +313,9 @@ a:hover {
 }
 
 .callsign-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr));
+  gap: 0.6rem;
 }
 
 .callsign-option,
@@ -328,9 +328,11 @@ a:hover {
 }
 
 .callsign-option {
-  min-height: 2.5rem;
-  padding: 0.45rem 0.9rem;
-  border-radius: 999px;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.5rem;
+  border-radius: var(--radius);
+  text-align: center;
 }
 
 .callsign-option.is-selected,
