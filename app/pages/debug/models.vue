@@ -1,9 +1,5 @@
 <script setup lang="ts">
 import { SHOWCASE_MODEL_IDS } from '~/data/modelGuide'
-
-definePageMeta({
-  validate: () => import.meta.dev,
-})
 </script>
 
 <template>

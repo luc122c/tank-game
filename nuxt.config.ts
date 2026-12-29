@@ -1,10 +1,13 @@
-const isDev = process.env.NODE_ENV === 'development'
+const withoutDebugPages = {
+  // Debug pages are dev-only: keep /debug/** out of production/test route scans so no chunks ship.
+  pages: { pattern: ['**/*.vue', '!debug/**'] },
+}
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-28',
   modules: ['@vueuse/nuxt', '@nuxt/test-utils/module'],
-  // Debug pages are dev-only: keep /debug/** out of production/test route scans so no chunks ship.
-  ...(isDev ? {} : { pages: { pattern: ['**/*.vue', '!debug/**'] } }),
+  $production: withoutDebugPages,
+  $test: withoutDebugPages,
   css: ['~/assets/css/main.css'],
   devtools: { enabled: false },
   runtimeConfig: {
