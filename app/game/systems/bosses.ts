@@ -221,6 +221,7 @@ export class BossDirector {
           damage: spec.damage,
         }
       }
+      this.announceAttack(args)
       return
     }
 
@@ -253,6 +254,17 @@ export class BossDirector {
         damage: spec.damage,
       }
     }
+    this.announceAttack(args)
+  }
+
+  private announceAttack(args: BossUpdateArgs): void {
+    if (!this.attack) return
+    args.events.push({
+      type: 'enemy-attack',
+      id: this.id,
+      attack: this.attack.name,
+      durationTicks: this.attack.ticksLeft,
+    })
   }
 
   private resolveAttack(args: BossUpdateArgs): void {

@@ -65,6 +65,7 @@ type EnemyMotion = {
   walkBlend: number
   hoverSeed: number
   attackStart: number
+  attackDuration: number
   legs: { mesh: Mesh; baseTilt: number; phase: number }[]
   limbs: { mesh: Mesh; baseX: number; baseZ: number; phase: number; amplitude: number }[]
 }
@@ -457,6 +458,7 @@ export class GameRenderer implements RuntimeRenderer {
       walkBlend: 0,
       hoverSeed: (hash % 628) / 100,
       attackStart: Number.NEGATIVE_INFINITY,
+      attackDuration: 0.34,
       legs,
       limbs,
     }
@@ -465,18 +467,28 @@ export class GameRenderer implements RuntimeRenderer {
   private handleEnemyAttackEvents(events: SimEvent[]): void {
     for (const event of events) {
       let sourceId: string | null = null
-      if (event.type === 'tank-damaged' && event.sourceId) sourceId = event.sourceId
-      else if (event.type === 'shot-fired' && event.weapon === 'enemy') sourceId = event.ownerId
+      let duration = 0.34
+      if (event.type === 'enemy-attack') {
+        sourceId = event.id
+        if (event.durationTicks) duration = Math.max(0.2, event.durationTicks / 60)
+      } else if (event.type === 'tank-damaged' && event.sourceId) {
+        sourceId = event.sourceId
+      } else if (event.type === 'shot-fired' && event.weapon === 'enemy') {
+        sourceId = event.ownerId
+      }
       if (!sourceId) continue
       const motion = this.enemyMotion.get(sourceId)
-      if (motion) motion.attackStart = this.elapsed
+      if (!motion) continue
+      motion.attackStart = this.elapsed
+      motion.attackDuration = duration
     }
   }
 
   private applyEnemyMotion(object: Group, motion: EnemyMotion): void {
     const attackAge = this.elapsed - motion.attackStart
-    const attackPulse = attackAge >= 0 && attackAge <= 0.34
-      ? Math.sin((attackAge / 0.34) * Math.PI)
+    const duration = Math.max(0.1, motion.attackDuration)
+    const attackPulse = attackAge >= 0 && attackAge <= duration
+      ? Math.sin((attackAge / duration) * Math.PI)
       : 0
 
     if (motion.kind === 'skitter') {

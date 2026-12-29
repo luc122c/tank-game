@@ -12,6 +12,7 @@ export type SwarmTarget = Pick<TankSnapshot, 'participantId' | 'role' | 'x' | 'z
 export type SwarmCallbacks = {
   damageTank(participantId: string, damage: number, sourceId?: string): void
   fireEnemyProjectile(enemy: SwarmEnemy, targetParticipantId: string): void
+  enemyAttack?: (enemy: SwarmEnemy, attack: 'contact' | 'projectile') => void
 }
 
 function skitterSpawnPosition(rng: SeededRng, arena: { width: number; depth: number }): Vec2 {
@@ -148,6 +149,7 @@ export class SwarmDirector {
             enemy.z += (dz / distance) * step
           }
         } else if (enemy.contactCooldownTicks <= 0) {
+          callbacks.enemyAttack?.(enemy, 'contact')
           callbacks.damageTank(target.participantId, tuning.swarm.skitter.contactDamage, enemy.id)
           enemy.contactCooldownTicks = tuning.swarm.skitter.contactCooldownTicks
         }
@@ -157,6 +159,7 @@ export class SwarmDirector {
         if (!target) continue
         const distance = Math.hypot(target.x - enemy.x, target.z - enemy.z)
         if (enemy.attackCooldownTicks <= 0 && distance <= tuning.swarm.perch.attackRange) {
+          callbacks.enemyAttack?.(enemy, 'projectile')
           callbacks.fireEnemyProjectile(enemy, target.participantId)
           enemy.attackCooldownTicks = tuning.swarm.perch.attackIntervalTicks
         }

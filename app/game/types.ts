@@ -436,6 +436,14 @@ export type TankDamagedEvent = {
   sourceId?: string
 }
 
+export type EnemyAttackEvent = {
+  type: 'enemy-attack'
+  id: EntityId
+  attack: string
+  /** Attack wind-up length in simulation ticks, when the attack is telegraphed. */
+  durationTicks?: number
+}
+
 export type TankDestroyedEvent = {
   type: 'tank-destroyed'
   participantId: string
@@ -490,6 +498,7 @@ export type SimEvent =
   | PickupSpawnedEvent
   | PickupCollectedEvent
   | TankDamagedEvent
+  | EnemyAttackEvent
   | TankDestroyedEvent
   | TankRespawnedEvent
   | LockChangedEvent

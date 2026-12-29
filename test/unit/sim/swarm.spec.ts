@@ -176,6 +176,56 @@ it('spawns exactly quotaByKind total enemies with the configured active cap and 
   expect(enemies).toHaveLength(0)
 })
 
+it('emits an enemy-attack event for Perch shots', () => {
+  const sim = makeSwarmSim({
+    phase: {
+      objectives: [{ type: 'destroy-quota', enemyKinds: ['perch'], count: 1 }],
+      spawn: {
+        type: 'swarm',
+        quotaByKind: { skitter: 0, perch: 1 },
+        volatileChance: 0,
+        activeCap: { high: 1, low: 1 },
+        spawnIntervalTicks: 1,
+      },
+    },
+  })
+  let attack: SimEvent | undefined
+  for (let tick = 0; tick < 60 && !attack; tick += 1) {
+    attack = sim.step().find((event) => event.type === 'enemy-attack')
+  }
+  expect(attack).toMatchObject({ type: 'enemy-attack', attack: 'projectile' })
+  if (attack?.type === 'enemy-attack') expect(attack.id).toMatch(/^e-/)
+})
+
+it('emits Skitter contact attack events even when invulnerability suppresses the damage', () => {
+  const sim = makeSwarmSim({
+    level: { arena: { width: 4, depth: 4 }, tankStart: { x: 0, z: 0 } },
+    phase: {
+      objectives: [{ type: 'destroy-quota', enemyKinds: ['skitter'], count: 1 }],
+      spawn: {
+        type: 'swarm',
+        quotaByKind: { skitter: 1, perch: 0 },
+        volatileChance: 0,
+        activeCap: { high: 1, low: 1 },
+        spawnIntervalTicks: 1,
+      },
+    },
+    tuning: {
+      tank: { hitInvulnTicks: 300 },
+      swarm: { skitter: { speed: 50, contactDamage: 10, contactCooldownTicks: 1 } },
+    },
+  })
+  const events: SimEvent[] = []
+  for (let tick = 0; tick < 60; tick += 1) {
+    events.push(...sim.step())
+    if (events.filter((event) => event.type === 'enemy-attack').length >= 2) break
+  }
+  const attacks = events.filter((event) => event.type === 'enemy-attack')
+  expect(attacks.length).toBeGreaterThanOrEqual(2)
+  expect(attacks[0]).toMatchObject({ attack: 'contact' })
+  expect(events.filter((event) => event.type === 'tank-damaged')).toHaveLength(1)
+})
+
 it('drops a Rotary pickup at the configured kill milestone on the dead enemy position', () => {
   const sim = makeSwarmSim({ tuning: { swarm: { rotaryMilestones: [1] } } })
   const events = autoPlay(sim, (current) => current.some((event) => event.type === 'phase-cleared'))

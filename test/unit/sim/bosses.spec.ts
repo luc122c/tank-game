@@ -99,6 +99,9 @@ it('telegraphs attacks in snapshot.hazards for at least 45 ticks, damages a stan
   startPlaying(standing)
   const first = standing.step()
   expect(first.some((event) => event.type === 'tank-damaged')).toBe(false)
+  const attackEvent = first.find((event) => event.type === 'enemy-attack')
+  expect(attackEvent).toMatchObject({ type: 'enemy-attack', id: 'boss-0', attack: 'sweep' })
+  if (attackEvent?.type === 'enemy-attack') expect(attackEvent.durationTicks).toBeGreaterThanOrEqual(45)
   const hazards = standing.getSnapshot().hazards
   expect(hazards).toHaveLength(1)
   expect(hazards[0]).toMatchObject({ shape: 'circle', x: 0, z: 10, radius: DEFAULT_TUNING.miniBoss.sweep.radius })

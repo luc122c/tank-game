@@ -1057,6 +1057,7 @@ export class GameSim {
       callbacks: {
         damageTank: (participantId, damage, sourceId) => this.damageTank(participantId, damage, events, sourceId),
         fireEnemyProjectile: (enemy, targetParticipantId) => this.spawnEnemyProjectile(enemy, targetParticipantId, events),
+        enemyAttack: (enemy, attack) => events.push({ type: 'enemy-attack', id: enemy.id, attack }),
       },
     })
   }
