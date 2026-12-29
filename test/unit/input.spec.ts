@@ -134,6 +134,52 @@ it('merges touch with keyboard and clear() releases all held state', () => {
   manager.detach()
 })
 
+it('resumes from pause with Escape/P and gamepad Start edges', () => {
+  const target = new FakeTarget()
+  let pads: (GamepadLike | null)[] = [null]
+  const manager = new InputManager({
+    target: target as unknown as EventTarget,
+    gamepadProvider: () => pads as unknown as (Gamepad | null)[],
+  })
+  let resumeCalls = 0
+  manager.attachResume(() => {
+    resumeCalls += 1
+  })
+
+  let prevented = false
+  target.dispatch('keydown', keyEvent('Escape', {
+    repeat: false,
+    preventDefault() {
+      prevented = true
+    },
+  }))
+  expect(resumeCalls).toBe(1)
+  expect(prevented).toBe(true)
+  target.dispatch('keydown', keyEvent('Escape', { repeat: true }))
+  expect(resumeCalls).toBe(1)
+  target.dispatch('keydown', keyEvent('p'))
+  expect(resumeCalls).toBe(2)
+  target.dispatch('keydown', keyEvent('q'))
+  expect(resumeCalls).toBe(2)
+
+  const pad = makePad()
+  pads = [pad]
+  pad.buttons[9] = { pressed: true, value: 1 }
+  expect(manager.pollPausedResume()).toBe(true)
+  expect(manager.pollPausedResume()).toBe(false)
+  pad.buttons[9] = { pressed: false, value: 0 }
+  expect(manager.pollPausedResume()).toBe(false)
+  pad.buttons[9] = { pressed: true, value: 1 }
+  expect(manager.pollPausedResume()).toBe(true)
+
+  pads = [null]
+  expect(manager.pollPausedResume()).toBe(false)
+  manager.detachResume()
+  target.dispatch('keydown', keyEvent('Escape'))
+  expect(resumeCalls).toBe(2)
+  manager.detach()
+})
+
 it('reads gamepad sticks/buttons with deadzone, edge-triggered Start and disconnect clearing', () => {
   const target = new FakeTarget()
   let pads: (GamepadLike | null)[] = [makePad()]

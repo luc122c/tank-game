@@ -60,6 +60,7 @@ export type GameOptions = {
   raf?: (callback: (time: number) => void) => number
   cancelRaf?: (id: number) => void
   inputTarget?: EventTarget | null
+  gamepadProvider?: () => (Gamepad | null)[]
 }
 
 const IMMEDIATE_HUD_EVENTS = new Set<SimEvent['type']>([
@@ -108,6 +109,7 @@ export class Game {
       target: options.inputTarget !== undefined
         ? options.inputTarget
         : (typeof window !== 'undefined' ? window : null),
+      gamepadProvider: options.gamepadProvider,
     })
     this.loop = new GameLoop({
       onTick: () => this.handleTick(),
@@ -162,6 +164,7 @@ export class Game {
     this.loop.stop()
     this.renderer.reset?.()
     this.sim = this.makeSim()
+    this.input.detachResume()
     this.input.attach()
     this.input.clear()
     this.resultReported = false
@@ -178,6 +181,9 @@ export class Game {
     this.paused = true
     this.input.clear()
     this.input.detach()
+    this.input.attachResume(() => {
+      if (this.paused && this.running && !this.destroyed) this.resume()
+    })
     this.loop.setPaused(true)
     this.audio.setMusic(false)
     this.options.callbacks.onPause(true)
@@ -186,6 +192,7 @@ export class Game {
   resume(): void {
     if (!this.running || !this.paused || this.destroyed) return
     this.paused = false
+    this.input.detachResume()
     this.input.attach()
     this.input.clear()
     void this.audio.unlock()
@@ -227,6 +234,7 @@ export class Game {
     this.running = false
     this.paused = false
     this.loop.stop()
+    this.input.detachResume()
     this.input.detach()
     this.input.clear()
     this.audio.setMusic(false)
@@ -267,6 +275,7 @@ export class Game {
 
   private handleRender(alpha: number): void {
     if (this.destroyed || !this.prepared) return
+    if (this.paused && this.input.pollPausedResume()) this.resume()
     this.renderer.render(alpha)
   }
 }

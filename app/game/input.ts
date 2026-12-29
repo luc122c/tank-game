@@ -42,6 +42,7 @@ export class InputManager {
   private pauseQueued = false
   private pauseKeyHeld = false
   private gamepadStartHeld = false
+  private resumeCallback: (() => void) | null = null
 
   constructor(opts: InputManagerOptions = {}) {
     this.target = opts.target !== undefined
@@ -79,6 +80,24 @@ export class InputManager {
     this.target.removeEventListener('blur', this.onBlur)
     this.attached = false
     this.clear()
+  }
+
+  attachResume(onResume: () => void): void {
+    this.detachResume()
+    this.resumeCallback = onResume
+    this.target?.addEventListener?.('keydown', this.onResumeKeyDown)
+  }
+
+  detachResume(): void {
+    this.target?.removeEventListener?.('keydown', this.onResumeKeyDown)
+    this.resumeCallback = null
+  }
+
+  pollPausedResume(): boolean {
+    this.readGamepad()
+    if (!this.pauseQueued) return false
+    this.pauseQueued = false
+    return true
   }
 
   setTouch(action: InputAction, pressed: boolean): void {
@@ -169,6 +188,14 @@ export class InputManager {
       return
     }
     this.keyboard[action] = false
+  }
+
+  private readonly onResumeKeyDown = (event: Event): void => {
+    const keyEvent = event as KeyboardEvent
+    if (this.normalizeKey(keyEvent.key, keyEvent.code) !== 'pause') return
+    if (keyEvent.repeat) return
+    this.prevent(event)
+    this.resumeCallback?.()
   }
 
   private readonly onPointerDown = (event: Event): void => {

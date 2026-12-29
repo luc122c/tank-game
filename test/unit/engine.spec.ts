@@ -2,6 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { Game, randomSimSeed } from '~/game/engine'
 import type { RuntimeAdapters, RuntimeAudio, RuntimeRenderer } from '~/game/engine'
 import type { HudSnapshot, LevelDefinition, QualityLevel, RunSummary, SimEvent, SimSnapshot } from '~/game/types'
+import type { GamepadLike } from '~/game/input'
 
 class FakeRaf {
   time = 0
@@ -134,6 +135,7 @@ function makeGame(options: {
   inputTarget?: EventTarget | null
   quality?: QualityLevel
   seedSource?: () => number
+  gamepadProvider?: () => (Gamepad | null)[]
 } = {}) {
   const raf = new FakeRaf()
   const renderer = new FakeRenderer()
@@ -165,6 +167,7 @@ function makeGame(options: {
     raf: raf.raf,
     cancelRaf: raf.cancelRaf,
     inputTarget: options.inputTarget ?? null,
+    gamepadProvider: options.gamepadProvider,
   })
   return { game, raf, renderer, audio, adapters, loading, huds, results, pauses }
 }
@@ -270,6 +273,45 @@ it('steps the sim with a four-tank squad, forwards events to renderer/audio and 
   raf.frame(50)
   expect(renderer.snapshots.length).toBeGreaterThan(tickCountAtPause)
   expect(game).toBeTruthy()
+  game.destroy()
+})
+
+it('resumes from pause with Escape/P and gamepad Start', async () => {
+  const target = new FakeInputTarget()
+  let pads: (GamepadLike | null)[] = [null]
+  const { game, raf, pauses } = makeGame({
+    inputTarget: target as unknown as EventTarget,
+    gamepadProvider: () => pads as unknown as (Gamepad | null)[],
+  })
+  await game.prepare()
+  game.start()
+  game.pause()
+  expect(pauses).toEqual([true])
+
+  let prevented = false
+  target.dispatch('keydown', {
+    key: 'Escape',
+    code: 'Escape',
+    repeat: false,
+    preventDefault() {
+      prevented = true
+    },
+  })
+  expect(prevented).toBe(true)
+  expect(pauses).toEqual([true, false])
+  expect(raf.pending).toBe(1)
+
+  game.pause()
+  expect(pauses).toEqual([true, false, true])
+  const pad = {
+    axes: [0, 0, 0, 0],
+    buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+    connected: true,
+  } satisfies GamepadLike
+  pad.buttons[9] = { pressed: true, value: 1 }
+  pads = [pad]
+  raf.frame(16)
+  expect(pauses).toEqual([true, false, true, false])
   game.destroy()
 })
 
