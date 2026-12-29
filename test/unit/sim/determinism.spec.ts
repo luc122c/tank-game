@@ -63,6 +63,44 @@ it('changes the swarm spawn/volatile sequence when the seed changes', () => {
   expect(a.final).not.toBe(b.final)
 })
 
+it('produces identical snapshots and events for a four-tank squad with only p0 commands', () => {
+  const runSquad = () => {
+    const base = makeTestLevel().phases[0]
+    const swarm: PhaseDefinition = {
+      ...base,
+      intro: { text: 'Swarm', durationTicks: 1 },
+      timerSec: 30,
+      objectives: [{ type: 'destroy-quota', enemyKinds: ['skitter'], count: 5 }],
+      spawn: {
+        type: 'swarm',
+        quotaByKind: { skitter: 5, perch: 0 },
+        volatileChance: 0.5,
+        activeCap: { high: 5, low: 5 },
+        spawnIntervalTicks: 1,
+      },
+    }
+    const level = makeTestLevel({ phases: [swarm, ...makeTestLevel().phases.slice(1)] })
+    const sim = new GameSim({
+      level,
+      mode: PVE_MODE,
+      participants: makeTestParticipants(3),
+      seed: 2468,
+    })
+    const snapshots: string[] = []
+    const events: string[] = []
+    for (let tick = 0; tick < 320; tick += 1) {
+      events.push(JSON.stringify(sim.step({ p0: scriptFor(tick) })))
+      snapshots.push(JSON.stringify(sim.getSnapshot()))
+    }
+    return { events, snapshots }
+  }
+  const a = runSquad()
+  const b = runSquad()
+  expect(a.events).toEqual(b.events)
+  expect(a.snapshots).toEqual(b.snapshots)
+  expect(a.snapshots.at(-1)).toContain('"participantId":"p3"')
+})
+
 it('keeps simulation files free of Math.random', async () => {
   const { readFileSync, readdirSync, statSync } = await import('node:fs')
   const { join, relative } = await import('node:path')

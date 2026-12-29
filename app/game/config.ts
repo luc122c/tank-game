@@ -104,7 +104,7 @@ export const DEFAULT_TUNING: TuningConfig = {
     separation: 2.5,
     edgeMargin: 2,
     turnGain: 1,
-    stopDistance: 1.5,
+    stopDistance: 4,
     hazardMargin: 1.2,
   },
 }

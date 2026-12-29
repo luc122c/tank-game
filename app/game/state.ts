@@ -1,4 +1,5 @@
 import { DEFAULT_TUNING, SIM_DT, SIM_HZ } from './config'
+import { WingmanController } from './ai'
 import { selectLockTarget } from './aiming'
 import { SeededRng } from './rng'
 import { phaseClearBonus, scoreForEnemyKill, timeBonusFor, winBonus } from './scoring'
@@ -18,6 +19,7 @@ import type {
   LevelDefinition,
   ObjectiveDef,
   Participant,
+  ParticipantControl,
   PhaseDefinition,
   PhaseEffect,
   PhaseIntroEvent,
@@ -259,6 +261,8 @@ export class GameSim {
   private readonly tuning: TuningConfig
   private readonly rng: SeededRng
   private readonly quality: QualityLevel
+  private readonly wingman: WingmanController
+  private readonly participantControls: Map<string, ParticipantControl>
   private tick = 0
   private phaseIndex = 0
   private phaseStage: 'intro' | 'playing' = 'intro'
@@ -293,6 +297,8 @@ export class GameSim {
     this.tuning = mergeTuning(DEFAULT_TUNING, options.tuning)
     this.rng = new SeededRng(options.seed ?? 1)
     this.quality = options.quality ?? 'high'
+    this.wingman = new WingmanController({ tuning: this.tuning, rng: this.rng })
+    this.participantControls = new Map(options.participants.map((participant) => [participant.id, participant.control]))
     this.tanks = this.seedTanks(options.participants)
     this.destructibles = this.seedDestructibles()
     this.enterPhaseIntro()
@@ -473,7 +479,31 @@ export class GameSim {
   }
 
   protected resolveCommands(commands: Readonly<Record<string, InputCommand>>): Readonly<Record<string, InputCommand>> {
-    return commands
+    const resolved: Record<string, InputCommand> = {}
+    const player = this.tanks.find((tank) => tank.role === 'player')!
+    const snapshotTanks = this.tanks.map((tank) => this.tankSnapshot(tank))
+    const playerSnapshot = snapshotTanks.find((tank) => tank.participantId === player.participantId)!
+    for (const tank of this.tanks) {
+      const explicit = commands[tank.participantId]
+      if (explicit) {
+        resolved[tank.participantId] = explicit
+        continue
+      }
+      if (this.participantControls.get(tank.participantId) === 'ai') {
+        resolved[tank.participantId] = this.wingman.computeCommand({
+          participantId: tank.participantId,
+          tank: this.tankSnapshot(tank),
+          player: playerSnapshot,
+          tanks: snapshotTanks,
+          enemies: this.enemies,
+          hazards: this.hazards,
+          arena: { width: this.level.arena.width, depth: this.level.arena.depth },
+          tick: this.tick,
+          blockers: this.level.collision.blockers,
+        })
+      }
+    }
+    return resolved
   }
 
   step(commands: Readonly<Record<string, InputCommand>> = {}): SimEvent[] {
@@ -602,7 +632,7 @@ export class GameSim {
     events.push({ type: 'tank-destroyed', participantId: tank.participantId, x: tank.x, z: tank.z })
   }
 
-  private damageTank(participantId: string, amount: number, events: SimEvent[]): void {
+  protected damageTank(participantId: string, amount: number, events: SimEvent[]): void {
     const tank = this.tanks.find((candidate) => candidate.participantId === participantId)
     if (!tank || !tank.alive || tank.invulnTicks > 0 || amount <= 0) return
     tank.hp = Math.max(0, tank.hp - amount)

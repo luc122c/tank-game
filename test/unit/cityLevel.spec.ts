@@ -19,6 +19,18 @@ it('defines the three-phase city run', () => {
   expect(PVE_MODE).toMatchObject({ id: 'pve', kind: 'pve', participants: { min: 1, max: 4, aiFill: true, teams: false, allowedControls: ['local-human', 'ai'] }, friendlyFire: false, winCondition: 'complete-level', scoring: 'pve', phases: 'level-default' })
 })
 
+it('places the three city ally starts in bounds near the player start', () => {
+  expect(CITY_LEVEL.allyStarts).toHaveLength(3)
+  expect(new Set(CITY_LEVEL.allyStarts.map((start) => `${start.x},${start.z}`)).size).toBe(3)
+  const maxX = CITY_LEVEL.arena.width / 2 - 1.3
+  const maxZ = CITY_LEVEL.arena.depth / 2 - 1.3
+  for (const start of CITY_LEVEL.allyStarts) {
+    expect(Math.abs(start.x)).toBeLessThanOrEqual(maxX)
+    expect(Math.abs(start.z)).toBeLessThanOrEqual(maxZ)
+    expect(Math.hypot(start.x - CITY_LEVEL.tankStart.x, start.z - CITY_LEVEL.tankStart.z)).toBeLessThanOrEqual(6)
+  }
+})
+
 it('provides small test fixtures and selectable ally counts', () => {
   const level = makeTestLevel()
   expect(level.id).toBe('test')
