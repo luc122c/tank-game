@@ -904,10 +904,6 @@ a:hover {
   text-align: left;
 }
 
-.model-gallery-page .model-viewer {
-  max-width: 56rem;
-}
-
 .model-viewer__stage {
   position: relative;
   overflow: hidden;

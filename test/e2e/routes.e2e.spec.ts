@@ -2,7 +2,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { $fetch, setup, useTestContext } from '@nuxt/test-utils/e2e'
+import { $fetch, fetch as httpFetch, setup, useTestContext } from '@nuxt/test-utils/e2e'
 
 const rootDir = fileURLToPath(new URL('../..', import.meta.url))
 
@@ -79,11 +79,22 @@ describe('public static routes', () => {
     expect(play).toContain('href="/play"')
   })
 
-  it('serves the debug model gallery shell', async () => {
-    const gallery = await $fetch('/debug/models')
-    expect(gallery).toMatch(/<h1[^>]*>Model gallery<\/h1>/)
-    expect(gallery).toContain('Loading 3D model gallery')
-    expect(gallery).not.toContain('Internal Server Error')
+  it('omits the dev-only debug model gallery from production builds', async () => {
+    const response = await httpFetch('/debug/models')
+    expect(response.status).toBe(404)
+    const ctx = useTestContext()
+    const outputDir = ctx.nuxt?.options.nitro?.output?.dir ?? join(rootDir, '.output')
+    const files = builtTextFiles(join(outputDir, 'public'))
+    const debugFiles = files.filter((file) => {
+      const rel = relative(join(outputDir, 'public'), file).replaceAll('\\', '/')
+      return rel === 'debug' || rel.startsWith('debug/')
+    })
+    expect(debugFiles).toEqual([])
+    const debugCopy = files.filter((file) => {
+      const content = readFileSync(file, 'utf8')
+      return content.includes('Model gallery') || content.includes('All game models')
+    })
+    expect(debugCopy).toEqual([])
   })
 
   it('ships no forbidden names in the built HTML or client JS chunks', () => {

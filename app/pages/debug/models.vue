@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { SHOWCASE_MODEL_IDS } from '~/data/modelGuide'
+
+definePageMeta({
+  validate: () => import.meta.dev,
+})
 </script>
 
 <template>
@@ -19,3 +23,9 @@ import { SHOWCASE_MODEL_IDS } from '~/data/modelGuide'
     </p>
   </section>
 </template>
+
+<style scoped>
+.model-gallery-page :deep(.model-viewer) {
+  max-width: 56rem;
+}
+</style>
