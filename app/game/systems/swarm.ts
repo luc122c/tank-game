@@ -35,7 +35,15 @@ function skitterSpawnPosition(rng: SeededRng, arena: { width: number; depth: num
   return { x: maxX, z: minZ + (maxZ - minZ) * t }
 }
 
-function perchSpawnPosition(rng: SeededRng, arena: { width: number; depth: number }): Vec2 {
+function hashUnit(text: string): number {
+  let hash = 2166136261
+  for (const character of text) {
+    hash = Math.imul(hash ^ character.charCodeAt(0), 16777619) >>> 0
+  }
+  return hash / 4294967296
+}
+
+function perchSpawnPosition(rng: SeededRng, arena: { width: number; depth: number }, id: string): Vec2 {
   const halfW = arena.width / 2
   const halfD = arena.depth / 2
   const padX = Math.min(10, Math.max(1, arena.width / 5))
@@ -47,8 +55,8 @@ function perchSpawnPosition(rng: SeededRng, arena: { width: number; depth: numbe
     { x: halfW - padX, z: halfD - padZ },
   ]
   const point = points[rng.int(0, points.length)]!
-  const angle = rng.nextFloat() * Math.PI * 2
-  const radius = 0.5 + rng.nextFloat() * 1
+  const angle = hashUnit(`${id}:angle`) * Math.PI * 2
+  const radius = 0.5 + hashUnit(`${id}:radius`)
   const limitX = Math.max(1, halfW - 1)
   const limitZ = Math.max(1, halfD - 1)
   return {
@@ -122,12 +130,12 @@ export class SwarmDirector {
     const kind: 'skitter' | 'perch' = pick < this.remaining.skitter ? 'skitter' : 'perch'
     this.remaining[kind] -= 1
     const volatile = rng.nextFloat() < this.spawn.volatileChance
-    const position = kind === 'skitter'
-      ? skitterSpawnPosition(rng, level.arena)
-      : perchSpawnPosition(rng, level.arena)
-    const stats = kind === 'skitter' ? tuning.swarm.skitter : tuning.swarm.perch
     const id = `e-${String(this.nextEnemyNumber).padStart(4, '0')}`
     this.nextEnemyNumber += 1
+    const position = kind === 'skitter'
+      ? skitterSpawnPosition(rng, level.arena)
+      : perchSpawnPosition(rng, level.arena, id)
+    const stats = kind === 'skitter' ? tuning.swarm.skitter : tuning.swarm.perch
     return {
       id,
       kind,
