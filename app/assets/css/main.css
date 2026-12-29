@@ -344,22 +344,17 @@ a:hover {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(3.5rem, 1fr));
   gap: 0.6rem;
 }
 
 .avatar-option {
   width: 100%;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.6rem 0.4rem;
+  justify-content: center;
+  padding: 0.5rem;
   border-radius: var(--radius);
-}
-
-.avatar-option__label {
-  font-size: 0.85rem;
 }
 
 .visually-hidden {

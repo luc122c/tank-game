@@ -27,7 +27,6 @@ function select(id: string) {
         @click="select(avatar.id)"
       >
         <AvatarView :avatar="{ kind: 'preset', presetId: avatar.id }" :size="44" />
-        <span class="avatar-option__label">{{ avatar.label }}</span>
       </button>
     </li>
   </ul>

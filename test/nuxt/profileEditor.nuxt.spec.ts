@@ -16,8 +16,9 @@ it('offers only preset pickers (no textbox) and persists callsign and avatar cho
   await gunner!.trigger('click')
   expect(gunner!.attributes('aria-pressed')).toBe('true')
 
-  const gear = page.findAll('button').find(button => button.text() === 'Gear')
+  const gear = page.findAll('button').find(button => button.attributes('aria-label') === 'Gear')
   expect(gear).toBeTruthy()
+  expect(gear!.text()).toBe('')
   expect(gear!.attributes('aria-pressed')).toBe('false')
   await gear!.trigger('click')
   expect(gear!.attributes('aria-pressed')).toBe('true')
