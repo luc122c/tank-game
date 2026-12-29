@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { resolveUmamiScriptUrl } from './app/utils/umamiScriptUrl'
 
 const withoutDebugPages = {
   // Debug pages are dev-only: keep /debug/** out of production/test route scans so no chunks ship.
@@ -7,15 +8,12 @@ const withoutDebugPages = {
 const publicConfigString = () => z.string().default('')
 const optionalUrl = z.url().or(z.literal(''))
 const appEnvironment = z.enum(['production', 'staging', 'preview', 'development']).default('production')
-const UMAMI_CLOUD_SCRIPT_URL = 'https://cloud.umami.is/script.js'
 
 // Nuxt's compact runtime-config validator checks types/enums but not format refinements,
-// so validate the URL refinement before the build starts and fall back to Umami Cloud.
-const configuredUmamiScriptUrl = process.env.NUXT_PUBLIC_UMAMI_SCRIPT_URL ?? ''
-if (!optionalUrl.safeParse(configuredUmamiScriptUrl).success) {
-  console.warn(`NUXT_PUBLIC_UMAMI_SCRIPT_URL is not a valid URL; falling back to ${UMAMI_CLOUD_SCRIPT_URL}.`)
-  process.env.NUXT_PUBLIC_UMAMI_SCRIPT_URL = UMAMI_CLOUD_SCRIPT_URL
-}
+// so validate the URL before the build starts and disable analytics for malformed values.
+const resolvedUmamiScriptUrl = resolveUmamiScriptUrl(process.env.NUXT_PUBLIC_UMAMI_SCRIPT_URL)
+if (resolvedUmamiScriptUrl.warning) console.warn(resolvedUmamiScriptUrl.warning)
+process.env.NUXT_PUBLIC_UMAMI_SCRIPT_URL = resolvedUmamiScriptUrl.url
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-28',
