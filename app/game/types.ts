@@ -224,3 +224,159 @@ export type RunSummary = {
   deaths: number
   allyDeaths?: number
 }
+
+export type HazardSnapshot = {
+  id: EntityId
+  shape: 'circle'
+  x: number
+  z: number
+  radius: number
+}
+
+export type TankSnapshot = {
+  participantId: string
+  role: 'player' | 'ally'
+  displayName: string
+  x: number
+  z: number
+  heading: number
+  hp: number
+  maxHp: number
+  alive: boolean
+  respawnTicks: number
+  invulnTicks: number
+  weapon: WeaponId
+  ammo: number | null
+  lockTargetId: EntityId | null
+}
+
+export type EnemySnapshot = {
+  id: EntityId
+  kind: EnemyKind
+  x: number
+  z: number
+  aimRadius: number
+  aimHeight: number
+  hp: number
+  maxHp: number
+  alive: boolean
+  volatile: boolean
+}
+
+export type ProjectileSnapshot = {
+  id: EntityId
+  ownerId: string
+  ownerKind: 'tank' | 'enemy'
+  weapon: WeaponId | 'enemy'
+  x: number
+  y: number
+  z: number
+  targetId: EntityId | null
+}
+
+export type PickupSnapshot = {
+  id: EntityId
+  kind: PickupKind
+  x: number
+  z: number
+  ttlTicks: number
+}
+
+export type DestructibleSnapshot = {
+  id: string
+  kind: 'prop' | 'hero-building'
+  defIndex: number
+  x: number
+  z: number
+  hp: number
+  maxHp: number
+  destroyed: boolean
+}
+
+export type SimPhase = {
+  index: number
+  id: string
+  kind: 'swarm' | 'boss'
+  stage: 'intro' | 'playing'
+  title: string
+  timerTicks: number
+  quotaRemaining: number | null
+  bossHp: number | null
+  bossMaxHp: number | null
+}
+
+export type SimSnapshot = {
+  tick: number
+  phaseIndex: number
+  phase: SimPhase | null
+  tanks: TankSnapshot[]
+  enemies: EnemySnapshot[]
+  projectiles: ProjectileSnapshot[]
+  pickups: PickupSnapshot[]
+  destructibles: DestructibleSnapshot[]
+  hazards: HazardSnapshot[]
+  score: number
+  ended: boolean
+  result: RunSummary | null
+}
+
+export type AllyHud = {
+  participantId: string
+  name: string
+  hp: number
+  maxHp: number
+  alive: boolean
+  respawnTicks: number
+}
+
+export type HudSnapshot = {
+  score: number
+  phaseIndex: number
+  phaseCount: number
+  phaseKind: 'swarm' | 'boss' | null
+  phaseLabel: string
+  stage: 'intro' | 'playing' | 'results'
+  timerTicks: number
+  quotaRemaining: number | null
+  bossHp: number | null
+  bossMaxHp: number | null
+  tankHp: number
+  tankMaxHp: number
+  alive: boolean
+  weapon: WeaponId
+  ammo: number | null
+  lockTargetId: EntityId | null
+  allies: AllyHud[]
+}
+
+export type PhaseIntroEvent = {
+  type: 'phase-intro'
+  phaseIndex: number
+  phaseId: string
+  title: string
+  introText: string
+  durationTicks: number
+}
+
+export type PhaseStartedEvent = {
+  type: 'phase-started'
+  phaseIndex: number
+  phaseId: string
+  timerTicks: number
+}
+
+export type PhaseClearedEvent = {
+  type: 'phase-cleared'
+  phaseIndex: number
+  phaseId: string
+  timeBonus: number
+  clearBonus: number
+  score: number
+}
+
+export type RunEndedEvent = {
+  type: 'run-ended'
+  result: RunSummary
+}
+
+export type SimEvent = PhaseIntroEvent | PhaseStartedEvent | PhaseClearedEvent | RunEndedEvent
