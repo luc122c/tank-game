@@ -70,6 +70,55 @@ it('follows live system changes until the user saves settings', async () => {
   expect(settings.value.reducedMotion).toBe(true)
 })
 
+it('shares saved reduced-motion settings between composable instances', async () => {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: () => ({
+      matches: false,
+      media: '(prefers-reduced-motion: reduce)',
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  })
+  const panel = useSettings()
+  const stage = useSettings()
+  expect(panel.settings.value.reducedMotion).toBe(false)
+  expect(stage.settings.value.reducedMotion).toBe(false)
+  panel.setReducedMotion(true)
+  await nextTick()
+  expect(panel.settings.value.reducedMotion).toBe(true)
+  expect(stage.settings.value.reducedMotion).toBe(true)
+
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: () => ({
+      matches: true,
+      media: '(prefers-reduced-motion: reduce)',
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }),
+  })
+  localStorage.clear()
+  const reducePanel = useSettings()
+  const reduceStage = useSettings()
+  expect(reducePanel.settings.value.reducedMotion).toBe(true)
+  expect(reduceStage.settings.value.reducedMotion).toBe(true)
+  reducePanel.setReducedMotion(false)
+  await nextTick()
+  expect(reducePanel.settings.value.reducedMotion).toBe(false)
+  expect(reduceStage.settings.value.reducedMotion).toBe(false)
+})
+
 it('keeps the default off when matchMedia is unavailable', () => {
   Object.defineProperty(window, 'matchMedia', {
     configurable: true,

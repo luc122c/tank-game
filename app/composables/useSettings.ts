@@ -25,7 +25,7 @@ export function useSettings() {
   }
   const settings = computed<GameSettings>(() => {
     const normalized = normalizeSettings(stored.value)
-    if (hasSavedSettings.value) return normalized
+    if (hasSavedSettings.value || readSavedSettings()) return normalized
     return { ...normalized, reducedMotion: preferredMotion.value === 'reduce' }
   })
 
