@@ -213,3 +213,14 @@ export type ScoreValues = {
   timeBonusPerSecond: number
   winBonus: number
 }
+
+export type RunSummary = {
+  outcome: 'win' | 'run-over'
+  score: number
+  phaseId: string
+  phaseIndex: number
+  kills: number
+  durationTicks: number
+  deaths: number
+  allyDeaths?: number
+}
