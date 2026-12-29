@@ -1,0 +1,73 @@
+# Known issues ledger
+
+Updated: 2026-12-29
+
+Purpose: keep open bugs/requests visible if the working session is compacted. Fix each item in its own commit and update its status here.
+
+## Open
+
+### KI-001 — Hero building spawns tilted/wonky after restart
+- **Status:** Open
+- **Area:** Renderer reset / city scene
+- **Evidence:** After restarting a run, a hero building appears leaning/rotated during the Swarm phase.
+- **Root cause:** `Game.restart()` creates a fresh `GameSim` but never resets the renderer's `CityScene`; collapsed/rotated building transforms, rubble visibility and `collapsedBuildings` persist from the previous run.
+- **Files:** `app/game/render/cityScene.ts`, `app/game/render/renderer.ts`, `app/game/engine.ts`
+- **Next step:** Add `CityScene.reset()` restoring building transforms/visibility/rubble/collapsed state, expose renderer reset and call it from `Game.restart()`; add tests.
+
+### KI-002 — Wingmen clump around enemies
+- **Status:** Open
+- **Area:** Wingman AI
+- **Evidence:** All three AI wingmen converge on and crowd the same enemy/boss.
+- **Root cause:** `WingmanController` steers every wingman straight toward the same chosen target center and stops at the same 4-unit `stopDistance`; there is no targeting spread or flanking/orbit slot around the target.
+- **Files:** `app/game/ai.ts`
+- **Next step:** Distribute same-tier targets across wingmen and use distinct combat flank slots around the target (spread around the perimeter, orbit/avoid crossing through the target), with tests that wingmen stay separated.
+
+### KI-003 — Boss does not move around
+- **Status:** Open
+- **Area:** Boss movement
+- **Evidence:** Once tanks are within the boss stand-off radius, the walker stands still instead of moving around the fight.
+- **Root cause:** `BossDirector.moveTowardTanks()` returns as soon as `targetDistance <= aimRadius + 3.5`; there is no tangential/orbit movement at stand-off.
+- **Files:** `app/game/systems/bosses.ts`
+- **Next step:** Add deterministic orbit/strafe movement around the nearest tank at stand-off (clamped to arena, flips direction at edges) while retaining approach and arena bounds; add tests.
+
+### KI-004 — No visible/accessible pickups on boss and mini-boss phases
+- **Status:** Open
+- **Area:** Boss-phase pickups
+- **Evidence:** Boss and mini-boss fights appear to have no pickups.
+- **Root cause:** The initial Siege Rocket spawns at the boss start point and can expire/be missed; threshold drops spawn at `boss.x, boss.z` inside the boss footprint. Both are hard to see/reach.
+- **Files:** `app/game/state.ts` (boss pickup spawning), `test/unit/sim/bosses.spec.ts`
+- **Next step:** Spawn boss-phase Siege Rocket pickups at an accessible offset from the boss toward the nearest/player tank (clamped inside the arena, clear of the boss footprint) and verify phase-start + threshold drops in tests.
+
+### KI-005 — Pickup energy shells are too transparent
+- **Status:** Open
+- **Area:** Pickup visuals
+- **Evidence:** Pickup spheres around Rotary/Siege pickups are nearly invisible at opacity `0.03`.
+- **Files:** `app/game/render/materials.ts`, `test/unit/render/models.spec.ts`
+- **Next step:** Raise `pickupShell` opacity to a visible-but-transparent value (target ~`0.16`) and update the test assertion.
+
+### KI-006 — Rotary/Siege projectiles do not face firing direction
+- **Status:** Open
+- **Area:** Weapon/projectile rendering
+- **Evidence:** Rotary shot and Siege Rocket projectiles appear sideways/backwards relative to travel, like a 90-degree rotation error.
+- **Root cause:** Projectile snapshots carry no direction; renderer only sets projectile position, and Siege Rocket cone is rotated toward `+Z` instead of the model forward `-Z`.
+- **Files:** `app/game/types.ts`, `app/game/state.ts`, `app/game/render/renderer.ts`, `app/game/render/models.ts`
+- **Next step:** Include projectile direction/heading in snapshots, rotate projectile objects to travel direction in renderer, and make the rocket model point forward (`-Z`); add tests.
+
+### KI-007 — City buildings and scenery look basic (next phase / stacked PR)
+- **Status:** Open / backlog (stacked PR on `feat/mvp`, base `feat/mvp`)
+- **Area:** City art/scenery
+- **Notes:** Current hero buildings, skyline and props are simple procedural boxes. Chosen candidate is Kenney City Kit (Industrial) CC0 (40 low-poly models, orange/blue palette), with selected GLBs, provenance/credits, palette grading, procedural fallback, road/street polish and bundle-size checks. Deferred until current gameplay bugs are fixed.
+
+### KI-008 — Buildings have no collision
+- **Status:** Open
+- **Area:** Collision / level geometry
+- **Evidence:** Tanks can drive straight through hero buildings.
+- **Root cause:** `CITY_LEVEL.collision.blockers` is empty and `stepTankMovement` only handles circular blockers; hero buildings are visual/destructible geometry only. Props also have no movement collision.
+- **Files:** `app/game/levels/city.ts`, `app/game/state.ts`, `app/game/systems/movement.ts`, `app/game/systems/collision.ts`
+- **Next step:** Add collision for active hero buildings (AABB/rectangle vs tank OBB, removed when destroyed/collapsed) and consider prop circles where appropriate; add regression tests that tanks cannot pass through buildings and can pass after collapse.
+
+## Recently resolved
+
+- **Entity phasing / mismatched collision shapes** — fixed in `022a469`. Tanks and skitters now use oriented bounding rectangles matching rendered hull/skitter bounds plus separation (tank–tank, tank–skitter, skitter–skitter).
+- **Hero building z-fighting** — fixed in `f5a0a76`. Window bands offset from facade planes; roof/vent embedded.
+- **Invalid Umami script URL** — fixed in `5b9b25b`. Invalid values warn and fall back to `https://cloud.umami.is/script.js`.
