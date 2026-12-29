@@ -1,0 +1,36 @@
+import type { GameSettings } from '~/types/persistence'
+
+const QUALITY_VALUES: GameSettings['quality'][] = ['auto', 'high', 'low']
+
+export const DEFAULT_SETTINGS: GameSettings = {
+  schemaVersion: 1,
+  sfxVolume: 0.7,
+  musicVolume: 0.5,
+  reducedMotion: false,
+  quality: 'auto',
+}
+
+function normalizeVolume(value: unknown, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback
+  return Math.min(1, Math.max(0, value))
+}
+
+export function normalizeSettings(raw: unknown): GameSettings {
+  const fallback = (): GameSettings => structuredClone(DEFAULT_SETTINGS)
+  try {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fallback()
+    const value = raw as Record<string, unknown>
+    const quality = typeof value.quality === 'string' && QUALITY_VALUES.includes(value.quality as GameSettings['quality'])
+      ? value.quality as GameSettings['quality']
+      : 'auto'
+    return {
+      schemaVersion: 1,
+      sfxVolume: normalizeVolume(value.sfxVolume, DEFAULT_SETTINGS.sfxVolume),
+      musicVolume: normalizeVolume(value.musicVolume, DEFAULT_SETTINGS.musicVolume),
+      reducedMotion: typeof value.reducedMotion === 'boolean' ? value.reducedMotion : false,
+      quality,
+    }
+  } catch {
+    return fallback()
+  }
+}
