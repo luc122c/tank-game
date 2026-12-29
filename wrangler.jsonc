@@ -2,6 +2,12 @@
   "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "tank-game",
   "compatibility_date": "2026-12-29",
+  "routes": [
+    {
+      "pattern": "tank.nelson.zone",
+      "custom_domain": true
+    }
+  ],
   "assets": {
     "directory": "./.output/public",
     "html_handling": "drop-trailing-slash",

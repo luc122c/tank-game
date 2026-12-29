@@ -11,11 +11,13 @@ it('configures Workers Static Assets for the generated Nuxt output', () => {
     name: string
     compatibility_date: string
     main?: string
+    routes: { pattern: string; custom_domain: boolean }[]
     assets: Record<string, unknown>
   }
   expect(config.name).toBe('tank-game')
   expect(config.compatibility_date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   expect(config.main).toBeUndefined()
+  expect(config.routes).toEqual([{ pattern: 'tank.nelson.zone', custom_domain: true }])
   expect(config.assets).toEqual({
     directory: './.output/public',
     html_handling: 'drop-trailing-slash',
