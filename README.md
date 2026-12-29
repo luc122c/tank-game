@@ -29,8 +29,11 @@ npm ci
 npm run dev       # local dev server
 npm run generate  # static build into .output/public
 npm test          # unit + Nuxt + e2e tests
+npm run test:bundle  # build and snapshot game download sizes
 npx nuxt typecheck
 ```
+
+The bundle-size test snapshots client JS/CSS, game static assets and the initial `/play` payload. If the numbers change it fails with a diff; update the baseline intentionally with `npm run test:bundle -- -u`.
 
 Use `/play?renderer=webgl` to force the WebGL 2 fallback for QA. Dev/test defaults leave Umami and GlitchTip endpoints empty, so no tracker or error-report requests are made.
 
