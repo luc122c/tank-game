@@ -94,6 +94,13 @@ it('maps every public asset file (except public/licenses/**) to a CREDITS localP
     .map((file) => relative(publicDir, file).replaceAll('\\', '/'))
     .filter((path) => !path.startsWith('licenses/'))
   expect(allPublicFiles).toEqual(expect.arrayContaining(['textures/asphalt.webp', 'textures/concrete.webp', 'textures/facade.webp', 'models/quaternius-tank.glb', 'favicon.svg']))
+  const iconCredit = CREDITS.find((entry) => entry.id === 'game-icons')
+  expect(iconCredit).toMatchObject({
+    category: 'font-ui',
+    creator: 'GameIcons contributors',
+    licence: 'CC-BY-3.0',
+  })
+  expect(iconCredit?.attributionText).toContain('Game Icons')
   const modelCredit = CREDITS.find((entry) => entry.id === 'model-quaternius-tank')
   expect(modelCredit).toMatchObject({
     category: 'model',
@@ -114,13 +121,13 @@ it('maps every public asset file (except public/licenses/**) to a CREDITS localP
 })
 
 it('ships full licence texts, links them from /licences, and hooks lazy texture loading with fallback', () => {
-  for (const file of ['MIT.txt', 'Apache-2.0.txt', 'CC0-1.0.txt', 'CC-BY-4.0.txt', 'THIRD-PARTY-NOTICES.md']) {
+  for (const file of ['MIT.txt', 'Apache-2.0.txt', 'CC0-1.0.txt', 'CC-BY-4.0.txt', 'CC-BY-3.0.txt', 'THIRD-PARTY-NOTICES.md']) {
     const path = join(publicDir, 'licenses', file)
     expect(existsSync(path)).toBe(true)
     expect(statSync(path).size).toBeGreaterThan(500)
   }
   const licencesPage = readFileSync(join(root, 'app/pages/licences.vue'), 'utf8')
-  for (const link of ['/licenses/MIT.txt', '/licenses/Apache-2.0.txt', '/licenses/CC0-1.0.txt', '/licenses/CC-BY-4.0.txt', '/licenses/THIRD-PARTY-NOTICES.md']) {
+  for (const link of ['/licenses/MIT.txt', '/licenses/Apache-2.0.txt', '/licenses/CC0-1.0.txt', '/licenses/CC-BY-4.0.txt', '/licenses/CC-BY-3.0.txt', '/licenses/THIRD-PARTY-NOTICES.md']) {
     expect(licencesPage).toContain(link)
   }
   expect(existsSync(join(root, 'scripts/generate-third-party-notices.mjs'))).toBe(true)

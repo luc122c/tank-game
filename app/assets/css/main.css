@@ -173,14 +173,6 @@ a:hover {
   border-color: var(--accent);
 }
 
-.play-layout {
-  min-height: 100dvh;
-  display: grid;
-  place-items: center;
-  padding: 1rem;
-  background: var(--color-black);
-}
-
 .muted {
   color: var(--ink-muted);
 }
@@ -384,25 +376,29 @@ a:hover {
 
 .play-layout {
   padding: 0;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
   min-height: 100dvh;
   background: var(--color-black);
   overflow: hidden;
 }
 
 .play-layout__stage {
-  width: 100%;
-  height: 100dvh;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: min(100%, 72rem);
+  margin: 0 auto;
   text-align: initial;
 }
 
 .play-page {
   width: 100%;
-  height: 100dvh;
+  height: 100%;
 }
 
 .stage-fallback {
-  height: 100dvh;
+  height: 100%;
   display: grid;
   place-items: center;
   margin: 0;
@@ -412,13 +408,13 @@ a:hover {
 .game-stage {
   position: relative;
   width: 100%;
-  height: 100dvh;
+  height: 100%;
   overflow: hidden;
   background: var(--color-black);
-  touch-action: none;
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
-  overscroll-behavior: none;
+  overscroll-behavior: contain;
 }
 
 .game-stage__canvas {
@@ -611,11 +607,16 @@ a:hover {
   gap: 0.75rem;
   padding: 1rem;
   overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   text-align: center;
   background: rgba(var(--color-black-rgb), 0.72);
 }
 
 .stage-overlay.overlay {
+  /* Auto margins on the card centre it when it fits and keep the top reachable when it scrolls. */
+  justify-content: flex-start;
   background: rgba(var(--color-black-rgb), 0.78);
 }
 
@@ -975,6 +976,5 @@ a:hover {
 }
 
 .play-layout__stage {
-  width: min(100%, 72rem);
-  text-align: center;
+  text-align: initial;
 }

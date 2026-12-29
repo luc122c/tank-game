@@ -4,7 +4,7 @@ import { CALLSIGNS } from '~/data/callsigns'
 import { DEFAULT_PROFILE, normalizeProfile, resolveDisplayName } from '~/utils/profile'
 import type { PlayerProfile } from '~/types/persistence'
 
-it('provides eight callsigns and eight original avatars with defaults', () => {
+it('provides eight callsigns and eight Game Icons avatars with defaults', () => {
   expect(CALLSIGNS.map(c => c.id)).toEqual(['captain', 'gunner', 'commando', 'bob', 'ace', 'rookie', 'wrench', 'sparks'])
   expect(CALLSIGNS.map(c => c.label)).toEqual(['Captain', 'Gunner', 'Commando', 'Bob', 'Ace', 'Rookie', 'Wrench', 'Sparks'])
   expect(AVATARS.map(a => a.id)).toEqual(['bolt', 'gear', 'star', 'shield', 'antenna', 'flame', 'wrench', 'chevron'])
@@ -13,6 +13,7 @@ it('provides eight callsigns and eight original avatars with defaults', () => {
     expect(avatar.color).toMatch(/^#[0-9a-f]{6}$/i)
     expect(avatar.paths.length).toBeGreaterThan(0)
     expect(avatar.paths.every(d => d.length > 0)).toBe(true)
+    expect(avatar.icon).toMatch(/^game-icons:/)
   }
   expect(DEFAULT_PROFILE).toEqual({
     schemaVersion: 1,

@@ -38,6 +38,7 @@ it('renders the licences page with libraries and licence badges', async () => {
     '/licenses/Apache-2.0.txt',
     '/licenses/CC0-1.0.txt',
     '/licenses/CC-BY-4.0.txt',
+    '/licenses/CC-BY-3.0.txt',
     '/licenses/THIRD-PARTY-NOTICES.md',
   ]))
 })

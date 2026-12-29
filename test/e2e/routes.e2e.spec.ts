@@ -34,6 +34,8 @@ describe('public static routes', () => {
     expect(html).toContain('href="/how-to-play"')
     expect(html).toContain('href="/credits"')
     expect(html).toContain('href="/licences"')
+    // Development-only debug navigation must not ship in production builds.
+    expect(html).not.toContain('href="/debug/models"')
     expect(html).toMatch(/Top scores/i)
     // Default runtime config leaves analytics/error endpoints empty: no tracker script is injected in tests.
     expect(html).not.toContain('data-website-id')
@@ -71,6 +73,8 @@ describe('public static routes', () => {
     expect(play).toContain('<div id="__nuxt">')
     expect(play).not.toContain('Internal Server Error')
     expect(play).toContain('/_nuxt/')
+    expect(play).toContain('site-header')
+    expect(play).toContain('href="/play"')
   })
 
   it('serves the debug model gallery shell', async () => {

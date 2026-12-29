@@ -17,6 +17,7 @@ const groups = groupCredits(CREDITS)
         <li><a href="/licenses/Apache-2.0.txt">Apache License 2.0</a></li>
         <li><a href="/licenses/CC0-1.0.txt">CC0 1.0 Universal</a></li>
         <li><a href="/licenses/CC-BY-4.0.txt">CC BY 4.0</a></li>
+        <li><a href="/licenses/CC-BY-3.0.txt">CC BY 3.0</a></li>
         <li><a href="/licenses/THIRD-PARTY-NOTICES.md">Third-party notices</a></li>
       </ul>
     </section>
