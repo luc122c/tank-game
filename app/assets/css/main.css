@@ -172,6 +172,116 @@ a:hover {
   background: #07090c;
 }
 
+.muted {
+  color: var(--ink-muted);
+}
+
+.eyebrow {
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+}
+
+.lede {
+  font-size: clamp(1.15rem, 1.05rem + 0.5vw, 1.4rem);
+  max-width: 48ch;
+}
+
+.button-row,
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+  margin-top: 1.5rem;
+}
+
+.credit-group {
+  margin-top: 2.25rem;
+}
+
+.credit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.credit-entry h3 {
+  margin: 0 0 0.25rem;
+  font-size: 1.15rem;
+}
+
+.credit-entry p {
+  margin: 0 0 0.35rem;
+}
+
+.credit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.85rem;
+  color: var(--ink-muted);
+  font-size: 0.92rem;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.6rem;
+  padding: 0.1rem 0.55rem;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  color: var(--accent-strong);
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge--muted {
+  border-color: var(--border);
+  color: var(--ink-muted);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.control-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.control-table th,
+.control-table td {
+  padding: 0.65rem 0.8rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.control-table thead th {
+  color: var(--accent-strong);
+  font-size: 0.9rem;
+}
+
+.control-table tbody th {
+  white-space: nowrap;
+}
+
+.control-table tr:last-child th,
+.control-table tr:last-child td {
+  border-bottom: 0;
+}
+
 .play-layout__stage {
   width: min(100%, 72rem);
   text-align: center;
