@@ -3,11 +3,13 @@ import {
   Group,
   Mesh,
   MeshBasicMaterial,
+  PlaneGeometry,
   RingGeometry,
   SphereGeometry,
 } from 'three/webgpu'
 import type { BufferGeometry, Object3D } from 'three/webgpu'
 import type { QualityLevel, SimEvent, SimSnapshot } from '../types'
+import { createScorchTexture } from './scorch'
 
 export class FxPool<T> {
   private readonly items: T[] = []
@@ -107,6 +109,7 @@ export type FxSystemOptions = {
 export class FxSystem {
   readonly group = new Group()
   private readonly baseMaterials: BaseMaterials
+  private readonly scorchTexture = createScorchTexture()
   private readonly poolGeometries: BufferGeometry[] = []
   private readonly itemMaterials: MeshBasicMaterial[] = []
   private pools: PoolSet | null = null
@@ -127,7 +130,7 @@ export class FxSystem {
       dust: new MeshBasicMaterial({ color: '#c8c2b8', transparent: true, opacity: 0.45, depthWrite: false }),
       muzzle: new MeshBasicMaterial({ color: '#fff3b0', transparent: true, opacity: 0.95, depthWrite: false }),
       tracer: new MeshBasicMaterial({ color: '#fff7cf', transparent: true, opacity: 0.85, depthWrite: false }),
-      decal: new MeshBasicMaterial({ color: '#1b1a19', transparent: true, opacity: 0.5, depthWrite: false }),
+      decal: new MeshBasicMaterial({ map: this.scorchTexture, transparent: true, opacity: 0.5, depthWrite: false }),
       ring: new MeshBasicMaterial({ color: '#ffb066', transparent: true, opacity: 0.85, depthWrite: false }),
     }
     this.rebuildPools()
@@ -197,7 +200,7 @@ export class FxSystem {
     const dustGeometry = new SphereGeometry(1, 6, 4)
     const muzzleGeometry = new SphereGeometry(0.35, 5, 4)
     const tracerGeometry = new BoxGeometry(0.1, 0.1, 1)
-    const decalGeometry = new RingGeometry(0.62, 1, 18)
+    const decalGeometry = new PlaneGeometry(2, 2)
     const ringGeometry = new RingGeometry(0.8, 1, 22)
     this.poolGeometries.push(explosionGeometry, debrisGeometry, dustGeometry, muzzleGeometry, tracerGeometry, decalGeometry, ringGeometry)
 
@@ -386,6 +389,7 @@ export class FxSystem {
       gravity?: number
       spinX?: number
       spinY?: number
+      rotationZ?: number
     },
   ): void {
     if (!this.pools) return
@@ -408,6 +412,7 @@ export class FxSystem {
     item.mesh.position.set(x, y, z)
     item.mesh.scale.setScalar(Math.max(0.001, options.scaleFrom))
     if (kind !== 'decal' && kind !== 'ring') item.mesh.rotation.set(0, 0, 0)
+    if (kind === 'decal') item.mesh.rotation.z = options.rotationZ ?? 0
     item.material.opacity = options.opacityFrom
     item.mesh.visible = true
   }
@@ -462,12 +467,14 @@ export class FxSystem {
   }
 
   private addDecal(x: number, z: number, radius: number): void {
+    const scale = radius * 1.2
     this.spawn('decal', x, 0.045, z, {
-      scaleFrom: radius,
-      scaleTo: radius,
-      lifetime: 15,
-      opacityFrom: 0.48,
-      opacityTo: 0.2,
+      scaleFrom: scale,
+      scaleTo: scale,
+      lifetime: 12,
+      opacityFrom: 0.68,
+      opacityTo: 0.22,
+      rotationZ: this.nextRandom() * Math.PI * 2,
     })
   }
 
@@ -475,5 +482,6 @@ export class FxSystem {
     this.clearPools()
     this.group.removeFromParent()
     for (const material of Object.values(this.baseMaterials)) material.dispose()
+    this.scorchTexture.dispose()
   }
 }

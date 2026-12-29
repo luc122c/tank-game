@@ -29,7 +29,7 @@ export type GameMaterials = {
 
 export const GAME_COLORS = {
   sky: '#79b8e8',
-  fog: '#a9c9dd',
+  fog: '#e8b58f',
   playerHull: '#ff8008',
   playerAccent: '#f5f5f5',
   allyHull: '#3d5265',

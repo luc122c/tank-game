@@ -7,7 +7,7 @@ export const CITY_LEVEL: LevelDefinition = {
   arena: { width: 60, depth: 50 },
   collision: { blockers: [] },
   assets: { textures: ['asphalt', 'concrete', 'facade'], models: [], audio: [] },
-  environment: { skyColor: '#79b8e8', fogColor: '#a9c9dd', groundAccent: '#d99a2b' },
+  environment: { skyColor: '#79b8e8', fogColor: '#e8b58f', groundAccent: '#d99a2b' },
   camera: { distance: 10, height: 6, lookAhead: 6, fovDeg: 60 },
   tankStart: { x: 0, z: 18 },
   allyStarts: [

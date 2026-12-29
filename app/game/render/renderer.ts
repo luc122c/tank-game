@@ -1,6 +1,5 @@
 import {
   CircleGeometry,
-  Color,
   DirectionalLight,
   Fog,
   Group,
@@ -42,6 +41,7 @@ import { buildCityScene } from './cityScene'
 import type { CityScene } from './cityScene'
 import { FxSystem } from './fx'
 import { chaseCameraTarget } from './camera'
+import { createProceduralSkyTexture } from './sky'
 
 export type RendererBackendInfo = { backend: 'webgpu' | 'webgl2' }
 
@@ -70,6 +70,7 @@ export class GameRenderer implements RuntimeRenderer {
   private fx: FxSystem | null = null
   private materials: GameMaterials | null = null
   private sunLight: DirectionalLight | null = null
+  private skyTexture: Texture | null = null
   private latestSnapshot: SimSnapshot | null = null
   private backendInfo: RendererBackendInfo = { backend: 'webgl2' }
   private viewport = { width: 1280, height: 720, dpr: 1 }
@@ -117,7 +118,9 @@ export class GameRenderer implements RuntimeRenderer {
 
       this.materials = createMaterials()
       const scene = new Scene()
-      scene.background = new Color(level.environment.skyColor)
+      const skyTexture = createProceduralSkyTexture()
+      this.skyTexture = skyTexture
+      scene.background = skyTexture
       scene.fog = new Fog(level.environment.fogColor, 38, 96)
       this.scene = scene
 
@@ -522,6 +525,8 @@ export class GameRenderer implements RuntimeRenderer {
     this.lockMarker = null
     this.corridorGuide = null
     this.city = null
+    this.skyTexture?.dispose()
+    this.skyTexture = null
     this.scene = null
     this.camera = null
     this.latestSnapshot = null

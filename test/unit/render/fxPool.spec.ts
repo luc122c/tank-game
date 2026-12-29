@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { Scene } from 'three/webgpu'
+import { DataTexture, Mesh, PlaneGeometry, Scene } from 'three/webgpu'
+import type { MeshBasicMaterial } from 'three/webgpu'
 import { FxPool, FxSystem } from '~/game/render/fx'
 
 it('never exceeds capacity and recycles the oldest active item predictably', () => {
@@ -62,6 +63,13 @@ it('spawns pooled FX, expires them, respects reduced motion for shake and rebuil
   fx.handleEvents([{ type: 'explosion', x: 0, y: 1, z: 0, radius: 4 }])
   expect(fx.activeParticleCount).toBeGreaterThan(0)
   expect(fx.currentShakeAmplitude).toBeGreaterThan(0)
+
+  const decal = fx.group.children.find((child) => child.name === 'fx-decal' && child.visible) as Mesh | undefined
+  expect(decal).toBeTruthy()
+  expect(decal!.geometry).toBeInstanceOf(PlaneGeometry)
+  const decalMaterial = decal!.material as MeshBasicMaterial
+  expect(decalMaterial.map).toBeInstanceOf(DataTexture)
+  expect(decalMaterial.map?.name).toBe('scorch-texture')
 
   fx.setReducedMotion(true)
   expect(fx.currentShakeAmplitude).toBe(0)
