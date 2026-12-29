@@ -25,7 +25,7 @@ Status: the MVP implementation is complete on `feat/mvp` (one city level, four-t
 ## Development
 
 ```bash
-npm ci
+npm ci --no-audit --no-fund
 npm run dev       # local dev server
 npm run generate  # static build into .output/public
 npm run preview:cloudflare  # generate and preview the Workers static site (wrangler dev)

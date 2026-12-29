@@ -53,7 +53,7 @@ export NUXT_PUBLIC_UMAMI_DOMAINS="game.<domain>"   # optional
 export NUXT_PUBLIC_APP_RELEASE="<release-tag>"
 export NUXT_PUBLIC_APP_ENVIRONMENT="production"
 
-npm ci
+npm ci --no-audit --no-fund
 npm run generate
 docker build -f deploy/web/Dockerfile -t <registry>/tank-game/web:<release-tag> .
 docker push <registry>/tank-game/web:<release-tag>
