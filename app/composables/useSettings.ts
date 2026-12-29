@@ -1,5 +1,5 @@
-import { computed } from 'vue'
-import { useLocalStorage } from '@vueuse/core'
+import { computed, ref } from 'vue'
+import { useEventListener, useLocalStorage, usePreferredReducedMotion } from '@vueuse/core'
 import { STORAGE_KEYS } from '~/types/persistence'
 import type { GameSettings } from '~/types/persistence'
 import { DEFAULT_SETTINGS, initialSettings, normalizeSettings } from '~/utils/settings'
@@ -10,12 +10,28 @@ const QUALITY_VALUES: GameSettings['quality'][] = ['auto', 'high', 'low']
 export function useSettings() {
   const stored = useLocalStorage<GameSettings>(STORAGE_KEYS.settings, () => initialSettings(), {
     flush: 'sync',
+    writeDefaults: false,
     serializer: safeJsonSerializer,
   })
-  const settings = computed<GameSettings>(() => normalizeSettings(stored.value))
+  const preferredMotion = usePreferredReducedMotion()
+  const readSavedSettings = () => typeof window !== 'undefined'
+    && typeof window.localStorage?.getItem === 'function'
+    && window.localStorage.getItem(STORAGE_KEYS.settings) !== null
+  const hasSavedSettings = ref(readSavedSettings())
+  if (typeof window !== 'undefined') {
+    useEventListener(window, 'storage', () => {
+      hasSavedSettings.value = readSavedSettings()
+    })
+  }
+  const settings = computed<GameSettings>(() => {
+    const normalized = normalizeSettings(stored.value)
+    if (hasSavedSettings.value) return normalized
+    return { ...normalized, reducedMotion: preferredMotion.value === 'reduce' }
+  })
 
   function update(patch: Partial<GameSettings>) {
     stored.value = normalizeSettings({ ...settings.value, ...patch })
+    hasSavedSettings.value = true
   }
 
   function setSfxVolume(value: number) {
