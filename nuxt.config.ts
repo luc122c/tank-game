@@ -5,6 +5,14 @@ const withoutDebugPages = {
   pages: { pattern: ['**/*.vue', '!debug/**'] },
 }
 const publicConfigString = () => z.string().default('')
+const optionalUrl = z.string().url().or(z.literal(''))
+const appEnvironment = z.enum(['production', 'staging', 'preview', 'development']).default('production')
+
+// Nuxt's compact runtime-config validator checks types/enums but not format refinements,
+// so validate the URL refinement before the build starts.
+if (!optionalUrl.safeParse(process.env.NUXT_PUBLIC_UMAMI_SCRIPT_URL ?? '').success) {
+  throw new Error('NUXT_PUBLIC_UMAMI_SCRIPT_URL must be a valid URL (for example https://analytics.example.com/script.js) or empty.')
+}
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-28',
@@ -15,11 +23,11 @@ export default defineNuxtConfig({
   devtools: { enabled: false },
   runtimeConfig: {
     public: {
-      umamiScriptUrl: publicConfigString(),
+      umamiScriptUrl: optionalUrl.default(''),
       umamiWebsiteId: publicConfigString(),
       umamiDomains: publicConfigString(),
       appRelease: publicConfigString(),
-      appEnvironment: publicConfigString(),
+      appEnvironment,
     },
   },
   app: {
