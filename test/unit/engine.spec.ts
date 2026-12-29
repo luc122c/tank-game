@@ -42,6 +42,7 @@ class FakeRenderer implements RuntimeRenderer {
   qualities: QualityLevel[] = []
   reducedMotionCalls: boolean[] = []
   resizes: [number, number, number][] = []
+  resetCalls = 0
   disposed = false
 
   async init(level: LevelDefinition, onProgress?: (fraction: number) => void): Promise<void> {
@@ -59,6 +60,10 @@ class FakeRenderer implements RuntimeRenderer {
 
   render(alpha: number): void {
     this.renderAlphas.push(alpha)
+  }
+
+  reset(): void {
+    this.resetCalls += 1
   }
 
   resize(width: number, height: number, dpr: number): void {
@@ -315,6 +320,7 @@ it('reports results once, stops the loop, restarts into a fresh squad run and su
   expect(renderer.reducedMotionCalls.at(-1)).toBe(true)
 
   game.restart()
+  expect(renderer.resetCalls).toBe(1)
   expect(raf.pending).toBe(1)
   expect(audio.music.at(-1)).toBe(true)
   raf.frame(50)

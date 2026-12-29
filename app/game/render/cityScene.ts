@@ -9,6 +9,7 @@ export type CityScene = {
   skyline: Group
   collidersForVisualsOnly: Object3D[]
   updateBuildingCollapse: (index: number) => void
+  reset: () => void
   update: (dt: number) => void
 }
 
@@ -168,6 +169,22 @@ export function buildCityScene(level: LevelDefinition, materials: GameMaterials)
   }
   group.add(skyline)
 
+  function reset(): void {
+    collapsing.length = 0
+    level.heroBuildings.forEach((def, index) => {
+      const building = buildings.get(index)
+      if (!building) return
+      const baseHeight = Number(building.userData.baseHeight || 18)
+      building.visible = true
+      building.position.set(def.x, 0, def.z)
+      building.rotation.set(0, 0, 0)
+      building.scale.set(def.width / 6, def.height / baseHeight, def.depth / 6)
+      building.userData.collapsed = false
+      const rubble = (building.userData.rubbleGroup as Group | undefined) ?? null
+      if (rubble) rubble.visible = false
+    })
+  }
+
   function updateBuildingCollapse(index: number): void {
     const building = buildings.get(index)
     if (!building || building.userData.collapsed) return
@@ -206,5 +223,5 @@ export function buildCityScene(level: LevelDefinition, materials: GameMaterials)
     }
   }
 
-  return { group, skyline, collidersForVisualsOnly, updateBuildingCollapse, update }
+  return { group, skyline, collidersForVisualsOnly, updateBuildingCollapse, reset, update }
 }

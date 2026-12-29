@@ -702,6 +702,11 @@ export class GameRenderer implements RuntimeRenderer {
     this.renderer.render(this.scene, this.camera)
   }
 
+  reset(): void {
+    this.collapsedBuildings.clear()
+    this.city?.reset()
+  }
+
   resize(width: number, height: number, dpr: number): void {
     if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) return
     this.viewport = { width, height, dpr: Number.isFinite(dpr) && dpr > 0 ? dpr : 1 }

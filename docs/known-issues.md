@@ -7,7 +7,7 @@ Purpose: keep open bugs/requests visible if the working session is compacted. Fi
 ## Open
 
 ### KI-001 — Hero building spawns tilted/wonky after restart
-- **Status:** Open
+- **Status:** Fixed
 - **Area:** Renderer reset / city scene
 - **Evidence:** After restarting a run, a hero building appears leaning/rotated during the Swarm phase.
 - **Root cause:** `Game.restart()` creates a fresh `GameSim` but never resets the renderer's `CityScene`; collapsed/rotated building transforms, rubble visibility and `collapsedBuildings` persist from the previous run.

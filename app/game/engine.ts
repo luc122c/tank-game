@@ -9,6 +9,7 @@ import type { HudSnapshot, LevelDefinition, QualityLevel, RunSummary, SimEvent, 
 export interface RuntimeRenderer {
   init(level: LevelDefinition, onProgress?: (fraction: number) => void): Promise<void>
   sync(snapshot: SimSnapshot, events: SimEvent[]): void
+  reset?(): void
   render(alpha: number): void
   resize(width: number, height: number, dpr: number): void
   setQuality(quality: QualityLevel): void
@@ -145,6 +146,7 @@ export class Game {
   restart(): void {
     if (!this.prepared || this.destroyed) return
     this.loop.stop()
+    this.renderer.reset?.()
     this.sim = this.makeSim()
     this.input.attach()
     this.input.clear()
