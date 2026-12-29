@@ -75,13 +75,14 @@ it('defines security headers and cache rules via Cloudflare _headers', () => {
 
 it('uses Cloudflare Workers Builds Git integration instead of a deploy workflow', () => {
   const ci = read('.github/workflows/ci.yml')
-  expect(ci).toContain('npx wrangler deploy --dry-run')
+  expect(ci).toContain('corepack enable')
+  expect(ci).toContain('corepack npx wrangler deploy --dry-run')
   expect(read('.gitignore')).toContain('.wrangler/')
   expect(existsSync(join(root, '.github/workflows/deploy-cloudflare.yml'))).toBe(false)
   const readme = read('README.md')
   expect(readme).toContain('Workers Builds')
-  expect(readme).toContain('npm run generate')
-  expect(readme).toContain('npx wrangler deploy')
+  expect(readme).toContain('corepack npm run generate')
+  expect(readme).toContain('corepack npx wrangler deploy')
   for (const variable of [
     'NUXT_PUBLIC_UMAMI_SCRIPT_URL',
     'NUXT_PUBLIC_UMAMI_WEBSITE_ID',
