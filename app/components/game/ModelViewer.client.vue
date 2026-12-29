@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { GUIDE_MODEL_IDS, getModelGuideEntry } from '~/data/modelGuide'
 import type { ShowcaseModelEntry } from '~/data/modelGuide'
 import type { ModelViewerScene } from '~/game/render/modelViewerScene'
@@ -57,7 +57,14 @@ function selectModel(id: string): void {
 }
 
 onMounted(async () => {
-  const canvas = canvasRef.value
+  // Under Nuxt's <ClientOnly> wrapper the template ref can still be unset in the first
+  // mounted tick, so wait a tick (same workaround as GameStage) before creating the renderer.
+  let canvas = canvasRef.value
+  for (let attempt = 0; attempt < 3 && !canvas; attempt += 1) {
+    await nextTick()
+    canvas = canvasRef.value
+  }
+  if (disposed) return
   if (!canvas || !supports3d() || !active.value) {
     status.value = 'error'
     return
