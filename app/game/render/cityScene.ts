@@ -9,6 +9,7 @@ export type CityScene = {
   skyline: Group
   collidersForVisualsOnly: Object3D[]
   updateBuildingCollapse: (index: number) => void
+  update: (dt: number) => void
 }
 
 function addBox(
@@ -38,6 +39,16 @@ export function buildCityScene(level: LevelDefinition, materials: GameMaterials)
   skyline.name = 'skyline'
   const collidersForVisualsOnly: Object3D[] = []
   const buildings = new Map<number, Group>()
+  const collapsing: {
+    building: Group
+    baseX: number
+    baseY: number
+    baseScaleY: number
+    elapsed: number
+    duration: number
+    tiltDir: number
+    rubble: Group | null
+  }[] = []
 
   const halfW = level.arena.width / 2
   const halfD = level.arena.depth / 2
@@ -100,6 +111,33 @@ export function buildCityScene(level: LevelDefinition, materials: GameMaterials)
     group.add(object)
     buildings.set(index, object)
     collidersForVisualsOnly.push(object)
+
+    const rubble = new Group()
+    rubble.name = `rubble-${index}`
+    rubble.visible = false
+    rubble.position.set(building.x, 0, building.z)
+    const rubblePieces = [
+      { x: 0, z: 0, w: building.width * 0.55, h: 0.6, d: building.depth * 0.45 },
+      { x: -building.width * 0.3, z: building.depth * 0.2, w: building.width * 0.32, h: 0.45, d: building.depth * 0.3 },
+      { x: building.width * 0.32, z: -building.depth * 0.18, w: building.width * 0.28, h: 0.4, d: building.depth * 0.32 },
+    ]
+    for (const [pieceIndex, piece] of rubblePieces.entries()) {
+      const mesh = addBox(
+        rubble,
+        piece.w,
+        piece.h,
+        piece.d,
+        piece.x,
+        piece.h / 2,
+        piece.z,
+        materials.buildingConcrete,
+        `rubble-piece-${index}-${pieceIndex}`,
+        true,
+      )
+      mesh.rotation.y = (pieceIndex - 1) * 0.22
+    }
+    object.userData.rubbleGroup = rubble
+    group.add(rubble)
   })
 
   // Far skyline beyond the playable arena: non-colliding visual context only.
@@ -132,10 +170,41 @@ export function buildCityScene(level: LevelDefinition, materials: GameMaterials)
 
   function updateBuildingCollapse(index: number): void {
     const building = buildings.get(index)
-    if (!building) return
+    if (!building || building.userData.collapsed) return
     building.userData.collapsed = true
-    building.visible = false
+    const rubble = (building.userData.rubbleGroup as Group | undefined) ?? null
+    if (rubble) rubble.visible = false
+    collapsing.push({
+      building,
+      baseX: building.position.x,
+      baseY: building.position.y,
+      baseScaleY: building.scale.y,
+      elapsed: 0,
+      duration: 1.2,
+      tiltDir: index % 2 === 0 ? 1 : -1,
+      rubble,
+    })
   }
 
-  return { group, skyline, collidersForVisualsOnly, updateBuildingCollapse }
+  function update(dt: number): void {
+    if (!Number.isFinite(dt) || dt <= 0) return
+    const safeDt = Math.min(0.25, dt)
+    for (let index = collapsing.length - 1; index >= 0; index -= 1) {
+      const collapse = collapsing[index]!
+      collapse.elapsed += safeDt
+      const progress = Math.min(1, collapse.elapsed / collapse.duration)
+      collapse.building.rotation.z = collapse.tiltDir * 0.52 * progress * progress
+      collapse.building.rotation.x = 0.12 * progress
+      collapse.building.position.x = collapse.baseX + collapse.tiltDir * 1.1 * progress
+      collapse.building.position.y = collapse.baseY - 1.1 * progress
+      collapse.building.scale.y = collapse.baseScaleY * (1 - 0.22 * progress)
+      if (progress >= 1) {
+        collapse.building.visible = false
+        if (collapse.rubble) collapse.rubble.visible = true
+        collapsing.splice(index, 1)
+      }
+    }
+  }
+
+  return { group, skyline, collidersForVisualsOnly, updateBuildingCollapse, update }
 }

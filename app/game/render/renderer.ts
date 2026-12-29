@@ -37,6 +37,7 @@ import {
 } from './models'
 import { buildCityScene } from './cityScene'
 import type { CityScene } from './cityScene'
+import { FxSystem } from './fx'
 import { chaseCameraTarget } from './camera'
 
 export type RendererBackendInfo = { backend: 'webgpu' | 'webgl2' }
@@ -63,12 +64,15 @@ export class GameRenderer implements RuntimeRenderer {
   private scene: Scene | null = null
   private camera: PerspectiveCamera | null = null
   private city: CityScene | null = null
+  private fx: FxSystem | null = null
   private materials: GameMaterials | null = null
   private sunLight: DirectionalLight | null = null
   private latestSnapshot: SimSnapshot | null = null
   private backendInfo: RendererBackendInfo = { backend: 'webgl2' }
   private viewport = { width: 1280, height: 720, dpr: 1 }
   private cameraReady = false
+  private lastRenderTime: number | null = null
+  private readonly smoothedPosition = new Vector3(0, 6, 10)
   private readonly smoothedLookAt = new Vector3(0, 1.5, 0)
   private lockMarker: Mesh | null = null
   private corridorGuide: Group | null = null
@@ -137,6 +141,7 @@ export class GameRenderer implements RuntimeRenderer {
         const id = object.userData.destructibleId
         if (typeof id === 'string') this.destructibleObjects.set(id, object)
       })
+      this.fx = new FxSystem(scene, { quality: this.quality, reducedMotion: this.reducedMotion })
 
       const lockMarker = new Mesh(new RingGeometry(0.82, 1, 24), this.materials.lockMarker)
       lockMarker.name = 'lock-marker'
@@ -189,6 +194,7 @@ export class GameRenderer implements RuntimeRenderer {
     this.syncHazards(snapshot)
     this.syncDestructibles(snapshot)
     this.syncPlayerAids(snapshot)
+    this.fx?.handleEvents(events, snapshot)
   }
 
   private syncTanks(snapshot: SimSnapshot): void {
@@ -372,19 +378,31 @@ export class GameRenderer implements RuntimeRenderer {
 
   render(_alpha: number): void {
     if (!this.renderer || !this.scene || !this.camera) return
+    const now = typeof performance !== 'undefined' ? performance.now() / 1000 : Date.now() / 1000
+    const dt = this.lastRenderTime === null ? 0 : Math.min(0.05, Math.max(0, now - this.lastRenderTime))
+    this.lastRenderTime = now
+    this.fx?.update(dt)
+    this.city?.update(dt)
+
     const player: TankSnapshot | undefined = this.latestSnapshot?.tanks.find((tank) => tank.role === 'player')
     if (player) {
       const target = chaseCameraTarget(player, this.camera.aspect)
       const desiredPosition = new Vector3(target.position.x, target.position.y, target.position.z)
       const desiredLook = new Vector3(target.lookAt.x, target.lookAt.y, target.lookAt.z)
       if (!this.cameraReady) {
-        this.camera.position.copy(desiredPosition)
+        this.smoothedPosition.copy(desiredPosition)
         this.smoothedLookAt.copy(desiredLook)
         this.cameraReady = true
       } else {
-        this.camera.position.lerp(desiredPosition, 0.18)
+        this.smoothedPosition.lerp(desiredPosition, 0.18)
         this.smoothedLookAt.lerp(desiredLook, 0.22)
       }
+      const shake = this.fx?.getShakeOffset() ?? { x: 0, y: 0, z: 0 }
+      this.camera.position.set(
+        this.smoothedPosition.x + shake.x,
+        this.smoothedPosition.y + shake.y,
+        this.smoothedPosition.z + shake.z,
+      )
       this.camera.lookAt(this.smoothedLookAt)
     }
     this.renderer.render(this.scene, this.camera)
@@ -407,15 +425,20 @@ export class GameRenderer implements RuntimeRenderer {
   setQuality(quality: QualityLevel): void {
     this.quality = quality
     if (this.sunLight) this.sunLight.castShadow = quality === 'high'
+    this.fx?.setQuality(quality)
     if (this.renderer) this.resize(this.viewport.width, this.viewport.height, this.viewport.dpr)
   }
 
   setReducedMotion(reducedMotion: boolean): void {
     this.reducedMotion = reducedMotion
+    this.fx?.setReducedMotion(reducedMotion)
   }
 
   dispose(): void {
     const scene = this.scene
+    this.fx?.dispose()
+    this.fx = null
+    this.lastRenderTime = null
     if (scene) {
       scene.traverse((object) => {
         const mesh = object as unknown as Mesh

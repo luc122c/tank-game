@@ -25,8 +25,20 @@ it('builds the diorama, skyline, destructibles and visual-only colliders from le
   ]))
 
   const building = scene.group.children.find((child) => child.userData.destructibleId === CITY_LEVEL.heroBuildings[0]!.id)!
+  const rubble = scene.group.getObjectByName('rubble-0')!
   expect(building.visible).toBe(true)
+  expect(rubble.visible).toBe(false)
+  const startX = building.position.x
   scene.updateBuildingCollapse(0)
   expect(building.userData.collapsed).toBe(true)
+  expect(building.visible).toBe(true)
+  scene.update(0.4)
+  expect(building.rotation.z).not.toBe(0)
+  expect(building.position.x).not.toBe(startX)
+  for (let step = 0; step < 10; step += 1) scene.update(0.25)
   expect(building.visible).toBe(false)
+  expect(rubble.visible).toBe(true)
+  scene.updateBuildingCollapse(0)
+  expect(building.userData.collapsed).toBe(true)
+  expect(scene.visible).not.toBe(false)
 })
