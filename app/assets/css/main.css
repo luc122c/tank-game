@@ -896,6 +896,72 @@ a:hover {
   margin-top: 1rem;
 }
 
+.model-viewer {
+  width: 100%;
+  max-width: 48rem;
+  margin: 1.5rem 0;
+  text-align: left;
+}
+
+.model-gallery-page .model-viewer {
+  max-width: 56rem;
+}
+
+.model-viewer__stage {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+.model-viewer__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.model-viewer__status {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 1rem;
+  color: var(--ink-muted);
+  text-align: center;
+  background: radial-gradient(circle at 50% 40%, rgba(var(--color-primary-rgb), 0.08), transparent 55%);
+}
+
+.model-viewer__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.model-viewer__info {
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+.model-viewer__info .eyebrow {
+  margin-bottom: 0.25rem;
+}
+
+.model-viewer__info h3 {
+  margin-bottom: 0.35rem;
+}
+
+.model-viewer__info p:last-child {
+  margin-bottom: 0;
+  max-width: none;
+}
+
 @media (max-height: 32rem) {
   .start-overlay,
   .pause-overlay,

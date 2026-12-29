@@ -101,28 +101,28 @@ it('tracks the download size of the game route and client bundle', async () => {
     {
       "clientCss": {
         "files": 3,
-        "gzipBytes": 4973,
-        "rawBytes": 17206,
+        "gzipBytes": 5154,
+        "rawBytes": 18157,
       },
       "clientJs": {
-        "files": 16,
-        "gzipBytes": 391804,
-        "rawBytes": 1316384,
+        "files": 21,
+        "gzipBytes": 398876,
+        "rawBytes": 1331875,
       },
       "playInitial": {
         "cssFiles": 1,
-        "cssGzipBytes": 3325,
-        "htmlGzipBytes": 844,
-        "jsFiles": 4,
-        "jsGzipBytes": 127890,
+        "cssGzipBytes": 3506,
+        "htmlGzipBytes": 862,
+        "jsFiles": 5,
+        "jsGzipBytes": 128176,
       },
       "staticAssets": {
         "files": 4,
         "rawBytes": 69169,
       },
       "totalDownload": {
-        "gzipBytes": 465798,
-        "rawBytes": 1402759,
+        "gzipBytes": 473051,
+        "rawBytes": 1419201,
       },
     }
   `)

@@ -1,9 +1,11 @@
 import {
+  Box3,
   BoxGeometry,
   ConeGeometry,
   CylinderGeometry,
   Group,
   Mesh,
+  Sphere,
   SphereGeometry,
   TorusGeometry,
 } from 'three/webgpu'
@@ -310,10 +312,39 @@ export function buildPickup(kind: PickupKind, materials: GameMaterials = createM
     addPart(gun, new BoxGeometry(0.42, 0.08, 0.46), colorMaterial, 'ammo-drum-band', -0.16, -0.15, 0)
     addPart(gun, new BoxGeometry(0.26, 0.08, 0.22), materials.enemyDark, 'carry-handle', -0.05, 0.26, 0)
   } else {
-    addPart(group, new ConeGeometry(0.42, 1.15, 6), colorMaterial, 'icon-rocket', 0, 1.02, 0)
-    addPart(group, new BoxGeometry(0.7, 0.2, 0.2), colorMaterial, 'icon-fins', 0, 0.55, 0)
+    addPart(group, new CylinderGeometry(0.22, 0.28, 0.2, 10), materials.enemyDark, 'rocket-nozzle', 0, 0.55, 0)
+    addPart(group, new CylinderGeometry(0.3, 0.34, 0.92, 12), colorMaterial, 'rocket-body', 0, 1.1, 0)
+    addPart(group, new CylinderGeometry(0.315, 0.345, 0.14, 12), materials.playerAccent, 'rocket-band', 0, 1.28, 0)
+    addPart(group, new ConeGeometry(0.31, 0.48, 12), materials.playerAccent, 'rocket-nose', 0, 1.8, 0)
+    for (let index = 0; index < 4; index += 1) {
+      const angle = (index / 4) * Math.PI * 2
+      const fin = addPart(
+        group,
+        new BoxGeometry(0.46, 0.44, 0.07),
+        materials.enemyDark,
+        `rocket-fin-${index}`,
+        Math.cos(angle) * 0.31,
+        0.86,
+        Math.sin(angle) * 0.31,
+      )
+      fin.rotation.y = -angle
+    }
   }
-  addPart(group, new TorusGeometry(1.05, 0.08, 4, 12), colorMaterial, 'beacon-ring', 0, 0.28, 0)
+
+  // Transparent energy bubble that encloses the whole pickup without clipping through it.
+  const bounds = new Box3().setFromObject(group)
+  const sphere = bounds.getBoundingSphere(new Sphere())
+  const shellRadius = Math.max(0.9, sphere.radius * 1.08)
+  const shell = addPart(
+    group,
+    new SphereGeometry(shellRadius, 18, 12),
+    materials.pickupShell,
+    'pickup-shell',
+    sphere.center.x,
+    sphere.center.y,
+    sphere.center.z,
+  )
+  shell.renderOrder = 3
   return group
 }
 

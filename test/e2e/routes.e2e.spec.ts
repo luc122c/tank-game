@@ -45,6 +45,8 @@ describe('public static routes', () => {
     expect(howTo).toMatch(/How to play/i)
     expect(howTo).toMatch(/auto-lock/i)
     expect(howTo).toMatch(/Alpha/)
+    expect(howTo).toContain('Enemy and pickup field guide')
+    expect(howTo).toContain('Loading 3D field guide')
     const credits = await $fetch('/credits')
     expect(credits).toMatch(/<h1[^>]*>Credits<\/h1>/)
     expect(credits).toContain('Three.js')
@@ -69,6 +71,13 @@ describe('public static routes', () => {
     expect(play).toContain('<div id="__nuxt">')
     expect(play).not.toContain('Internal Server Error')
     expect(play).toContain('/_nuxt/')
+  })
+
+  it('serves the debug model gallery shell', async () => {
+    const gallery = await $fetch('/debug/models')
+    expect(gallery).toMatch(/<h1[^>]*>Model gallery<\/h1>/)
+    expect(gallery).toContain('Loading 3D model gallery')
+    expect(gallery).not.toContain('Internal Server Error')
   })
 
   it('ships no forbidden names in the built HTML or client JS chunks', () => {

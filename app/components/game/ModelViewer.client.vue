@@ -1,0 +1,131 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { GUIDE_MODEL_IDS, getModelGuideEntry } from '~/data/modelGuide'
+import type { ShowcaseModelEntry } from '~/data/modelGuide'
+import type { ModelViewerScene } from '~/game/render/modelViewerScene'
+
+const props = defineProps<{
+  modelIds?: readonly string[]
+  initialId?: string
+  label?: string
+}>()
+
+const entries = computed<ShowcaseModelEntry[]>(() => {
+  const ids = props.modelIds?.length ? props.modelIds : GUIDE_MODEL_IDS
+  return ids.flatMap((id) => {
+    const entry = getModelGuideEntry(id)
+    return entry ? [entry] : []
+  })
+})
+
+const selectedId = ref(
+  props.initialId && entries.value.some((entry) => entry.id === props.initialId)
+    ? props.initialId
+    : (entries.value[0]?.id ?? ''),
+)
+const active = computed(() => entries.value.find((entry) => entry.id === selectedId.value) ?? entries.value[0])
+const canvasRef = ref<HTMLCanvasElement | null>(null)
+const status = ref<'loading' | 'ready' | 'error'>('loading')
+
+let viewer: ModelViewerScene | null = null
+let disposed = false
+let selectionVersion = 0
+
+function supports3d(): boolean {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return false
+  if (typeof navigator !== 'undefined' && 'gpu' in navigator) return true
+  try {
+    const probe = document.createElement('canvas')
+    return Boolean(probe.getContext('webgl2'))
+  } catch {
+    return false
+  }
+}
+
+function selectModel(id: string): void {
+  if (id === selectedId.value) return
+  const entry = entries.value.find((candidate) => candidate.id === id)
+  if (!entry) return
+  selectedId.value = id
+  selectionVersion += 1
+  if (!viewer) return
+  try {
+    viewer.setModel(entry)
+  } catch {
+    status.value = 'error'
+  }
+}
+
+onMounted(async () => {
+  const canvas = canvasRef.value
+  if (!canvas || !supports3d() || !active.value) {
+    status.value = 'error'
+    return
+  }
+  const version = selectionVersion
+  try {
+    const { ModelViewerScene: ViewerScene } = await import('~/game/render/modelViewerScene')
+    if (disposed) return
+    const reducedMotion = typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const instance = new ViewerScene(canvas, { reducedMotion })
+    await instance.init(active.value)
+    if (disposed) {
+      instance.dispose()
+      return
+    }
+    viewer = instance
+    status.value = 'ready'
+    if (selectionVersion !== version && active.value) {
+      try {
+        instance.setModel(active.value)
+      } catch {
+        status.value = 'error'
+      }
+    }
+  } catch {
+    status.value = 'error'
+  }
+})
+
+onBeforeUnmount(() => {
+  disposed = true
+  viewer?.dispose()
+  viewer = null
+})
+</script>
+
+<template>
+  <section class="model-viewer" :aria-label="label || '3D model guide'">
+    <div class="model-viewer__stage">
+      <canvas
+        ref="canvasRef"
+        class="model-viewer__canvas"
+        :aria-label="active ? `${active.name} 3D preview` : '3D model preview'"
+      />
+      <p v-if="status === 'loading'" class="model-viewer__status" role="status">Loading 3D preview…</p>
+      <p v-else-if="status === 'error'" class="model-viewer__status" role="status">
+        3D preview unavailable in this browser.
+      </p>
+    </div>
+
+    <div class="model-viewer__tabs" role="group" aria-label="Choose a model">
+      <button
+        v-for="entry in entries"
+        :key="entry.id"
+        type="button"
+        class="pill-button"
+        :aria-pressed="entry.id === selectedId ? 'true' : 'false'"
+        @click="selectModel(entry.id)"
+      >
+        {{ entry.name }}
+      </button>
+    </div>
+
+    <div v-if="active" class="model-viewer__info">
+      <p class="eyebrow">{{ active.categoryLabel }}</p>
+      <h3>{{ active.name }}</h3>
+      <p>{{ active.description }}</p>
+    </div>
+  </section>
+</template>

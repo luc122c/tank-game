@@ -18,6 +18,7 @@ export type GameMaterials = {
   prop: MeshStandardMaterial
   pickupRotary: MeshStandardMaterial
   pickupSiege: MeshStandardMaterial
+  pickupShell: MeshStandardMaterial
   projectilePlayer: MeshBasicMaterial
   projectileEnemy: MeshBasicMaterial
   hazard: MeshBasicMaterial
@@ -76,6 +77,16 @@ export function createMaterials(): GameMaterials {
   const roadAccent = standard(GAME_COLORS.roadAccent, 'road-accent', { roughness: 0.7 })
   const pickupRotary = standard('#ffd45c', 'pickup-rotary', { emissive: '#8a5a00', emissiveIntensity: 0.65 })
   const pickupSiege = standard('#ff8a4c', 'pickup-siege', { emissive: '#7a2a00', emissiveIntensity: 0.65 })
+  const pickupShell = new MeshStandardMaterial({
+    color: '#ffb066',
+    transparent: true,
+    opacity: 0.03,
+    roughness: 0.1,
+    metalness: 0.1,
+    depthWrite: false,
+  })
+  pickupShell.name = 'pickup-shell'
+  pickupShell.userData.role = 'pickup-shell'
   const prop = standard('#9b7b5a', 'prop', { roughness: 0.8 })
 
   const hazard = new MeshBasicMaterial({ color: '#ff4d4d', transparent: true, opacity: 0.28, side: DoubleSide, depthWrite: false })
@@ -105,6 +116,7 @@ export function createMaterials(): GameMaterials {
     prop,
     pickupRotary,
     pickupSiege,
+    pickupShell,
     projectilePlayer,
     projectileEnemy,
     hazard,

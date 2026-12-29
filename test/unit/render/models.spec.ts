@@ -149,6 +149,24 @@ it('builds low-poly drones, bosses, buildings, props, pickups and projectiles wi
   }
   expect(rotary.getObjectByName('barrel-clamp-front')).toBeTruthy()
   expect(rotary.getObjectByName('ammo-drum')).toBeTruthy()
+  expect(rotary.getObjectByName('beacon-ring')).toBeUndefined()
+  const shell = rotary.getObjectByName('pickup-shell') as Mesh
+  expect(shell).toBeTruthy()
+  const shellMaterial = shell.material as { transparent?: boolean; opacity?: number }
+  expect(shellMaterial.transparent).toBe(true)
+  expect(shellMaterial.opacity).toBeLessThanOrEqual(0.04)
+
+  const siege = buildPickup('siege-rocket')
+  expect(siege.getObjectByName('rocket-body')).toBeTruthy()
+  expect(siege.getObjectByName('rocket-nose')).toBeTruthy()
+  expect(siege.getObjectByName('rocket-band')).toBeTruthy()
+  expect(siege.getObjectByName('rocket-nozzle')).toBeTruthy()
+  expect(siege.getObjectByName('icon-rocket')).toBeUndefined()
+  for (let index = 0; index < 4; index += 1) {
+    expect(siege.getObjectByName(`rocket-fin-${index}`)).toBeTruthy()
+  }
+  expect(siege.getObjectByName('beacon-ring')).toBeUndefined()
+  expect(siege.getObjectByName('pickup-shell')).toBeTruthy()
 
   for (const kind of ['cannon', 'rotary', 'siege-rocket', 'enemy'] as const) {
     const projectile = buildProjectile(kind)
