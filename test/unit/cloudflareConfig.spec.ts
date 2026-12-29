@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { CREDITS } from '~/data/credits'
 
@@ -46,6 +46,8 @@ it('provides local Cloudflare preview and deploy scripts backed by pinned Wrangl
     title: 'Cloudflare Workers (Static Assets)',
     usedIn: ['site'],
   })
+  const services = CREDITS.filter((entry) => entry.category === 'service')
+  expect(services.map((entry) => entry.id)).toEqual(['service-cloudflare-workers'])
 })
 
 it('defines security headers and cache rules via Cloudflare _headers', () => {
@@ -59,20 +61,15 @@ it('defines security headers and cache rules via Cloudflare _headers', () => {
   }
 })
 
-it('deploys the static build to Cloudflare Workers from main or manual dispatch', () => {
+it('uses Cloudflare Workers Builds Git integration instead of a deploy workflow', () => {
   const ci = read('.github/workflows/ci.yml')
   expect(ci).toContain('npx wrangler deploy --dry-run')
   expect(read('.gitignore')).toContain('.wrangler/')
-  const workflow = read('.github/workflows/deploy-cloudflare.yml')
-  expect(workflow).toContain('branches: [main]')
-  expect(workflow).toContain('workflow_dispatch:')
-  expect(workflow).toContain('cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3')
-  expect(workflow).toContain('secrets.CLOUDFLARE_API_TOKEN')
-  expect(workflow).toContain('secrets.CLOUDFLARE_ACCOUNT_ID')
-  expect(workflow).toContain('packageManager: npm')
-  expect(workflow).toContain('command: deploy')
-  expect(workflow).toContain('npm ci')
-  expect(workflow).toContain('npm run generate')
+  expect(existsSync(join(root, '.github/workflows/deploy-cloudflare.yml'))).toBe(false)
+  const readme = read('README.md')
+  expect(readme).toContain('Workers Builds')
+  expect(readme).toContain('npm run generate')
+  expect(readme).toContain('npx wrangler deploy')
   for (const variable of [
     'NUXT_PUBLIC_UMAMI_SCRIPT_URL',
     'NUXT_PUBLIC_UMAMI_WEBSITE_ID',
@@ -80,9 +77,8 @@ it('deploys the static build to Cloudflare Workers from main or manual dispatch'
     'NUXT_PUBLIC_APP_RELEASE',
     'NUXT_PUBLIC_APP_ENVIRONMENT',
   ]) {
-    expect(workflow).toContain(variable)
+    expect(readme).toContain(variable)
   }
-  expect(workflow).not.toMatch(/pull_request/)
-  expect(workflow.toLowerCase()).not.toContain('glitchtip')
-  expect(workflow.toLowerCase()).not.toContain('sentry')
+  expect(readme.toLowerCase()).not.toContain('glitchtip')
+  expect(readme.toLowerCase()).not.toContain('sentry')
 })

@@ -19,11 +19,9 @@ it('pins every workflow action to a full commit SHA with a version comment', () 
       expect(match[2], `${file}: ${line.trim()}`).toMatch(/^v\d+\.\d+\.\d+$/)
     }
   }
-  expect(actionCount).toBeGreaterThanOrEqual(5)
-  for (const file of ['ci.yml', 'deploy-cloudflare.yml']) {
-    const content = readFileSync(join(workflowsDir, file), 'utf8')
-    expect(content, file).toContain('npm ci --no-audit --no-fund')
-  }
+  expect(actionCount).toBeGreaterThanOrEqual(2)
+  const ci = readFileSync(join(workflowsDir, 'ci.yml'), 'utf8')
+  expect(ci).toContain('npm ci --no-audit --no-fund')
 })
 
 it('configures Dependabot to update pinned GitHub Actions weekly', () => {

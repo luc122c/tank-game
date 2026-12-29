@@ -29,11 +29,10 @@ it('renders the licences page with libraries and licence badges', async () => {
   expect(text).toContain('MIT')
   expect(text).toContain('Apache-2.0')
   expect(text).toContain('None yet')
-  for (const service of ['Umami', 'PostgreSQL', 'Caddy', 'Cloudflare Workers']) {
-    expect(text).toContain(service)
+  expect(text).toContain('Cloudflare Workers')
+  for (const removed of ['GlitchTip', 'Valkey', 'Umami', 'PostgreSQL', 'Caddy']) {
+    expect(text).not.toContain(removed)
   }
-  expect(text).not.toContain('GlitchTip')
-  expect(text).not.toContain('Valkey')
   const hrefs = page.findAll('a').map(a => a.attributes('href'))
   expect(hrefs).toEqual(expect.arrayContaining([
     '/licenses/MIT.txt',

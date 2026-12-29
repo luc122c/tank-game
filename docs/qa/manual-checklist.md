@@ -6,15 +6,14 @@ Status checked 2026-12-29. Automated checks and a headless-Chrome smoke pass are
 
 - [x] `npm run test:unit` — node unit projects green (sim, AI, bosses, destructibles, full run, render, credits/assets, audio, session, orientation helper).
 - [x] `npm run test:nuxt` — Nuxt component/page tests green (routes, credits/licences, profile, HUD, overlays, stage lifecycle, touch, orientation).
-- [x] `npx vitest run --project e2e` — route checks for `/`, `/how-to-play`, `/credits`, `/licences`, `/play`, plus a committed bundle-size snapshot for client JS/CSS, game static assets and the initial `/play` payload (`npm run test:bundle`; fails when sizes change).
+- [x] `npx vitest run --project e2e` — route checks for `/`, `/how-to-play`, `/credits`, `/licences`, `/play`, production `/debug/models` 404/no debug bundle, plus a committed bundle-size snapshot for client JS/CSS, game static assets and the initial `/play` payload (`npm run test:bundle`; fails when sizes change).
 - [x] `npx nuxt typecheck` — clean.
 - [x] `npm run generate` — static output builds (`.output/public`).
 - [x] Static artifact scan: `.output/public/index.html`, `play/index.html`, route HTML, `licenses/`, `textures/` present; no `Tank! Tank! Tank!`, `City Run`, `Tank Rodeo` strings in shipped HTML/JS; no `research/` notes, reference images or PDFs in `.output/public`.
 - [x] Public asset ledger: every file under `public/**` except `public/licenses/**` and `public/_headers` is listed in CREDITS; licence/notice files exist and are non-empty (including CC BY 3.0 for Game Icons and CC BY 4.0 for textures/original work); production dependency tree (463 installed packages; `@sentry/vue` removed) is in `THIRD-PARTY-NOTICES.md`.
-- [x] Cloudflare Workers config: `wrangler.jsonc` targets `.output/public` with `drop-trailing-slash` routing and `404-page` fallback; `public/_headers` is copied into `.output/public`; `wrangler deploy --dry-run` validates the static bundle; `.github/workflows/deploy-cloudflare.yml` builds/deploys on `main` or manual dispatch with `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID` secrets.
-- [x] `kubectl kustomize deploy/k8s/overlays/template` renders cleanly (Kustomize v5.8.1): namespace `tank-game`, web image placeholder, `local-path` storage, ClusterIP only, no Ingress/LoadBalancer/TLS objects.
-- [x] Docker build of `deploy/web/Dockerfile` succeeded from the generated `.output/public`; container runs as UID/GID `10001:10001`, `/srv` contains `index.html` and `0` `*.map` files.
-- [ ] Live rollouts remain for the owner: Cloudflare Workers deploy (add GitHub secrets/variables and run the deploy workflow) and optional k3s cluster apply (namespace/secrets/DNS/Tunnel/Kustomize); placeholders are documented in `deploy/README.md`.
+- [x] Cloudflare Workers config: `wrangler.jsonc` targets `.output/public` with `drop-trailing-slash` routing and `404-page` fallback; `public/_headers` is copied into `.output/public`; `wrangler deploy --dry-run` validates the static bundle; GitHub Actions CI remains tests/typecheck/generate/dry-run only, with deployment left to Cloudflare Workers Builds Git integration.
+- [x] Debug model gallery is dev-only: `/debug/models` returns 404 in production builds, and no debug route files, payloads, JS chunks or copy ship in `.output/public`; it still appears in `npm run dev`.
+- [ ] Live Cloudflare Workers deploy remains for the owner: connect the repo in Cloudflare Workers Builds with Build command `npm run generate`, Deploy command `npx wrangler deploy`, and the Umami/release build variables (see `README.md`).
 
 ## Headless Chrome smoke (built static output served locally)
 
@@ -51,17 +50,11 @@ Not measurable in headless smoke: native WebGPU backend rendering, real FPS on t
 - [ ] Performance: ~60 fps desktop target and ≥30 fps on a mid-range recent phone (quality Auto/Low) on each available backend; if below target, reduce particle/debris caps or texture sizes and retest.
 
 ### Cloudflare Workers deployment verification (after owner rollout)
-- [ ] Deploy workflow completes and the `workers.dev`/custom-domain URL serves `/`, `/how-to-play`, `/credits`, `/licences`, `/privacy`, `/play` and `/debug/models`, with clean URLs such as `/play` returning 200 (no trailing-slash redirect) and an unknown path returning `404.html` with status 404.
+- [ ] A Cloudflare Workers Build completes after a push to `main`, and the `workers.dev`/custom-domain URL serves `/`, `/how-to-play`, `/credits`, `/licences`, `/privacy` and `/play`, with clean URLs such as `/play` returning 200 (no trailing-slash redirect), a dev-only path such as `/debug/models` returning `404.html` with status 404, and an unknown path returning `404.html` with status 404.
 - [ ] Response headers include security headers (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`), immutable cache on `/_nuxt/*`, one-week cache on `/models/*`, `/textures/*`, `/licenses/*` and `/favicon.svg`; no `*.map` files are deployed.
 - [ ] Umami realtime shows a page visit and one allowlisted game event (`run_started`, `phase_reached`, ...); network payload contains no callsign, avatar, score or local storage data.
 - [ ] A test error reaches Umami's Errors page with a sanitized stack trace (browser frames, no URL query/token/email) and the `area` tag; reports contain only scrubbed allowlisted fields.
 - [ ] Blocking analytics/error domains (ad-blocker or empty build config) leaves gameplay completely unaffected; privacy page matches actual collection/hosting.
-
-### Self-hosted k3s deployment verification (optional, after owner rollout)
-- [ ] `kubectl kustomize deploy/k8s/overlays/template` renders cleanly against the filled overlay.
-- [ ] If self-hosting Umami: analytics/error checks above pass against the k3s-hosted Umami URL; if using the optional Caddy web container, `schema`, headers and caching match the Cloudflare configuration.
-- [ ] Backup CronJob produces `umami-*.dump` files; restore drill into a scratch database/pod succeeds.
-- [ ] PostgreSQL is not reachable through Cloudflare Tunnel/LoadBalancer; the Umami dashboard is behind Cloudflare Access with only tracker/error ingest paths bypassed.
 
 ## Tuning/QA notes
 
