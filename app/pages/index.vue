@@ -43,7 +43,6 @@ const bestScore = computed(() => best.value?.score ?? null)
 
     <p class="link-row">
       <NuxtLink to="/credits">Credits</NuxtLink>
-      <NuxtLink to="/licences">Licences</NuxtLink>
       <NuxtLink to="/privacy">Privacy</NuxtLink>
     </p>
   </section>

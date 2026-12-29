@@ -71,7 +71,6 @@ function toggleSound(): void {
 
     <p class="link-row">
       <NuxtLink to="/credits">Credits</NuxtLink>
-      <NuxtLink to="/licences">Licences</NuxtLink>
     </p>
   </section>
 </template>

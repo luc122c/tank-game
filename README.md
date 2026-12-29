@@ -38,7 +38,7 @@ The bundle-size test snapshots client JS/CSS, game static assets and the initial
 
 ### Cloudflare Workers hosting
 
-`wrangler.jsonc` configures `.output/public` as an assets-only Cloudflare Worker (no server code): generated route folders are served without trailing slashes and unknown paths return `404.html`. `public/_headers` supplies security headers plus immutable caching for `/_nuxt/*` and one-week caching for models, textures, licences and the favicon.
+`wrangler.jsonc` configures `.output/public` as an assets-only Cloudflare Worker (no server code): generated route folders are served without trailing slashes and unknown paths return `404.html`. `public/_headers` supplies security headers plus immutable caching for `/_nuxt/*` and one-week caching for models, textures, licence files and the favicon.
 
 Deployment uses **Cloudflare Workers Builds** Git integration (no GitHub Actions deploy workflow): in the Cloudflare dashboard connect the repository to the Worker named `tank-game` (the name must match `wrangler.jsonc`), set the production branch to `main`, Build command to `npm run generate`, and Deploy command to `npx wrangler deploy`. Add these build variables under **Settings > Build > Build variables and secrets** for the existing Umami instance and release labels:
 
@@ -74,4 +74,4 @@ The committed text files in `research/reference-images/manifest.md`, `research/s
 - Code: MIT.
 - Original assets (models, textures, audio, UI, writing): CC BY 4.0.
 - Third-party assets: CC0, CC BY 4.0 or CC BY 3.0 only, with CC BY-SA 4.0 as a deliberate exception only.
-- Every dependency and asset is listed on the site's `/credits` and `/licences` pages from one manifest (`app/data/credits.ts`). Regenerate `public/licenses/THIRD-PARTY-NOTICES.md` with `npm run licences:notices` when dependencies change.
+- Every dependency and asset is listed on `/credits` with licence badges, attribution and full licence text links from one manifest (`app/data/credits.ts`). Regenerate `public/licenses/THIRD-PARTY-NOTICES.md` with `npm run licences:notices` when dependencies change.

@@ -8,7 +8,8 @@ const groups = groupCredits(CREDITS)
 <template>
   <section class="credits-page">
     <h1>Credits</h1>
-    <p>Libraries, original work and assets used by this game. Third-party material is listed with its creator, source and licence.</p>
+    <p>Libraries, original work and assets used by this game, with their licences and full licence texts. Third-party material is listed with its creator, source and licence.</p>
+    <p>The game code is MIT licensed, original assets are CC BY 4.0, and third-party assets are CC0, CC BY 4.0 or CC BY 3.0 only. Licence texts and third-party notices are published with the shipped assets.</p>
 
     <section v-for="group in groups" :key="group.category" class="credit-group">
       <h2>{{ group.label }}</h2>
@@ -28,6 +29,18 @@ const groups = groupCredits(CREDITS)
             <a v-if="entry.localPath" :href="`/${entry.localPath}`">Local file</a>
           </p>
         </li>
+      </ul>
+    </section>
+
+    <section class="credit-group" aria-labelledby="licence-texts-title">
+      <h2 id="licence-texts-title">Licence texts</h2>
+      <ul class="licence-files">
+        <li><a href="/licenses/MIT.txt">MIT License</a></li>
+        <li><a href="/licenses/Apache-2.0.txt">Apache License 2.0</a></li>
+        <li><a href="/licenses/CC0-1.0.txt">CC0 1.0 Universal</a></li>
+        <li><a href="/licenses/CC-BY-4.0.txt">CC BY 4.0</a></li>
+        <li><a href="/licenses/CC-BY-3.0.txt">CC BY 3.0</a></li>
+        <li><a href="/licenses/THIRD-PARTY-NOTICES.md">Third-party notices</a></li>
       </ul>
     </section>
   </section>

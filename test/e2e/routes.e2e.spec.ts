@@ -33,7 +33,7 @@ describe('public static routes', () => {
     expect(html).toContain('href="/play"')
     expect(html).toContain('href="/how-to-play"')
     expect(html).toContain('href="/credits"')
-    expect(html).toContain('href="/licences"')
+    expect(html).not.toContain('href="/licences"')
     // Development-only debug navigation must not ship in production builds.
     expect(html).not.toContain('href="/debug/models"')
     expect(html).toMatch(/Top scores/i)
@@ -52,11 +52,15 @@ describe('public static routes', () => {
     const credits = await $fetch('/credits')
     expect(credits).toMatch(/<h1[^>]*>Credits<\/h1>/)
     expect(credits).toContain('Three.js')
-    const licences = await $fetch('/licences')
-    expect(licences).toMatch(/<h1[^>]*>Licences<\/h1>/)
-    expect(licences).toContain('MIT')
-    expect(licences).toContain('/licenses/THIRD-PARTY-NOTICES.md')
-    for (const term of forbidden) expect((credits + licences).toLowerCase()).not.toContain(term.toLowerCase())
+    expect(credits).toContain('Licence texts')
+    expect(credits).toContain('MIT')
+    expect(credits).toContain('/licenses/THIRD-PARTY-NOTICES.md')
+    for (const term of forbidden) expect(credits.toLowerCase()).not.toContain(term.toLowerCase())
+  })
+
+  it('returns 404 for the removed /licences route', async () => {
+    const response = await httpFetch('/licences')
+    expect(response.status).toBe(404)
   })
 
   it('serves the privacy page and links it from the footer', async () => {

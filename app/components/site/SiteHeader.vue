@@ -10,7 +10,6 @@ const isDev = import.meta.dev
         <NuxtLink to="/play">Play</NuxtLink>
         <NuxtLink to="/how-to-play">How to Play</NuxtLink>
         <NuxtLink to="/credits">Credits</NuxtLink>
-        <NuxtLink to="/licences">Licences</NuxtLink>
         <a v-if="isDev" href="/debug/models">Debug models</a>
       </nav>
     </div>

@@ -5,7 +5,6 @@
       <nav class="site-nav" aria-label="Footer">
         <NuxtLink to="/how-to-play">How to Play</NuxtLink>
         <NuxtLink to="/credits">Credits</NuxtLink>
-        <NuxtLink to="/licences">Licences</NuxtLink>
         <NuxtLink to="/privacy">Privacy</NuxtLink>
       </nav>
     </div>

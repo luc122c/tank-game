@@ -4,7 +4,6 @@ export type AnalyticsEventName =
   | 'run_ended'
   | 'how_to_play_opened'
   | 'credits_viewed'
-  | 'licences_viewed'
 
 export type AnalyticsProps = {
   quality?: 'high' | 'low'
@@ -23,7 +22,6 @@ const ALLOWED_PROPS: Record<AnalyticsEventName, (keyof AnalyticsProps)[]> = {
   run_ended: ['outcome', 'phaseId', 'quality'],
   how_to_play_opened: [],
   credits_viewed: [],
-  licences_viewed: [],
 }
 
 const MAX_STRING_LENGTH = 64

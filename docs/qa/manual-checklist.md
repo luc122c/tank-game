@@ -5,8 +5,8 @@ Status checked 2026-12-29. Automated checks and a headless-Chrome smoke pass are
 ## Automated verification (run 2026-12-29)
 
 - [x] `npm run test:unit` — node unit projects green (sim, AI, bosses, destructibles, full run, render, credits/assets, audio, session, orientation helper).
-- [x] `npm run test:nuxt` — Nuxt component/page tests green (routes, credits/licences, profile, HUD, overlays, stage lifecycle, touch, orientation).
-- [x] `npx vitest run --project e2e` — route checks for `/`, `/how-to-play`, `/credits`, `/licences`, `/play`, production `/debug/models` 404/no debug bundle, plus a committed bundle-size snapshot for client JS/CSS, game static assets and the initial `/play` payload (`npm run test:bundle`; fails when sizes change).
+- [x] `npm run test:nuxt` — Nuxt component/page tests green (routes, credits with licence texts, profile, HUD, overlays, stage lifecycle, touch, orientation).
+- [x] `npx vitest run --project e2e` — route checks for `/`, `/how-to-play`, `/credits`, `/play`, removed `/licences` 404, production `/debug/models` 404/no debug bundle, plus a committed bundle-size snapshot for client JS/CSS, game static assets and the initial `/play` payload (`npm run test:bundle`; fails when sizes change).
 - [x] `npx nuxt typecheck` — clean.
 - [x] `npm run generate` — static output builds (`.output/public`).
 - [x] Static artifact scan: `.output/public/index.html`, `play/index.html`, route HTML, `licenses/`, `textures/` present; no `Tank! Tank! Tank!`, `City Run`, `Tank Rodeo` strings in shipped HTML/JS; no `research/` notes, reference images or PDFs in `.output/public`.
@@ -36,7 +36,7 @@ Not measurable in headless smoke: native WebGPU backend rendering, real FPS on t
 - [ ] Pause/resume works from keyboard (Esc/P), gamepad Start/Menu, HUD Pause button; tab hide / window blur auto-pauses and does not auto-resume; held inputs clear on pause.
 - [ ] Gamepad: left stick/D-pad move, A/right trigger Fire, Start pauses; disconnect clears inputs safely.
 - [ ] Corrupt localStorage (`tank-game:v1:profile`, `settings`, `scores`) recovers without crashing; no camera/photo permission prompts and no text-name input.
-- [ ] `/credits` and `/licences` list every shipped library/asset/service and link all licence texts; no reference images or `research/` files in build output.
+- [ ] `/credits` lists every shipped library/asset/service and links all licence texts; `/licences` is absent (404); no reference images or `research/` files in build output.
 - [ ] Reduced-motion toggle removes screen shake; Low quality visibly reduces FX/shadows and works without errors.
 
 ### Mobile (real phone, landscape)
@@ -50,7 +50,7 @@ Not measurable in headless smoke: native WebGPU backend rendering, real FPS on t
 - [ ] Performance: ~60 fps desktop target and ≥30 fps on a mid-range recent phone (quality Auto/Low) on each available backend; if below target, reduce particle/debris caps or texture sizes and retest.
 
 ### Cloudflare Workers deployment verification (after owner rollout)
-- [ ] A Cloudflare Workers Build completes after a push to `main`, and the `workers.dev`/custom-domain URL serves `/`, `/how-to-play`, `/credits`, `/licences`, `/privacy` and `/play`, with clean URLs such as `/play` returning 200 (no trailing-slash redirect), a dev-only path such as `/debug/models` returning `404.html` with status 404, and an unknown path returning `404.html` with status 404.
+- [ ] A Cloudflare Workers Build completes after a push to `main`, and the `workers.dev`/custom-domain URL serves `/`, `/how-to-play`, `/credits`, `/privacy` and `/play`, with clean URLs such as `/play` returning 200 (no trailing-slash redirect), removed/dev-only paths such as `/licences` and `/debug/models` returning `404.html` with status 404, and an unknown path returning `404.html` with status 404.
 - [ ] Response headers include security headers (`X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY`), immutable cache on `/_nuxt/*`, one-week cache on `/models/*`, `/textures/*`, `/licenses/*` and `/favicon.svg`; no `*.map` files are deployed.
 - [ ] Umami realtime shows a page visit and one allowlisted game event (`run_started`, `phase_reached`, ...); network payload contains no callsign, avatar, score or local storage data.
 - [ ] A test error reaches Umami's Errors page with a sanitized stack trace (browser frames, no URL query/token/email) and the `area` tag; reports contain only scrubbed allowlisted fields.
