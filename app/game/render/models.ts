@@ -3,8 +3,10 @@ import {
   BoxGeometry,
   ConeGeometry,
   CylinderGeometry,
+  ExtrudeGeometry,
   Group,
   Mesh,
+  Shape,
   Sphere,
   SphereGeometry,
   TorusGeometry,
@@ -50,6 +52,27 @@ export function countTriangles(root: Object3D): number {
   return Math.round(triangles)
 }
 
+function createTankTrackGeometry(): ExtrudeGeometry {
+  // Classic stadium-shaped tank track: flat top/bottom with rounded front and rear ends.
+  const halfLength = 1.725
+  const radius = 0.31
+  const straight = halfLength - radius
+  const shape = new Shape()
+  shape.moveTo(-straight, -radius)
+  shape.lineTo(straight, -radius)
+  shape.absarc(straight, 0, radius, -Math.PI / 2, Math.PI / 2, false)
+  shape.lineTo(-straight, radius)
+  shape.absarc(-straight, 0, radius, Math.PI / 2, Math.PI * 1.5, false)
+  const geometry = new ExtrudeGeometry(shape, {
+    depth: 0.5,
+    bevelEnabled: false,
+    curveSegments: 12,
+  })
+  geometry.translate(0, 0, -0.25)
+  geometry.computeVertexNormals()
+  return geometry
+}
+
 export function buildTank(
   variant: 'player' | 'ally',
   allyIndex: 0 | 1 | 2 = 0,
@@ -74,20 +97,64 @@ export function buildTank(
     markerCount,
   }
 
-  addPart(group, new BoxGeometry(2.4, 0.8, 3.2), hullMaterial, 'hull', 0, 0.7, 0, true)
-  addPart(group, new BoxGeometry(0.45, 0.6, 3.4), materials.track, 'track-left', -1.35, 0.45, 0, true)
-  addPart(group, new BoxGeometry(0.45, 0.6, 3.4), materials.track, 'track-right', 1.35, 0.45, 0, true)
+  addPart(group, new BoxGeometry(2.3, 0.72, 3.1), hullMaterial, 'hull', 0, 0.72, 0, true)
+  addPart(group, new BoxGeometry(1.95, 0.16, 2.2), hullMaterial, 'upper-deck', 0, 1.08, 0.15, true)
+  const glacis = addPart(group, new BoxGeometry(2.12, 0.2, 1.05), hullMaterial, 'glacis-plate', 0, 0.86, -1.3, true)
+  glacis.rotation.x = -0.42
+  addPart(group, new BoxGeometry(1.8, 0.16, 0.75), materials.enemyDark, 'engine-deck', 0, 1.17, 1.1, true)
+  for (const side of [-1, 1] as const) {
+    addPart(group, new BoxGeometry(0.6, 0.06, 0.46), materials.enemyDark, `engine-grille-${side < 0 ? 'left' : 'right'}`, side * 0.46, 1.27, 1.1, true)
+  }
+
+  for (const side of [-1, 1] as const) {
+    const label = side < 0 ? 'left' : 'right'
+    const track = addPart(group, createTankTrackGeometry(), materials.track, `track-${label}`, side * 1.32, 0.42, 0, true)
+    track.rotation.y = Math.PI / 2
+    addPart(group, new BoxGeometry(0.58, 0.12, 2.86), hullMaterial, `fender-${label}`, side * 1.32, 0.82, 0, true)
+    for (let index = 0; index < 4; index += 1) {
+      const wheel = addPart(
+        group,
+        new CylinderGeometry(0.19, 0.19, 0.08, 10),
+        materials.cityConcrete,
+        `road-wheel-${label}-${index}`,
+        side * 1.585,
+        0.42,
+        -1.26 + index * 0.84,
+        true,
+      )
+      wheel.rotation.z = Math.PI / 2
+    }
+    const exhaust = addPart(group, new CylinderGeometry(0.095, 0.12, 0.48, 8), materials.enemyDark, `exhaust-${label}`, side * 0.76, 1.14, 1.48, true)
+    exhaust.rotation.x = Math.PI / 2
+    addPart(group, new BoxGeometry(0.28, 0.14, 0.1), accent, `headlight-${label}`, side * 0.72, 0.97, -1.6, true)
+    addPart(group, new BoxGeometry(0.18, 0.18, 0.22), materials.enemyDark, `tow-hook-${label}`, side * 0.96, 0.46, -1.6, true)
+  }
   addPart(group, new BoxGeometry(0.16, 0.14, 2.2), accent, 'accent-stripe-left', -0.72, 1.14, 0.1, true)
   addPart(group, new BoxGeometry(0.16, 0.14, 2.2), accent, 'accent-stripe-right', 0.72, 1.14, 0.1, true)
 
-  const turret = addPart(group, new CylinderGeometry(0.65, 0.8, 0.5, 8), hullMaterial, 'turret', 0, 1.35, 0.1, true)
-  turret.rotation.y = Math.PI / 8
-  const barrel = addPart(group, new CylinderGeometry(0.16, 0.18, 2.2, 8), materials.enemyDark, 'barrel', 0, 1.55, -1.35, true)
+  addPart(group, new CylinderGeometry(0.92, 1, 0.16, 12), materials.enemyDark, 'turret-ring', 0, 1.22, 0.18, true)
+  const turret = addPart(group, new CylinderGeometry(0.58, 0.78, 0.58, 12), hullMaterial, 'turret', 0, 1.48, 0.18, true)
+  turret.rotation.y = Math.PI / 12
+  addPart(group, new CylinderGeometry(0.24, 0.26, 0.08, 10), materials.enemyDark, 'turret-hatch', 0.08, 1.82, 0.12, true)
+  addPart(group, new CylinderGeometry(0.15, 0.17, 0.12, 8), materials.enemyDark, 'cupola', -0.28, 1.87, 0.02, true)
+  addPart(group, new BoxGeometry(0.68, 0.5, 0.45), materials.enemyDark, 'gun-mantlet', 0, 1.52, -0.78, true)
+  const barrel = addPart(group, new CylinderGeometry(0.11, 0.16, 2.25, 12), materials.enemyDark, 'barrel', 0, 1.52, -1.7, true)
   barrel.rotation.x = Math.PI / 2
+  const muzzle = addPart(group, new CylinderGeometry(0.18, 0.16, 0.32, 12), materials.enemyDark, 'muzzle-brake', 0, 1.52, -2.72, true)
+  muzzle.rotation.x = Math.PI / 2
+  const barrelBand = addPart(group, new CylinderGeometry(0.17, 0.17, 0.18, 12), accent, 'barrel-band', 0, 1.52, -2.2, true)
+  barrelBand.rotation.x = Math.PI / 2
+  addPart(group, new BoxGeometry(0.7, 0.32, 0.34), materials.enemyDark, 'turret-stowage', 0, 1.44, 0.92, true)
+  for (const side of [-1, 1] as const) {
+    const launcher = addPart(group, new BoxGeometry(0.16, 0.18, 0.34), materials.enemyDark, `smoke-launcher-${side < 0 ? 'left' : 'right'}`, side * 0.72, 1.48, -0.1, true)
+    launcher.rotation.y = side * 0.3
+  }
+  const antenna = addPart(group, new CylinderGeometry(0.025, 0.04, 0.9, 6), materials.enemyDark, 'antenna', -0.42, 2.25, 0.45, true)
+  antenna.rotation.z = -0.08
 
   const marker = new Group()
   marker.name = 'roof-marker'
-  marker.position.set(0, 1.68, 0.35)
+  marker.position.set(0, 1.94, 0.35)
   group.add(marker)
   if (isPlayer) {
     addPart(marker, new BoxGeometry(0.5, 0.1, 0.28), accent, 'roof-marker-chevron', 0, 0, 0, true)
@@ -95,7 +162,7 @@ export function buildTank(
     for (let index = 0; index < markerCount; index += 1) {
       addPart(
         marker,
-        new BoxGeometry(0.2, 0.14, 0.2),
+        new BoxGeometry(0.22, 0.14, 0.22),
         accent,
         `roof-marker-${index}`,
         (index - (markerCount - 1) / 2) * 0.34,

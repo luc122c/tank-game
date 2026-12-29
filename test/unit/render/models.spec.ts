@@ -63,6 +63,11 @@ it('builds a distinct low-poly tank for the player and each wingman within budge
     expect(countTriangles(tank)).toBeLessThanOrEqual(1500)
     assertFiniteBounds(tank)
     expect((tank.getObjectByName('hull') as Mesh).castShadow).toBe(true)
+    expect((tank.getObjectByName('track-left') as Mesh).geometry.type).toBe('ExtrudeGeometry')
+    expect((tank.getObjectByName('track-right') as Mesh).geometry.type).toBe('ExtrudeGeometry')
+    expect(tank.getObjectByName('turret-ring')).toBeTruthy()
+    expect(tank.getObjectByName('gun-mantlet')).toBeTruthy()
+    expect(tank.getObjectByName('muzzle-brake')).toBeTruthy()
   }
   expect(player.userData).toMatchObject({ variant: 'player', allyIndex: null, accentId: 'player-accent', markerCount: 0 })
   expect(allies.map((tank) => `${tank.userData.accentId}|${tank.userData.accentColor}`)).toHaveLength(3)
