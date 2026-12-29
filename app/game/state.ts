@@ -2,11 +2,26 @@ import { DEFAULT_TUNING, SIM_DT, SIM_HZ } from './config'
 import { WingmanController } from './ai'
 import { selectLockTarget } from './aiming'
 import { SeededRng } from './rng'
-import { phaseClearBonus, scoreForEnemyKill, timeBonusFor, winBonus } from './scoring'
+import {
+  phaseClearBonus,
+  scoreForBossDefeat,
+  scoreForEnemyKill,
+  scoreForHeroBuildingCollapse,
+  scoreForPropDestruction,
+  timeBonusFor,
+  winBonus,
+} from './scoring'
 import { applyPickup } from './weapons'
 import { stepTankMovement } from './systems/movement'
 import { SwarmDirector } from './systems/swarm'
 import type { SwarmEnemy } from './systems/swarm'
+import { BossDirector } from './systems/bosses'
+import {
+  createDestructibleSnapshots,
+  distanceToDestructible,
+  getDestructibleDef,
+  isPointInDestructible,
+} from './systems/destruction'
 import type {
   DeepPartial,
   DestructibleSnapshot,
@@ -279,12 +294,14 @@ export class GameSim {
   private destructibles: DestructibleSnapshot[] = []
   private hazards: HazardSnapshot[] = []
   private swarm: SwarmDirector | null = null
+  private boss: BossDirector | null = null
+  private bossEscalated = false
+  private bossThresholdsDropped = new Set<number>()
   private kills = 0
   private deaths = 0
   private allyDeaths = 0
   private phaseKills = 0
   private nextMilestoneIndex = 0
-  private bossHp: number | null = null
   private nextProjectileNumber = 1
   private nextPickupNumber = 1
 
@@ -300,7 +317,7 @@ export class GameSim {
     this.wingman = new WingmanController({ tuning: this.tuning, rng: this.rng })
     this.participantControls = new Map(options.participants.map((participant) => [participant.id, participant.control]))
     this.tanks = this.seedTanks(options.participants)
-    this.destructibles = this.seedDestructibles()
+    this.destructibles = createDestructibleSnapshots(this.level)
     this.enterPhaseIntro()
   }
 
@@ -342,30 +359,6 @@ export class GameSim {
     }
   }
 
-  private seedDestructibles(): DestructibleSnapshot[] {
-    const props = this.level.props.map((prop, index): DestructibleSnapshot => ({
-      id: prop.id,
-      kind: 'prop',
-      defIndex: index,
-      x: prop.x,
-      z: prop.z,
-      hp: prop.hp,
-      maxHp: prop.hp,
-      destroyed: false,
-    }))
-    const buildings = this.level.heroBuildings.map((building, index): DestructibleSnapshot => ({
-      id: building.id,
-      kind: 'hero-building',
-      defIndex: index,
-      x: building.x,
-      z: building.z,
-      hp: building.hp,
-      maxHp: building.hp,
-      destroyed: false,
-    }))
-    return [...props, ...buildings]
-  }
-
   private currentPhase(): PhaseDefinition {
     return this.level.phases[this.phaseIndex]!
   }
@@ -377,15 +370,46 @@ export class GameSim {
     this.introAnnounced = false
     this.timerTicks = phase.timerSec * SIM_HZ
     this.swarm = null
+    this.boss = null
+    this.hazards = []
   }
 
-  private enterPlayingPhase(): void {
+  private enterPlayingPhase(events: SimEvent[]): void {
     const phase = this.currentPhase()
     this.phaseStage = 'playing'
     this.timerTicks = phase.timerSec * SIM_HZ
     this.phaseKills = 0
     this.nextMilestoneIndex = 0
-    this.swarm = phase.spawn.type === 'swarm' ? new SwarmDirector(phase.spawn, this.quality) : null
+    this.swarm = null
+    this.boss = null
+    this.bossEscalated = false
+    this.bossThresholdsDropped.clear()
+    this.hazards = []
+    events.push({
+      type: 'phase-started',
+      phaseIndex: this.phaseIndex,
+      phaseId: phase.id,
+      timerTicks: this.timerTicks,
+    })
+    if (phase.spawn.type === 'swarm') {
+      this.swarm = new SwarmDirector(phase.spawn, this.quality)
+      return
+    }
+    const bossKind = phase.spawn.bossKind
+    const objective = phase.objectives.find(
+      (candidate): candidate is Extract<ObjectiveDef, { type: 'defeat-boss' }> =>
+        candidate.type === 'defeat-boss' && candidate.bossKind === bossKind,
+    ) ?? phase.objectives.find(
+      (candidate): candidate is Extract<ObjectiveDef, { type: 'defeat-boss' }> => candidate.type === 'defeat-boss',
+    )
+    this.boss = new BossDirector({
+      id: `boss-${this.phaseIndex}`,
+      kind: bossKind,
+      hp: objective?.hp ?? 1,
+      start: phase.spawn.start,
+      tuning: this.tuning,
+    })
+    this.spawnPickup('siege-rocket', phase.spawn.start.x, phase.spawn.start.z, events)
   }
 
   private phaseIntroEvent(): PhaseIntroEvent {
@@ -412,7 +436,8 @@ export class GameSim {
       (candidate): candidate is Extract<ObjectiveDef, { type: 'defeat-boss' }> => candidate.type === 'defeat-boss',
     )
     if (!objective) return { hp: null, maxHp: null }
-    return { hp: this.bossHp ?? objective.hp, maxHp: objective.hp }
+    if (this.boss) return { hp: this.boss.hp, maxHp: this.boss.maxHp }
+    return { hp: objective.hp, maxHp: objective.hp }
   }
 
   private snapshotPhase(): SimPhase {
@@ -478,6 +503,19 @@ export class GameSim {
     }
   }
 
+  private allEnemySnapshots(): EnemySnapshot[] {
+    const snapshots = this.enemies.map((enemy) => this.enemySnapshot(enemy))
+    if (this.boss?.alive) snapshots.push(this.boss.snapshot())
+    return snapshots
+  }
+
+  private findLiveEnemy(id: string): EnemySnapshot | undefined {
+    const swarmEnemy = this.enemies.find((enemy) => enemy.id === id && enemy.alive)
+    if (swarmEnemy) return this.enemySnapshot(swarmEnemy)
+    if (this.boss?.alive && this.boss.id === id) return this.boss.snapshot()
+    return undefined
+  }
+
   protected resolveCommands(commands: Readonly<Record<string, InputCommand>>): Readonly<Record<string, InputCommand>> {
     const resolved: Record<string, InputCommand> = {}
     const player = this.tanks.find((tank) => tank.role === 'player')!
@@ -495,7 +533,7 @@ export class GameSim {
           tank: this.tankSnapshot(tank),
           player: playerSnapshot,
           tanks: snapshotTanks,
-          enemies: this.enemies,
+          enemies: this.allEnemySnapshots(),
           hazards: this.hazards,
           arena: { width: this.level.arena.width, depth: this.level.arena.depth },
           tick: this.tick,
@@ -518,13 +556,7 @@ export class GameSim {
       }
       this.introTicks -= 1
       if (this.introTicks <= 0) {
-        this.enterPlayingPhase()
-        events.push({
-          type: 'phase-started',
-          phaseIndex: this.phaseIndex,
-          phaseId: this.currentPhase().id,
-          timerTicks: this.timerTicks,
-        })
+        this.enterPlayingPhase(events)
       }
       return events
     }
@@ -548,8 +580,10 @@ export class GameSim {
       return events
     }
 
-    // Fixed order: timers/respawn -> command resolution (AI fill in Task 7B) -> movement -> aiming ->
-    // firing -> projectiles -> swarm/enemies -> pickups -> objective completion.
+    // Fixed deterministic tick order: (1) timers/invulnerability/cooldowns/respawns -> (2) command resolution
+    // (missing AI participants filled by WingmanController) -> (3) movement -> (4) aiming/locks -> (5) tank firing
+    // -> (6) projectile movement/hits (enemies, boss, destructibles) -> (7) boss attack state machine + hazards
+    // -> (8) swarm spawning/enemy attacks -> (9) pickups (TTL + local-human collection) -> (10) objectives/phase clear.
     this.updateTankTimers(events)
     const resolved = this.resolveCommands(commands)
 
@@ -578,6 +612,7 @@ export class GameSim {
     }
 
     this.updateProjectiles(events)
+    this.updateBoss(events)
     this.updateSwarm(events)
     this.updatePickups(events)
     this.checkObjectives(events)
@@ -652,7 +687,7 @@ export class GameSim {
       }
       const next = selectLockTarget({
         tank: this.tankSnapshot(tank),
-        enemies: this.enemies,
+        enemies: this.allEnemySnapshots(),
         currentId: tank.lockTargetId,
         tuning: this.tuning,
       })
@@ -672,9 +707,7 @@ export class GameSim {
     }
     const weapon: WeaponId = tank.weapon
     const spec = this.tuning.weapons[weapon]
-    const target = tank.lockTargetId !== null
-      ? this.enemies.find((enemy) => enemy.id === tank.lockTargetId && enemy.alive)
-      : undefined
+    const target = tank.lockTargetId !== null ? this.findLiveEnemy(tank.lockTargetId) : undefined
     let dirX = Math.sin(tank.heading)
     let dirZ = -Math.cos(tank.heading)
     if (target) {
@@ -792,16 +825,81 @@ export class GameSim {
     events.push({ type: 'pickup-spawned', id, kind, x, z })
   }
 
-  private hitEnemyWithProjectile(projectile: InternalProjectile, target: SwarmEnemy, events: SimEvent[]): void {
+  private applyExplosion(
+    x: number,
+    y: number,
+    z: number,
+    radius: number,
+    damage: number,
+    events: SimEvent[],
+    excludeId?: string,
+  ): void {
+    events.push({ type: 'explosion', x, y, z, radius })
+    const targets = this.allEnemySnapshots().filter(
+      (enemy) => enemy.alive && enemy.id !== excludeId && Math.hypot(enemy.x - x, enemy.z - z) <= radius,
+    )
+    for (const target of targets) this.damageEnemyById(target.id, damage, events)
+    this.damageDestructiblesInRadius(x, z, radius, damage, events)
+  }
+
+  private damageEnemyById(id: string, damage: number, events: SimEvent[], staggerTicks = 0): void {
+    if (this.boss && this.boss.id === id) {
+      this.damageBoss(damage, events, staggerTicks)
+      return
+    }
+    const enemy = this.enemies.find((candidate) => candidate.id === id && candidate.alive)
+    if (enemy) this.damageEnemy(enemy, damage, events)
+  }
+
+  private damageBoss(amount: number, events: SimEvent[], staggerTicks = 0): void {
+    const boss = this.boss
+    if (!boss || !boss.alive || amount <= 0) return
+    const prevFraction = boss.hp / boss.maxHp
+    boss.applyDamage(amount)
+    const newFraction = boss.hp / boss.maxHp
+
+    if (boss.alive && staggerTicks > 0) {
+      boss.stagger(staggerTicks)
+      events.push({ type: 'boss-staggered', id: boss.id, ticks: staggerTicks })
+      this.hazards = boss.hazardSnapshots
+    }
+
+    const phase = this.currentPhase()
+    for (const objective of phase.objectives) {
+      if (objective.type !== 'defeat-boss' || objective.bossKind !== boss.kind) continue
+      const threshold = objective.escalateAtHpFraction
+      if (threshold !== undefined && !this.bossEscalated && prevFraction > threshold && newFraction <= threshold + 1e-9) {
+        this.bossEscalated = true
+        boss.enterPhaseTwo()
+        if (objective.onEscalate) this.applyPhaseEffects(objective.onEscalate, events)
+      }
+      break
+    }
+
+    if (boss.alive) {
+      const thresholds = boss.kind === 'mini-boss'
+        ? this.tuning.miniBoss.pickupThresholds
+        : this.tuning.boss.pickupThresholds
+      for (const threshold of thresholds) {
+        if (this.bossThresholdsDropped.has(threshold)) continue
+        if (newFraction <= threshold + 1e-9) {
+          this.bossThresholdsDropped.add(threshold)
+          this.spawnPickup('siege-rocket', boss.x, boss.z, events)
+        }
+      }
+    } else {
+      this.score += scoreForBossDefeat(boss.kind)
+      events.push({ type: 'explosion', x: boss.x, y: Math.min(boss.aimHeight, 3), z: boss.z, radius: 8 })
+      this.hazards = []
+    }
+  }
+
+  private hitEnemyWithProjectile(projectile: InternalProjectile, target: EnemySnapshot, events: SimEvent[]): void {
     projectile.x = target.x
     projectile.z = target.z
-    this.damageEnemy(target, projectile.damage, events)
+    this.damageEnemyById(target.id, projectile.damage, events, projectile.staggerTicks)
     if (projectile.splashRadius > 0) {
-      events.push({ type: 'explosion', x: projectile.x, y: projectile.y, z: projectile.z, radius: projectile.splashRadius })
-      const splashTargets = this.enemies.filter(
-        (enemy) => enemy.alive && enemy !== target && Math.hypot(enemy.x - projectile.x, enemy.z - projectile.z) <= projectile.splashRadius,
-      )
-      for (const enemy of splashTargets) this.damageEnemy(enemy, projectile.damage, events)
+      this.applyExplosion(projectile.x, projectile.y, projectile.z, projectile.splashRadius, projectile.damage, events, target.id)
     }
   }
 
@@ -817,9 +915,7 @@ export class GameSim {
       const step = projectile.speed * SIM_DT
 
       if (projectile.ownerKind === 'tank') {
-        const target = projectile.targetId !== null
-          ? this.enemies.find((enemy) => enemy.id === projectile.targetId && enemy.alive)
-          : undefined
+        const target = projectile.targetId !== null ? this.findLiveEnemy(projectile.targetId) : undefined
         if (target) {
           const dx = target.x - projectile.x
           const dz = target.z - projectile.z
@@ -838,6 +934,15 @@ export class GameSim {
         projectile.x += projectile.dirX * step
         projectile.z += projectile.dirZ * step
         if (this.isOutsideArena(projectile.x, projectile.z)) continue
+        const blockingDestructible = this.findDestructibleAt(projectile.x, projectile.z)
+        if (blockingDestructible) {
+          if (projectile.splashRadius > 0) {
+            this.applyExplosion(projectile.x, projectile.y, projectile.z, projectile.splashRadius, projectile.damage, events)
+          } else {
+            this.damageDestructible(blockingDestructible, projectile.damage, events)
+          }
+          continue
+        }
         remaining.push(projectile)
       } else {
         projectile.x += projectile.dirX * step
@@ -859,6 +964,96 @@ export class GameSim {
       }
     }
     this.projectiles = remaining
+  }
+
+  private updateBoss(events: SimEvent[]): void {
+    if (!this.boss) {
+      this.hazards = []
+      return
+    }
+    this.boss.update({
+      tanks: this.tanks.map((tank) => this.tankSnapshot(tank)),
+      arena: { width: this.level.arena.width, depth: this.level.arena.depth },
+      rng: this.rng,
+      events,
+      damageTank: (participantId, damage) => this.damageTank(participantId, damage, events),
+    })
+    this.hazards = this.boss.hazardSnapshots
+  }
+
+  private damageDestructible(destructible: DestructibleSnapshot, damage: number, events: SimEvent[]): void {
+    if (destructible.destroyed || damage <= 0) return
+    const def = getDestructibleDef(this.level, destructible)
+    if (!def) return
+    if (destructible.kind === 'prop') {
+      destructible.hp = Math.max(0, destructible.hp - damage)
+      if (destructible.hp <= 0) {
+        destructible.hp = 0
+        destructible.destroyed = true
+        const points = scoreForPropDestruction()
+        this.score += points
+        events.push({
+          type: 'prop-destroyed',
+          id: destructible.id,
+          defIndex: destructible.defIndex,
+          x: destructible.x,
+          z: destructible.z,
+          points,
+        })
+      }
+      return
+    }
+    if (def.kind === 'hero-building' && def.def.collapse === 'on-damage') {
+      destructible.hp = Math.max(0, destructible.hp - damage)
+      if (destructible.hp <= 0) this.collapseBuilding(destructible.defIndex, events)
+    }
+  }
+
+  private collapseBuilding(buildingIndex: number, events: SimEvent[]): void {
+    const building = this.destructibles.find(
+      (destructible) => destructible.kind === 'hero-building' && destructible.defIndex === buildingIndex,
+    )
+    if (!building || building.destroyed) return
+    building.hp = 0
+    building.destroyed = true
+    const points = scoreForHeroBuildingCollapse()
+    this.score += points
+    events.push({
+      type: 'building-collapsed',
+      id: building.id,
+      defIndex: buildingIndex,
+      x: building.x,
+      z: building.z,
+      points,
+    })
+  }
+
+  private applyPhaseEffects(effects: PhaseEffect[], events: SimEvent[]): void {
+    for (const effect of effects) {
+      if (effect.type === 'collapse-hero-building') {
+        this.collapseBuilding(effect.buildingIndex, events)
+      }
+    }
+  }
+
+  private findDestructibleAt(x: number, z: number): DestructibleSnapshot | null {
+    for (const destructible of this.destructibles) {
+      if (destructible.destroyed) continue
+      const def = getDestructibleDef(this.level, destructible)
+      if (def && isPointInDestructible(destructible, def, x, z, 0.25)) return destructible
+    }
+    return null
+  }
+
+  private damageDestructiblesInRadius(x: number, z: number, radius: number, damage: number, events: SimEvent[]): void {
+    for (const destructible of [...this.destructibles]) {
+      if (destructible.destroyed) continue
+      const def = getDestructibleDef(this.level, destructible)
+      if (!def) continue
+      if (distanceToDestructible(destructible, def, x, z) <= radius) {
+        this.damageDestructible(destructible, damage, events)
+      }
+    }
   }
 
   private updateSwarm(events: SimEvent[]): void {
@@ -908,8 +1103,11 @@ export class GameSim {
           break
         }
       } else if (objective.type === 'defeat-boss') {
-        allMet = false
-        break
+        const defeated = this.boss !== null && this.boss.kind === objective.bossKind && !this.boss.alive
+        if (!defeated) {
+          allMet = false
+          break
+        }
       }
     }
     if (allMet) this.completePhase(events)
@@ -918,6 +1116,7 @@ export class GameSim {
   protected completePhase(events: SimEvent[]): void {
     if (this.ended) return
     const phase = this.currentPhase()
+    this.applyPhaseEffects(phase.onClear, events)
     const isFinal = this.phaseIndex >= this.level.phases.length - 1
     const timeBonus = timeBonusFor(this.timerTicks)
     const clearBonus = phaseClearBonus(isFinal)
@@ -936,8 +1135,10 @@ export class GameSim {
     this.pickups = []
     this.hazards = []
     this.swarm = null
+    this.boss = null
+    this.bossEscalated = false
+    this.bossThresholdsDropped.clear()
     this.resetTanks()
-    this.bossHp = null
     this.phaseKills = 0
     this.nextMilestoneIndex = 0
 
@@ -984,7 +1185,7 @@ export class GameSim {
       phaseIndex: this.phaseIndex,
       phase: this.snapshotPhase(),
       tanks: this.tanks.map((tank) => this.tankSnapshot(tank)),
-      enemies: this.enemies.map((enemy) => this.enemySnapshot(enemy)),
+      enemies: this.allEnemySnapshots(),
       projectiles: this.projectiles.map((projectile) => this.projectileSnapshot(projectile)),
       pickups: this.pickups.map((pickup) => ({ ...pickup })),
       destructibles: this.destructibles.map((destructible) => ({ ...destructible })),

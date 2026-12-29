@@ -189,7 +189,7 @@ export type TuningConfig = {
     aimHeight: number
     moveSpeed: number
     attackIntervalTicks: number
-    sweep: { windupTicks: number; activeTicks: number; range: number; halfAngleRad: number; damage: number }
+    sweep: { windupTicks: number; activeTicks: number; range: number; radius: number; halfAngleRad: number; damage: number }
     rubble: { windupTicks: number; radius: number; damage: number; circles: number; spread: number }
     stomp: { windupTicks: number; radius: number; damage: number }
     pickupThresholds: number[]
@@ -453,6 +453,30 @@ export type LockChangedEvent = {
   targetId: EntityId | null
 }
 
+export type PropDestroyedEvent = {
+  type: 'prop-destroyed'
+  id: string
+  defIndex: number
+  x: number
+  z: number
+  points: number
+}
+
+export type BuildingCollapsedEvent = {
+  type: 'building-collapsed'
+  id: string
+  defIndex: number
+  x: number
+  z: number
+  points: number
+}
+
+export type BossStaggeredEvent = {
+  type: 'boss-staggered'
+  id: string
+  ticks: number
+}
+
 export type SimEvent =
   | PhaseIntroEvent
   | PhaseStartedEvent
@@ -467,3 +491,6 @@ export type SimEvent =
   | TankDestroyedEvent
   | TankRespawnedEvent
   | LockChangedEvent
+  | PropDestroyedEvent
+  | BuildingCollapsedEvent
+  | BossStaggeredEvent
