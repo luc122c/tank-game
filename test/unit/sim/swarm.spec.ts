@@ -176,6 +176,36 @@ it('spawns exactly quotaByKind total enemies with the configured active cap and 
   expect(enemies).toHaveLength(0)
 })
 
+it('spreads perch spawns away from identical fixed corner points inside the arena', () => {
+  const spawn = {
+    type: 'swarm' as const,
+    quotaByKind: { skitter: 0, perch: 2 },
+    volatileChance: 0,
+    activeCap: { high: 2, low: 2 },
+    spawnIntervalTicks: 1,
+  }
+  const director = new SwarmDirector(spawn, 'high')
+  const rng = new SeededRng(7)
+  const level = makeTestLevel({ arena: { width: 60, depth: 50 } })
+  const enemies: SwarmEnemy[] = []
+  const spawned: SwarmEnemy[] = []
+  for (let tick = 0; tick < 10; tick += 1) {
+    director.stepSpawn({ enemies, rng, level, tuning: DEFAULT_TUNING })
+    while (enemies.length > 0) spawned.push(enemies.pop()!)
+  }
+  const perches = spawned.filter((enemy) => enemy.kind === 'perch')
+  expect(perches).toHaveLength(2)
+  const basePoints = [[-20, -15], [20, -15], [-20, 15], [20, 15]]
+  for (const perch of perches) {
+    expect(Number.isFinite(perch.x)).toBe(true)
+    expect(Number.isFinite(perch.z)).toBe(true)
+    expect(Math.abs(perch.x)).toBeLessThanOrEqual(29)
+    expect(Math.abs(perch.z)).toBeLessThanOrEqual(24)
+    expect(basePoints.some(([x, z]) => Math.abs(perch.x - x!) < 1e-6 && Math.abs(perch.z - z!) < 1e-6)).toBe(false)
+  }
+  expect(perches[0]!.x !== perches[1]!.x || perches[0]!.z !== perches[1]!.z).toBe(true)
+})
+
 it('emits an enemy-attack event for Perch shots', () => {
   const sim = makeSwarmSim({
     phase: {

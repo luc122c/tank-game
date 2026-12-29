@@ -1260,6 +1260,7 @@ export class GameSim {
     if (!isFinal) {
       this.phaseIndex += 1
       this.enterPhaseIntro()
+      this.introAnnounced = true
       events.push(this.phaseIntroEvent())
     } else {
       this.score += winBonus()

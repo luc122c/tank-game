@@ -162,6 +162,8 @@ it('clears a non-final phase with time and clear bonuses, resetting tanks and ad
   expect(snapshot.enemies).toEqual([])
   expect(snapshot.projectiles).toEqual([])
   expect(snapshot.pickups).toEqual([])
+  const duringIntro = sim.step()
+  expect(duringIntro.some((event) => event.type === 'phase-intro')).toBe(false)
 })
 
 it('clears the final phase with no clear bonus, adds the win bonus and ends the run as a win', () => {

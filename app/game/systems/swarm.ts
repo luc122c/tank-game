@@ -46,7 +46,15 @@ function perchSpawnPosition(rng: SeededRng, arena: { width: number; depth: numbe
     { x: -halfW + padX, z: halfD - padZ },
     { x: halfW - padX, z: halfD - padZ },
   ]
-  return points[rng.int(0, points.length)]!
+  const point = points[rng.int(0, points.length)]!
+  const angle = rng.nextFloat() * Math.PI * 2
+  const radius = 0.5 + rng.nextFloat() * 1
+  const limitX = Math.max(1, halfW - 1)
+  const limitZ = Math.max(1, halfD - 1)
+  return {
+    x: Math.max(-limitX, Math.min(limitX, point.x + Math.cos(angle) * radius)),
+    z: Math.max(-limitZ, Math.min(limitZ, point.z + Math.sin(angle) * radius)),
+  }
 }
 
 function detourSideBias(id: string): number {
