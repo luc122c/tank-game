@@ -8,7 +8,7 @@ Checked 2026-12-28 against npm registry metadata (`npm view <package> version li
 | `vue` | 3.5.48 | MIT | Component layer for pages, menus and HUD overlays |
 | `three` | 0.188.0 | MIT | WebGL 3D rendering for the game |
 | `vite` | 8.4.6 | MIT | Dev server and bundler used by Nuxt |
-| `typescript` | 7.1.2 | Apache-2.0 | Type checking for app and game code |
+| `typescript` | 6.0.3 | Apache-2.0 | Type checking for app and game code (7.x native compiler not yet supported by vue-tsc 3.4.5) |
 | `vue-tsc` | 3.4.5 | MIT | Type-check CLI used by `nuxt typecheck` (dev dependency) |
 | `@types/node` | 26.6.12 | MIT | Node type definitions for config/tests (dev dependency) |
 | `pinia` | 4.1.1 | MIT | Optional state store; **not required for the first version** |

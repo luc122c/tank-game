@@ -1,0 +1,16 @@
+export default defineNuxtConfig({
+  compatibilityDate: '2026-12-28',
+  modules: ['@vueuse/nuxt', '@nuxt/test-utils/module'],
+  css: ['~/assets/css/main.css'],
+  devtools: { enabled: false },
+  app: {
+    head: {
+      htmlAttrs: { lang: 'en' },
+      title: 'tank-game',
+      viewport: 'width=device-width, initial-scale=1, viewport-fit=cover',
+      meta: [
+        { name: 'description', content: 'An original browser tank game: a four-tank PvE squad fights through a city arena.' },
+      ],
+    },
+  },
+})

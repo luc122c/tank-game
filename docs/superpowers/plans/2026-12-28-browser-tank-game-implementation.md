@@ -6,7 +6,7 @@
 
 **Architecture:** Nuxt 4/Vue 3 renders static content pages and game overlays; a lazily loaded client-only Three.js stage renders a deterministic, framework-agnostic TypeScript game simulation. Vue never runs the game loop. Levels, phases and modes are data definitions; the simulation takes per-participant input commands and emits plain-data snapshots/events for rendering, HUD, audio and results.
 
-**Tech Stack:** Nuxt 4.7, Vue 3.5, Three.js 0.188, TypeScript 7.1, Vite 8.4, VueUse 15.1, Vitest 5.1, `@nuxt/test-utils` 4.5, `@vue/test-utils` 2.6, `happy-dom` 21.
+**Tech Stack:** Nuxt 4.7, Vue 3.5, Three.js 0.188, TypeScript 6.0, Vite 8.4, VueUse 15.1, Vitest 5.1, `@nuxt/test-utils` 4.5, `@vue/test-utils` 2.6, `happy-dom` 21.
 
 **Spec:** `docs/superpowers/specs/2026-12-28-browser-tank-game-design.md`
 
@@ -100,7 +100,7 @@ Run:
 git init
 npm init -y
 npm install nuxt@^4.7.1 vue@^3.5.48 three@^0.188.0 @vueuse/core@^15.1.0 @vueuse/nuxt@^15.1.0
-npm install -D vitest@^5.1.2 @nuxt/test-utils@^4.5.0 @vue/test-utils@^2.6.0 happy-dom@^21.0.4 typescript@^7.1.2 @types/node vue-tsc@^3.4.5
+npm install -D vitest@^5.1.2 @nuxt/test-utils@^4.5.0 @vue/test-utils@^2.6.0 happy-dom@^21.0.4 typescript@^6.0.3 @types/node vue-tsc@^3.4.5
 ```
 Set `"type": "module"` and the scripts above in `package.json`. Add `.gitignore` entries for `node_modules`, `.nuxt`, `.output`, `dist`, `.env`, `.DS_Store`.
 
@@ -231,7 +231,7 @@ it('defines the three-phase city run', () => {
 **Interfaces:**
 - `CreditCategory = 'original' | 'library' | 'service' | 'model' | 'texture' | 'audio' | 'font-ui'`; (`service` is for self-hosted Umami/GlitchTip/PostgreSQL/Caddy added in Tasks 15–16 and shown in a "Self-hosted services" section of `/licences`.) `CreditEntry = { id; category; title; creator?; sourceUrl?; licence; licenceUrl; changes?; usedIn?: string[]; attributionText?; buildOnly?: boolean; localPath?: string }`.
 - `CREDITS: CreditEntry[]`; `validateCredits(entries, opts?: { requireAttribution?: boolean; fileExists?: (localPath: string) => boolean }): string[]` returns error strings (duplicate/malformed id, empty title/licence/licenceUrl, CC-BY without attribution text, buildOnly marked shipped, missing `localPath`/missing file). `app/utils/credits.ts` stays browser-safe: no `node:fs` import; tests inject `fileExists`.
-- Initial CREDITS: original work entries (code MIT, original assets CC BY 4.0), libraries (Nuxt, Vue, Three.js, Vite, TypeScript build-only 7.1.2, `vue-tsc` build-only 3.4.5, `@types/node` build-only 26.6.12, VueUse core/nuxt 15.1.0, Vitest 5.1.2, `@nuxt/test-utils` 4.5.0, `@vue/test-utils` 2.6.0, `happy-dom` 21.0.4) with the checked MIT/Apache-2.0 licences from the spec/framework licence notes.
+- Initial CREDITS: original work entries (code MIT, original assets CC BY 4.0), libraries (Nuxt, Vue, Three.js, Vite, TypeScript build-only 6.0.3, `vue-tsc` build-only 3.4.5, `@types/node` build-only 26.6.12, VueUse core/nuxt 15.1.0, Vitest 5.1.2, `@nuxt/test-utils` 4.5.0, `@vue/test-utils` 2.6.0, `happy-dom` 21.0.4) with the checked MIT/Apache-2.0 licences from the spec/framework licence notes.
 
 - [ ] **Step 1: Write failing unit and Nuxt tests**
 
