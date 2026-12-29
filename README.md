@@ -48,6 +48,8 @@ Deployment uses **Cloudflare Workers Builds** Git integration (no GitHub Actions
 
 Workers Builds installs dependencies, runs the build command, then the deploy command (using the Wrangler version in `package.json`). For manual local deployment run `npx wrangler login` once, then `npm run deploy:cloudflare`. After the first deploy, attach a custom domain/route to the Worker in the Cloudflare dashboard. `.github/workflows/ci.yml` remains as the PR/main test, typecheck, generated-build and `wrangler deploy --dry-run` check.
 
+Recommended **Settings → Build → Build watch paths**: include `*` and exclude `docs/*, research/*, test/*, scripts/*, .github/*, .superpowers/*, README.md, .env.example, vitest.config.ts` so docs/test-only pushes don't redeploy the site. Keep `app/*`, `public/*`, `nuxt.config.ts`, `package.json`, `package-lock.json`, `tsconfig.json` and `wrangler.jsonc` watched.
+
 Use `/play?renderer=webgl` to force the WebGL 2 fallback for QA. Dev/test defaults leave the Umami tracker unconfigured, so no analytics or error-report requests are made. `.env.example` documents the public `NUXT_PUBLIC_*` build variables; the same values are configured in Cloudflare Workers Builds for deploys.
 
 ## Repository layout
