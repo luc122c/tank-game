@@ -280,6 +280,7 @@ export type ProjectileSnapshot = {
   x: number
   y: number
   z: number
+  heading: number
   targetId: EntityId | null
 }
 

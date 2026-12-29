@@ -46,7 +46,7 @@ Purpose: keep open bugs/requests visible if the working session is compacted. Fi
 - **Next step:** Raise `pickupShell` opacity to a visible-but-transparent value (target ~`0.16`) and update the test assertion.
 
 ### KI-006 — Rotary/Siege projectiles do not face firing direction
-- **Status:** Open
+- **Status:** Fixed
 - **Area:** Weapon/projectile rendering
 - **Evidence:** Rotary shot and Siege Rocket projectiles appear sideways/backwards relative to travel, like a 90-degree rotation error.
 - **Root cause:** Projectile snapshots carry no direction; renderer only sets projectile position, and Siege Rocket cone is rotated toward `+Z` instead of the model forward `-Z`.

@@ -588,6 +588,7 @@ export class GameRenderer implements RuntimeRenderer {
         this.projectileObjects.set(projectile.id, object)
       }
       object.position.set(projectile.x, projectile.y, projectile.z)
+      object.rotation.y = -projectile.heading
     }
     for (const [id, object] of this.projectileObjects) {
       if (seen.has(id)) continue

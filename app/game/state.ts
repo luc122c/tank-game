@@ -68,7 +68,7 @@ type InternalTank = TankSnapshot & {
   fireCooldownTicks: number
 }
 
-type InternalProjectile = ProjectileSnapshot & {
+type InternalProjectile = Omit<ProjectileSnapshot, 'heading'> & {
   speed: number
   dirX: number
   dirZ: number
@@ -500,6 +500,7 @@ export class GameSim {
       x: projectile.x,
       y: projectile.y,
       z: projectile.z,
+      heading: Math.atan2(projectile.dirX, -projectile.dirZ),
       targetId: projectile.targetId,
     }
   }

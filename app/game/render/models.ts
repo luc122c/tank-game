@@ -421,7 +421,8 @@ export function buildProjectile(kind: WeaponId | 'enemy', materials: GameMateria
   group.userData = { role: 'projectile', kind }
   const material = kind === 'enemy' ? materials.projectileEnemy : materials.projectilePlayer
   if (kind === 'siege-rocket') {
-    addPart(group, new ConeGeometry(0.22, 0.9, 6), material, 'rocket-body', 0, 0, 0).rotation.x = Math.PI / 2
+    // Model forward is -Z; point the cone nose along the projectile heading.
+    addPart(group, new ConeGeometry(0.22, 0.9, 6), material, 'rocket-body', 0, 0, 0).rotation.x = -Math.PI / 2
   } else if (kind === 'rotary') {
     addPart(group, new BoxGeometry(0.16, 0.16, 0.5), material, 'rotary-shot')
   } else if (kind === 'enemy') {

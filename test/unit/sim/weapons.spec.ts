@@ -70,6 +70,17 @@ it('fires the cannon on a 20-tick cadence while Fire is held and never without F
   expect(sim.getSnapshot().tanks[0]).toMatchObject({ weapon: 'cannon', ammo: null })
 })
 
+it('snapshots projectiles with a heading aligned to the firing direction', () => {
+  const sim = makeSim()
+  startPlaying(sim)
+  const RIGHT: InputCommand = { ...NONE, right: true }
+  for (let tick = 0; tick < 30; tick += 1) sim.step({ p0: RIGHT })
+  sim.step({ p0: FIRE })
+  const projectile = sim.getSnapshot().projectiles[0]
+  expect(projectile).toBeTruthy()
+  expect(projectile!.heading).toBeCloseTo(Math.PI / 4, 5)
+})
+
 it('applies pickup effects: replacement, same-type ammo add and capped heal', () => {
   const target = { hp: 90, maxHp: 100, weapon: 'cannon' as const, ammo: null as number | null }
   applyPickup(target, 'rotary', DEFAULT_TUNING)

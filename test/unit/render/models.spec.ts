@@ -179,6 +179,9 @@ it('builds low-poly drones, bosses, buildings, props, pickups and projectiles wi
     expect(projectile.userData).toMatchObject({ role: 'projectile', kind })
     expect(countTriangles(projectile)).toBeGreaterThan(0)
     assertFiniteBounds(projectile)
+    if (kind === 'siege-rocket') {
+      expect((projectile.getObjectByName('rocket-body') as Mesh).rotation.x).toBeCloseTo(-Math.PI / 2)
+    }
   }
 
   const heroBuilding = buildHeroBuilding(0)
