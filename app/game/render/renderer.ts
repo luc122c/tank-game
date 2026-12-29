@@ -696,6 +696,9 @@ export class GameRenderer implements RuntimeRenderer {
   reset(): void {
     this.collapsedBuildings.clear()
     this.city?.reset()
+    this.fx?.reset()
+    this.latestSnapshot = null
+    this.cameraReady = false
   }
 
   resize(width: number, height: number, dpr: number): void {

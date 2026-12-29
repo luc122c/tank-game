@@ -106,13 +106,14 @@ async function createGame(): Promise<void> {
     import('~/game/render/renderer'),
     import('~/game/audio'),
   ])
+  if (destroyed) return
   const forceWebGL = isForcedWebGL(route.query as unknown as Record<string, unknown>)
   const adapters: RuntimeAdapters = {
     createRenderer: (targetCanvas, opts) => new GameRenderer(targetCanvas, { ...opts, forceWebGL }),
     createAudio: () => new AudioManager(),
   }
   const quality = currentQuality()
-  game = new GameCtor({
+  const nextGame = new GameCtor({
     canvas,
     quality,
     reducedMotion: settings.value.reducedMotion,
@@ -150,6 +151,11 @@ async function createGame(): Promise<void> {
       },
     },
   })
+  if (destroyed) {
+    nextGame.destroy()
+    return
+  }
+  game = nextGame
 }
 
 async function handleResult(summary: RunSummary): Promise<void> {
@@ -186,7 +192,14 @@ async function prepareGame(): Promise<void> {
   loadingProgress.value = null
   try {
     if (!game) await createGame()
-    await game!.prepare()
+    if (destroyed || !game) {
+      if (game && !destroyed) {
+        game.destroy()
+        game = null
+      }
+      return
+    }
+    await game.prepare()
     if (destroyed) return
     resizeGame()
     state.value = 'start'

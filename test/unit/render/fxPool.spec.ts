@@ -99,3 +99,22 @@ it('spawns pooled FX, expires them, respects reduced motion for shake and rebuil
   fx.dispose()
   expect(fx.group.parent).toBeNull()
 })
+
+it('resets active effects, shake and visibility without disposing the pools', () => {
+  const scene = new Scene()
+  const fx = new FxSystem(scene, { quality: 'high', reducedMotion: false })
+  fx.handleEvents([{ type: 'building-collapsed', id: 'tower', defIndex: 0, x: 0, z: 0, points: 200 }])
+  expect(fx.activeParticleCount).toBeGreaterThan(0)
+  expect(fx.currentShakeAmplitude).toBeGreaterThan(0)
+  expect(fx.group.children.some((child) => child.visible)).toBe(true)
+
+  fx.reset()
+  expect(fx.activeParticleCount).toBe(0)
+  expect(fx.currentShakeAmplitude).toBe(0)
+  expect(fx.group.parent).toBe(scene)
+  expect(fx.group.children.every((child) => !child.visible)).toBe(true)
+
+  fx.handleEvents([{ type: 'explosion', x: 0, y: 1, z: 0, radius: 2 }])
+  expect(fx.activeParticleCount).toBeGreaterThan(0)
+  fx.dispose()
+})

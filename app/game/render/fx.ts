@@ -233,6 +233,22 @@ export class FxSystem {
     this.poolGeometries.length = 0
   }
 
+  reset(): void {
+    if (this.pools) {
+      for (const pool of this.allPools()) {
+        pool.forEachActive((item) => {
+          item.active = false
+          item.mesh.visible = false
+          pool.release(item)
+        })
+      }
+    }
+    for (const child of this.group.children) child.visible = false
+    this.shakeAmplitude = 0
+    this.shakeClock = 0
+    this.randomState = 0x9e3779b9
+  }
+
   setQuality(quality: QualityLevel): void {
     if (this.quality === quality) return
     this.quality = quality

@@ -9,8 +9,10 @@ const mocks = vi.hoisted(() => {
   const instances: any[] = []
   const state = {
     holdPrepare: false,
+    holdImport: false,
     prepareReject: false,
     releasePrepare: null as null | (() => void),
+    releaseImport: null as null | (() => void),
   }
   class FakeGame {
     options: any
@@ -103,7 +105,14 @@ const telemetry = vi.hoisted(() => ({
   reportCalls: [] as [unknown, unknown][],
 }))
 
-vi.mock('~/game/engine', () => ({ Game: mocks.FakeGame }))
+vi.mock('~/game/engine', async () => {
+  if (mocks.state.holdImport) {
+    await new Promise<void>((resolve) => {
+      mocks.state.releaseImport = resolve
+    })
+  }
+  return { Game: mocks.FakeGame }
+})
 vi.mock('~/game/render/renderer', () => ({ GameRenderer: class { constructor() {} } }))
 vi.mock('~/game/audio', () => ({ AudioManager: class {} }))
 vi.mock('~/utils/analytics', () => ({
@@ -211,8 +220,10 @@ function makeHud(overrides: Partial<HudSnapshot> = {}): HudSnapshot {
 beforeEach(() => {
   mocks.instances.length = 0
   mocks.state.holdPrepare = false
+  mocks.state.holdImport = false
   mocks.state.prepareReject = false
   mocks.state.releasePrepare = null
+  mocks.state.releaseImport = null
   telemetry.trackCalls.length = 0
   telemetry.reportCalls.length = 0
   localStorage.clear()
@@ -222,6 +233,31 @@ beforeEach(() => {
 afterEach(() => {
   wrapper?.unmount()
   wrapper = null
+})
+
+it('does not create a Game when unmounted while its module is still loading', async () => {
+  mocks.state.holdImport = true
+  const page = await mountSuspended(GameStage)
+  await nextTick()
+  page.unmount()
+  wrapper = null
+  mocks.state.holdImport = false
+  mocks.state.releaseImport?.()
+  await settle()
+  expect(mocks.instances).toHaveLength(0)
+  expect(telemetry.reportCalls).toEqual([])
+})
+
+it('destroys a constructed Game if unmounted while prepare is still pending', async () => {
+  mocks.state.holdPrepare = true
+  const page = await mountStage()
+  expect(mocks.instances).toHaveLength(1)
+  const game = mocks.instances[0]
+  page.unmount()
+  wrapper = null
+  mocks.state.releasePrepare?.()
+  await settle()
+  expect(game.destroyCalls).toBe(1)
 })
 
 it('shows loading progress, transitions start -> playing -> results, saves the run and retries', async () => {
