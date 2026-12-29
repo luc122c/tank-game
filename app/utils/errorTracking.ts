@@ -1,84 +1,97 @@
-import * as Sentry from '@sentry/vue'
-import type { App } from 'vue'
+export type UmamiErrorTracker = {
+  captureException?: (error: unknown, options?: { tags?: Record<string, string> }) => unknown
+}
 
 const AREA_PATTERN = /^[a-z0-9-]{1,32}$/
-const MAX_META_LENGTH = 80
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function sanitizeArea(value: unknown): string | undefined {
   return typeof value === 'string' && AREA_PATTERN.test(value) ? value : undefined
 }
 
-function safeMeta(value: unknown): string | number | undefined {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : undefined
-  if (typeof value !== 'string') return undefined
-  if (value.length === 0 || value.length > MAX_META_LENGTH) return undefined
-  if (/[\s?]/.test(value) || /https?:\/\//i.test(value)) return undefined
-  return value
-}
+/**
+ * Umami `data-before-send` handler for error tracking.
+ *
+ * Kept self-contained (no references to module scope) so the function can be
+ * stringified into the inline head script that defines `window.umamiBeforeSend`
+ * before the deferred Umami tracker loads.
+ */
+export function scrubUmamiPayload(type: string, payload: unknown): Record<string, unknown> | false {
+  const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === 'object' && value !== null && !Array.isArray(value)
+  if (!isRecord(payload)) return false
+  // Non-error tracker traffic (pageviews and allowlisted custom events) is unchanged.
+  if (type !== 'error') return payload
 
-export function scrubSentryEvent<T extends Record<string, unknown>>(event: T): Record<string, unknown> | null {
-  if (!isRecord(event)) return null
-  const exception = event.exception
-  if (!isRecord(exception) || !Array.isArray(exception.values) || exception.values.length === 0) return null
+  const clean = (value: unknown, max: number): string | undefined => {
+    if (typeof value !== 'string') return undefined
+    let text = value.slice(0, max)
+    text = text
+      .replace(/https?:\/\/[^\s)"']+/g, (url) => {
+        const location = url.match(/:\d+:\d+$/)?.[0] ?? ''
+        const base = url.replace(/:\d+:\d+$/, '').replace(/[?#].*$/, '')
+        return base + location
+      })
+      .replace(/(?:[?&](?:alias|token|key|secret|password|email|cookie|code)=)[^\s&)]*/gi, '')
+      .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
+      .replace(/\b(?:Bearer|Basic)\s+[A-Za-z0-9._~+/=-]+/g, '[redacted-auth]')
+    return text.slice(0, max)
+  }
+  const optionalString = (key: string, max: number): string | undefined => clean(payload[key], max)
+  const safeNumber = (key: string): number | undefined => {
+    const value = payload[key]
+    return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+  }
+  const safeBoolean = (key: string): boolean | undefined => {
+    const value = payload[key]
+    return typeof value === 'boolean' ? value : undefined
+  }
 
   const result: Record<string, unknown> = {}
-  for (const key of ['event_id', 'timestamp', 'platform', 'level', 'release', 'environment'] as const) {
-    const value = safeMeta(event[key])
-    if (value !== undefined) result[key] = value
+  const version = safeNumber('version')
+  if (version !== undefined) result.version = version
+  for (const [key, max] of [
+    ['website', 80],
+    ['eventId', 80],
+    ['name', 80],
+    ['release', 80],
+    ['environment', 40],
+    ['language', 40],
+    ['screen', 40],
+  ] as const) {
+    const value = optionalString(key, max)
+    if (value !== undefined && value.length > 0) result[key] = value
   }
-  result.exception = exception
+  const timestamp = safeNumber('timestamp')
+  if (timestamp !== undefined) result.timestamp = timestamp
+  const handled = safeBoolean('handled')
+  if (handled !== undefined) result.handled = handled
 
-  const tags = isRecord(event.tags) ? event.tags : null
-  const area = tags ? sanitizeArea(tags.area) : undefined
-  if (area) result.tags = { area }
+  const message = optionalString('message', 1000)
+  if (message !== undefined) result.message = message
+  const stack = optionalString('stack', 4000)
+  if (stack !== undefined) result.stack = stack
+  const url = optionalString('url', 240)?.split(/[?#]/)[0]
+  if (url !== undefined) result.url = url
+
+  // Umami uses these internal visit/session values to group occurrences; they contain no profile data.
+  for (const [key, max] of [['id', 120], ['salt', 120]] as const) {
+    const value = optionalString(key, max)
+    if (value !== undefined && value.length > 0) result[key] = value
+  }
+  const tags = isRecord(payload.tags) ? payload.tags : null
+  const area = tags ? clean(tags.area, 32) : undefined
+  if (area && /^[a-z0-9-]{1,32}$/.test(area)) result.tags = { area }
   return result
 }
 
-export function initErrorTracking(app: App, opts: { dsn?: string; environment?: string; release?: string }): boolean {
-  const dsn = typeof opts.dsn === 'string' ? opts.dsn.trim() : ''
-  if (!dsn) return false
+export function reportError(error: unknown, context: { area: string }): void {
   try {
-    const options: Record<string, unknown> = {
-      app,
-      dsn,
-      environment: opts.environment || undefined,
-      release: opts.release || undefined,
-      // Sentry v11 replaced the old sendDefaultPii boolean with granular dataCollection controls.
-      // Keep sendDefaultPii:false for older-compatible SDK builds and disable each PII source explicitly.
-      sendDefaultPii: false,
-      dataCollection: {
-        userInfo: false,
-        cookies: false,
-        httpHeaders: false,
-        httpBodies: [],
-        urlQueryParams: false,
-        graphQL: { document: false, variables: false },
-        genAI: { inputs: false, outputs: false },
-      },
-      tracesSampleRate: 0,
-      replaysSessionSampleRate: 0,
-      replaysOnErrorSampleRate: 0,
-      maxBreadcrumbs: 0,
-      autoSessionTracking: false,
-      beforeSend: (event: unknown) => scrubSentryEvent(event as Record<string, unknown>),
-    }
-    Sentry.init(options as never)
-    return true
-  } catch {
-    return false
-  }
-}
-
-export function reportError(error: unknown, context: { area: string }): string | null {
-  try {
+    if (typeof window === 'undefined') return
     const area = sanitizeArea(context?.area) ?? 'unknown'
-    const eventId = Sentry.captureException(error, { tags: { area } })
-    return typeof eventId === 'string' && eventId ? eventId : null
+    const tracker = (window as unknown as { umami?: UmamiErrorTracker }).umami
+    if (!tracker || typeof tracker.captureException !== 'function') return
+    tracker.captureException(error, { tags: { area } })
   } catch {
-    return null
+    // Error reporting must never break or mask the game error.
   }
 }

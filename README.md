@@ -8,7 +8,7 @@ The first release is planned as a free, English-language PvE browser game for de
 - one compact city arena and one run: 100-robot swarm -> mini-boss -> boss
 - forward, reverse, steering and Fire, with a narrow auto-aim lock corridor and no manual aiming
 - Nuxt 4 / Vue 3 site, Three.js 0.188 via `WebGPURenderer` (WebGPU first, automatic WebGL 2 fallback), and a plain-TypeScript deterministic simulation core
-- local-only profile, scores and settings, plus self-hosted Umami analytics and GlitchTip error reporting
+- local-only profile, scores and settings, plus self-hosted Umami analytics and error reporting
 - static site deployed on self-hosted Kubernetes (k3s/Rancher) behind Cloudflare Tunnel
 
 Status: the MVP implementation is complete on `feat/mvp` (one city level, four-tank squad, three phases, WebGPU-first renderer with WebGL 2 fallback, self-hosted analytics/error tracking and k3s deployment assets). The public title, live cluster rollout and real-device manual QA are still pending; see `deploy/README.md` and `docs/qa/manual-checklist.md`.
@@ -35,13 +35,13 @@ npx nuxt typecheck
 
 The bundle-size test snapshots client JS/CSS, game static assets and the initial `/play` payload. If the numbers change it fails with a diff; update the baseline intentionally with `npm run test:bundle -- -u`.
 
-Use `/play?renderer=webgl` to force the WebGL 2 fallback for QA. Dev/test defaults leave Umami and GlitchTip endpoints empty, so no tracker or error-report requests are made.
+Use `/play?renderer=webgl` to force the WebGL 2 fallback for QA. Dev/test defaults leave the Umami tracker unconfigured, so no analytics or error-report requests are made.
 
 ## Repository layout
 
 ```text
 app/                      Nuxt/Vue site, game simulation, renderer, HUD and overlays
-deploy/                   Caddy web image, k3s manifests, GlitchTip wrapper chart and runbook
+deploy/                   Caddy web image, k3s manifests for Umami analytics/errors and runbook
 docs/superpowers/specs/   design spec
 docs/superpowers/plans/   implementation plan
 docs/qa/                  automated evidence and manual checklist

@@ -8,14 +8,8 @@ export default defineNuxtConfig({
       umamiScriptUrl: '',
       umamiWebsiteId: '',
       umamiDomains: '',
-      glitchtipDsn: '',
       appRelease: '',
       appEnvironment: '',
-    },
-  },
-  vite: {
-    build: {
-      sourcemap: process.env.NUXT_BUILD_SOURCEMAP === 'true' ? 'hidden' : false,
     },
   },
   app: {

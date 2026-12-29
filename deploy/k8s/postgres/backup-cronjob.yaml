@@ -64,7 +64,6 @@ spec:
                   set -eu
                   stamp="$(date -u +%Y%m%dT%H%M%SZ)"
                   pg_dump -Fc -d umami -f "/backup/umami-${stamp}.dump"
-                  pg_dump -Fc -d glitchtip -f "/backup/glitchtip-${stamp}.dump"
                   # Keep 14 daily logical backups inside the PVC.
                   find /backup -maxdepth 1 -type f -name '*.dump' -mtime +14 -delete
               resources:

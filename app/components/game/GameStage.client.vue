@@ -37,7 +37,6 @@ const result = ref<RunResult | null>(null)
 const personalBest = ref(false)
 const rank = ref(1)
 const errorMessage = ref('The game could not be loaded in this browser.')
-const errorReference = ref<string | null>(null)
 const touchDetected = ref(false)
 const heldTouch = new Set<InputAction>()
 const analytics = useAnalytics()
@@ -185,7 +184,6 @@ function resizeGame(): void {
 async function prepareGame(): Promise<void> {
   state.value = 'loading'
   loadingProgress.value = null
-  errorReference.value = null
   try {
     if (!game) await createGame()
     await game!.prepare()
@@ -194,7 +192,7 @@ async function prepareGame(): Promise<void> {
     state.value = 'start'
   } catch (error) {
     if (destroyed) return
-    errorReference.value = reportError(error, { area: 'game-load' })
+    reportError(error, { area: 'game-load' })
     state.value = 'error'
   }
 }
@@ -346,7 +344,6 @@ onBeforeUnmount(() => {
     <div v-else-if="state === 'error'" class="stage-overlay stage-error" role="alert">
       <h2>Could not load the game.</h2>
       <p>{{ errorMessage }}</p>
-      <p v-if="errorReference" class="error-reference">Reference: {{ errorReference }}</p>
       <div class="button-row">
         <button type="button" class="button" @click="retryPrepare">Retry</button>
         <NuxtLink to="/" class="button button--secondary">Home</NuxtLink>

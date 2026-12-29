@@ -20,7 +20,7 @@ function deployFiles(dir = deploy): string[] {
   return files
 }
 
-it('contains every required deployment file', () => {
+it('contains every required deployment file and no removed GlitchTip stack', () => {
   const required = [
     '.dockerignore',
     'deploy/README.md',
@@ -38,17 +38,12 @@ it('contains every required deployment file', () => {
     'deploy/k8s/umami/deployment.yaml',
     'deploy/k8s/umami/service.yaml',
     'deploy/k8s/umami/kustomization.yaml',
-    'deploy/k8s/valkey/statefulset.yaml',
-    'deploy/k8s/valkey/service.yaml',
-    'deploy/k8s/valkey/kustomization.yaml',
-    'deploy/k8s/glitchtip/Chart.yaml',
-    'deploy/k8s/glitchtip/values.yaml',
-    'deploy/k8s/glitchtip/README.md',
-    'deploy/k8s/glitchtip/templates/uploads-pvc.yaml',
     'deploy/k8s/overlays/template/kustomization.yaml',
     'deploy/k8s/overlays/template/patches.yaml',
   ]
   expect(required.filter((file) => !existsSync(join(root, file)))).toEqual([])
+  expect(existsSync(join(deploy, 'k8s/glitchtip'))).toBe(false)
+  expect(existsSync(join(deploy, 'k8s/valkey'))).toBe(false)
 })
 
 it('never pins latest tags or leaks CHANGE_ME placeholders outside example secrets', () => {
@@ -106,7 +101,7 @@ it('builds a non-root static web image with Caddy 2.11.9 on port 8080 and safe c
   expect(read('deploy/k8s/web/service.yaml')).toContain('type: ClusterIP')
 })
 
-it('configures shared PostgreSQL with init SQL, local-path PVCs, UTC and pg_dump backups', () => {
+it('configures PostgreSQL for Umami only with init SQL, local-path PVCs, UTC and pg_dump backups', () => {
   const statefulset = read('deploy/k8s/postgres/statefulset.yaml')
   expect(statefulset).toContain('image: postgres:17.12-alpine')
   expect(statefulset).toContain('name: TZ')
@@ -122,27 +117,29 @@ it('configures shared PostgreSQL with init SQL, local-path PVCs, UTC and pg_dump
   expect(statefulset).toMatch(/readinessProbe:/)
   expect(statefulset).toMatch(/livenessProbe:/)
   expect(read('deploy/k8s/postgres/init-configmap.yaml')).toMatch(/CREATE DATABASE umami OWNER umami/)
-  expect(read('deploy/k8s/postgres/init-configmap.yaml')).toMatch(/CREATE DATABASE glitchtip OWNER glitchtip/)
   expect(read('deploy/k8s/postgres/init-configmap.yaml')).toMatch(/CREATE ROLE umami/)
-  expect(read('deploy/k8s/postgres/init-configmap.yaml')).toMatch(/CREATE ROLE glitchtip/)
+  expect(read('deploy/k8s/postgres/init-configmap.yaml')).not.toContain('glitchtip')
 
   const backup = read('deploy/k8s/postgres/backup-cronjob.yaml')
   expect(backup).toContain('kind: CronJob')
   expect(backup).toContain('name: postgres-backup')
   expect(backup).toContain('kind: PersistentVolumeClaim')
   expect(backup).toContain('pg_dump -Fc -d umami')
-  expect(backup).toContain('pg_dump -Fc -d glitchtip')
+  expect(backup).not.toContain('glitchtip')
   expect(backup).toContain('find /backup')
   expect(backup).toContain('postgres:17.12-alpine')
 
   const secret = read('deploy/k8s/postgres/secrets.example.yaml')
-  for (const key of ['POSTGRES_PASSWORD', 'UMAMI_DATABASE_URL', 'UMAMI_APP_SECRET', 'GLITCHTIP_DATABASE_URL', 'GLITCHTIP_SECRET_KEY', 'GLITCHTIP_REDIS_URL', 'VALKEY_PASSWORD', 'EMAIL_URL', 'DEFAULT_FROM_EMAIL', 'GLITCHTIP_ADMIN_EMAIL']) {
+  for (const key of ['POSTGRES_PASSWORD', 'UMAMI_DB_PASSWORD', 'UMAMI_DATABASE_URL', 'UMAMI_APP_SECRET']) {
     expect(secret).toContain(key)
+  }
+  for (const removed of ['GLITCHTIP', 'VALKEY', 'EMAIL_URL', 'DEFAULT_FROM_EMAIL']) {
+    expect(secret).not.toContain(removed)
   }
   expect(read('deploy/k8s/postgres/kustomization.yaml')).not.toMatch(/^\s*-\s*secrets\.example\.yaml/m)
 })
 
-it('configures pinned Umami 3.5.1 and Valkey with ClusterIP services and secret refs', () => {
+it('configures pinned Umami 3.5.1 (analytics and error tracking) with a ClusterIP service and secret refs', () => {
   const umami = read('deploy/k8s/umami/deployment.yaml')
   expect(umami).toContain('image: umamisoftware/umami:3.5.1')
   expect(umami).toContain('containerPort: 3000')
@@ -151,43 +148,6 @@ it('configures pinned Umami 3.5.1 and Valkey with ClusterIP services and secret 
   expect(umami).toContain('key: UMAMI_APP_SECRET')
   expect(umami).toContain('name: tank-game-secrets')
   expect(read('deploy/k8s/umami/service.yaml')).toContain('type: ClusterIP')
-
-  const valkey = read('deploy/k8s/valkey/statefulset.yaml')
-  expect(valkey).toContain('image: valkey/valkey:8.0.14-alpine')
-  expect(valkey).toContain('key: VALKEY_PASSWORD')
-  expect(valkey).toContain('containerPort: 6379')
-  expect(read('deploy/k8s/valkey/service.yaml')).toContain('type: ClusterIP')
-})
-
-it('pins the GlitchTip wrapper chart and configures shared DB/Redis, SMTP, privacy defaults and uploads', () => {
-  const chart = read('deploy/k8s/glitchtip/Chart.yaml')
-  expect(chart).toContain('version: 9.2.0')
-  expect(chart).toContain('repository: https://gitlab.com/api/v4/projects/16325141/packages/helm/stable')
-  expect(chart).toContain('appVersion: "7.0.0"')
-
-  const values = read('deploy/k8s/glitchtip/values.yaml')
-  expect(values).toContain('tag: "7.0.0"')
-  expect(values).toMatch(/ingress:\s*\n\s*enabled: false/)
-  expect(values).toMatch(/valkey:\s*\n\s*enabled: false/)
-  expect(values).toMatch(/postgresql:\s*\n\s*enabled: false/)
-  expect(values).toContain('existingSecret: tank-game-secrets')
-  expect(values).toContain('existingSecretKey: GLITCHTIP_DATABASE_URL')
-  expect(values).toContain('existingSecretKey: GLITCHTIP_REDIS_URL')
-  expect(values).toContain('existingSecretKey: GLITCHTIP_SECRET_KEY')
-  expect(values).toContain('EMAIL_URL')
-  expect(values).toContain('DEFAULT_FROM_EMAIL')
-  expect(values).toContain('ALLOWED_HOSTS')
-  expect(values).toContain('errors.example.invalid')
-  expect(values).toContain('CSRF_TRUSTED_ORIGINS')
-  expect(values).toContain('ENABLE_USER_REGISTRATION')
-  expect(values).toContain('GLITCHTIP_ENABLE_UPTIME')
-  expect(values).toContain('GLITCHTIP_ENABLE_LOGS')
-  expect(values).toContain('GLITCHTIP_ENABLE_MCP')
-  expect(values).toContain('GLITCHTIP_MAX_EVENT_LIFE_DAYS')
-  expect(values).toContain('GLITCHTIP_CHUNK_UPLOAD_USE_RELATIVE_URL')
-  expect(values).toContain('claimName: glitchtip-uploads')
-  expect(read('deploy/k8s/glitchtip/templates/uploads-pvc.yaml')).toContain('name: glitchtip-uploads')
-  expect(read('deploy/k8s/glitchtip/README.md')).toContain('helm dependency build')
 })
 
 it('template overlay configures namespace, image, storage class and placeholder hostnames', () => {
@@ -196,34 +156,31 @@ it('template overlay configures namespace, image, storage class and placeholder 
   expect(kustomization).toContain('BASE_DOMAIN=example.invalid')
   expect(kustomization).toContain('GAME_HOST=game.example.invalid')
   expect(kustomization).toContain('ANALYTICS_HOST=analytics.example.invalid')
-  expect(kustomization).toContain('ERRORS_HOST=errors.example.invalid')
+  expect(kustomization).not.toContain('ERRORS_HOST')
   expect(kustomization).toContain('STORAGE_CLASS=local-path')
   expect(kustomization).toContain('../../web')
   expect(kustomization).toContain('../../postgres')
   expect(kustomization).toContain('../../umami')
-  expect(kustomization).toContain('../../valkey')
+  expect(kustomization).not.toContain('../../valkey')
   const patches = read('deploy/k8s/overlays/template/patches.yaml')
   expect(patches).toContain('image: registry.example.invalid/tank-game/web:0.1.0')
   expect(patches).toContain('storageClassName: local-path')
 })
 
-it('README covers tunnel routes, caching, Access, secrets, source-map upload, backups/restore and apply order', () => {
+it('README covers tunnel routes, caching, Access, secrets, Umami errors, backups/restore and apply order', () => {
   const readme = read('deploy/README.md')
   for (const required of [
     'game.<domain>',
     'analytics.<domain>',
-    'errors.<domain>',
     'web.tank-game.svc.cluster.local:8080',
     'umami.tank-game.svc.cluster.local:3000',
-    'glitchtip-web.tank-game.svc.cluster.local',
     'Cloudflare Access',
     'cloudflared',
     'NUXT_PUBLIC_UMAMI_SCRIPT_URL',
     'NUXT_PUBLIC_UMAMI_WEBSITE_ID',
-    'NUXT_PUBLIC_GLITCHTIP_DSN',
-    'NUXT_BUILD_SOURCEMAP',
-    'SENTRY_URL',
-    'source maps',
+    'data-errors',
+    'umami.captureException',
+    'before-send',
     'tank-game-secrets',
     'Sealed Secrets',
     'External Secrets',
@@ -235,25 +192,28 @@ it('README covers tunnel routes, caching, Access, secrets, source-map upload, ba
     'npm run licences:notices',
     'admin',
     'umami',
-    'forced',
-    '90-day',
+    'forces',
+    'retention',
   ]) {
     expect(readme.toLowerCase(), `README missing ${required}`).toContain(required.toLowerCase())
   }
+  for (const removed of ['glitchtip', 'valkey', 'sentry', 'glitchtip-cli', 'source-map upload']) {
+    expect(readme.toLowerCase(), `README still mentions ${removed}`).not.toContain(removed)
+  }
 })
 
-it('lists self-hosted services and glitchtip-cli in CREDITS', () => {
+it('lists only the remaining self-hosted services in CREDITS', () => {
   const services = CREDITS.filter((entry) => entry.category === 'service')
   const serviceTitles = services.map((entry) => entry.title.toLowerCase())
-  expect(serviceTitles).toEqual(expect.arrayContaining(['umami', 'glitchtip', 'postgresql', 'caddy', 'valkey']))
+  expect(serviceTitles).toEqual(expect.arrayContaining(['umami', 'postgresql', 'caddy']))
+  expect(serviceTitles).not.toContain('glitchtip')
+  expect(serviceTitles).not.toContain('valkey')
   const umami = services.find((entry) => entry.title === 'Umami')!
   expect(umami).toMatchObject({ version: '3.5.1', licence: 'MIT' })
-  const glitchtip = services.find((entry) => entry.title === 'GlitchTip')!
-  expect(glitchtip).toMatchObject({ version: '7.0.0', licence: 'MIT' })
   const postgres = services.find((entry) => entry.title === 'PostgreSQL')!
   expect(postgres.licence).toBe('PostgreSQL')
   const caddy = services.find((entry) => entry.title === 'Caddy')!
   expect(caddy.licence).toBe('Apache-2.0')
-  const cli = CREDITS.find((entry) => entry.id === 'glitchtip-cli')!
-  expect(cli).toMatchObject({ category: 'library', version: '0.1.0', licence: 'MIT', buildOnly: true })
+  expect(CREDITS.find((entry) => entry.id === 'glitchtip-cli')).toBeUndefined()
+  expect(CREDITS.find((entry) => entry.id === 'sentry-vue')).toBeUndefined()
 })

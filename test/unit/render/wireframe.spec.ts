@@ -16,8 +16,8 @@ it('toggles wireframe on every mesh material in a model hierarchy', () => {
   setModelWireframe(root, true)
   expect(solid.wireframe).toBe(true)
   expect(basic.wireframe).toBe(true)
-  expect(solid.color.getHex()).toBe(0xffb066)
-  expect(basic.color.getHex()).toBe(0xffb066)
+  expect(solid.color.getHex()).toBe(0xffffff)
+  expect(basic.color.getHex()).toBe(0xffffff)
 
   setModelWireframe(root, false)
   expect(solid.wireframe).toBe(false)

@@ -52,11 +52,6 @@ spec:
                 secretKeyRef:
                   name: tank-game-secrets
                   key: UMAMI_DB_PASSWORD
-            - name: GLITCHTIP_DB_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: tank-game-secrets
-                  key: GLITCHTIP_DB_PASSWORD
           readinessProbe:
             exec:
               command:

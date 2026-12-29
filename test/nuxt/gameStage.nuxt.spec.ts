@@ -101,7 +101,6 @@ const mocks = vi.hoisted(() => {
 const telemetry = vi.hoisted(() => ({
   trackCalls: [] as [string, unknown][],
   reportCalls: [] as [unknown, unknown][],
-  reportResult: null as string | null,
 }))
 
 vi.mock('~/game/engine', () => ({ Game: mocks.FakeGame }))
@@ -117,7 +116,6 @@ vi.mock('~/utils/analytics', () => ({
 vi.mock('~/utils/errorTracking', () => ({
   reportError: (error: unknown, context: unknown) => {
     telemetry.reportCalls.push([error, context])
-    return telemetry.reportResult
   },
 }))
 
@@ -217,7 +215,6 @@ beforeEach(() => {
   mocks.state.releasePrepare = null
   telemetry.trackCalls.length = 0
   telemetry.reportCalls.length = 0
-  telemetry.reportResult = null
   localStorage.clear()
   installMatchMedia()
 })
@@ -305,13 +302,12 @@ it('shows loading progress, transitions start -> playing -> results, saves the r
 
 it('shows the error overlay on prepare failure and Retry recreates the engine and prepares again', async () => {
   mocks.state.prepareReject = true
-  telemetry.reportResult = 'evt_123'
   const page = await mountStage()
   await settle()
   expect(mocks.instances).toHaveLength(1)
   const first = mocks.instances[0]
   expect(page.text()).toContain('Could not load the game.')
-  expect(page.text()).toContain('Reference: evt_123')
+  expect(page.text()).not.toContain('Reference:')
   expect(telemetry.reportCalls).toHaveLength(1)
   expect(telemetry.reportCalls[0]![1]).toEqual({ area: 'game-load' })
   expect(page.findAll('button').find((button: any) => button.text() === 'Retry')).toBeTruthy()

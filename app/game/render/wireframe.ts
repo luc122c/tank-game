@@ -20,8 +20,8 @@ export function setModelWireframe(root: Object3D, enabled: boolean): void {
         if (!originalColors.has(wireMaterial) && wireMaterial.color) {
           originalColors.set(wireMaterial, wireMaterial.color.getHex())
         }
-        // Bright wire lines keep geometry readable against the dark viewer backdrop.
-        wireMaterial.color?.setHex(0xffb066)
+        // White wire lines keep geometry readable against the dark-mode viewer backdrop.
+        wireMaterial.color?.setHex(0xffffff)
       } else {
         const original = originalColors.get(wireMaterial)
         if (original !== undefined) {
