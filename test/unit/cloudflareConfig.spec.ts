@@ -66,7 +66,7 @@ it('deploys the static build to Cloudflare Workers from main or manual dispatch'
   const workflow = read('.github/workflows/deploy-cloudflare.yml')
   expect(workflow).toContain('branches: [main]')
   expect(workflow).toContain('workflow_dispatch:')
-  expect(workflow).toContain('cloudflare/wrangler-action@v4')
+  expect(workflow).toContain('cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3')
   expect(workflow).toContain('secrets.CLOUDFLARE_API_TOKEN')
   expect(workflow).toContain('secrets.CLOUDFLARE_ACCOUNT_ID')
   expect(workflow).toContain('packageManager: npm')

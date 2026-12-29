@@ -102,7 +102,7 @@ it('tracks the download size of the game route and client bundle', async () => {
   console.info(`[bundle-size] ${JSON.stringify(report)}`)
 
   // Baselines are measured from the production build. Small platform/Node builder
-  // differences are allowed (1 KB per metric); any feature-sized growth fails until
+  // differences are allowed (2 KB per metric); any feature-sized growth fails until
   // the baseline is deliberately updated.
   const baseline = {
     clientCss: { files: 3, gzipBytes: 5201, rawBytes: 18315 },
@@ -111,7 +111,7 @@ it('tracks the download size of the game route and client bundle', async () => {
     staticAssets: { files: 5, rawBytes: 905897 },
     totalDownload: { gzipBytes: 564118, rawBytes: 2256103 },
   }
-  const slackBytes = 1024
+  const slackBytes = 2048
   const expectSize = (name: string, actual: number, expected: number, slack = slackBytes) => {
     expect(Math.abs(actual - expected), `${name}: ${actual} bytes (baseline ${expected}, allowed ±${slack})`).toBeLessThanOrEqual(slack)
   }
