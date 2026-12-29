@@ -80,7 +80,7 @@ export function createMaterials(): GameMaterials {
   const pickupShell = new MeshStandardMaterial({
     color: '#ffb066',
     transparent: true,
-    opacity: 0.03,
+    opacity: 0.16,
     roughness: 0.1,
     metalness: 0.1,
     depthWrite: false,

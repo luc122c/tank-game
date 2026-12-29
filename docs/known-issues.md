@@ -39,7 +39,7 @@ Purpose: keep open bugs/requests visible if the working session is compacted. Fi
 - **Next step:** Spawn boss-phase Siege Rocket pickups at an accessible offset from the boss toward the nearest/player tank (clamped inside the arena, clear of the boss footprint) and verify phase-start + threshold drops in tests.
 
 ### KI-005 — Pickup energy shells are too transparent
-- **Status:** Open
+- **Status:** Fixed
 - **Area:** Pickup visuals
 - **Evidence:** Pickup spheres around Rotary/Siege pickups are nearly invisible at opacity `0.03`.
 - **Files:** `app/game/render/materials.ts`, `test/unit/render/models.spec.ts`

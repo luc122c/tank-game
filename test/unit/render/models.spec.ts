@@ -159,7 +159,8 @@ it('builds low-poly drones, bosses, buildings, props, pickups and projectiles wi
   expect(shell).toBeTruthy()
   const shellMaterial = shell.material as { transparent?: boolean; opacity?: number }
   expect(shellMaterial.transparent).toBe(true)
-  expect(shellMaterial.opacity).toBeLessThanOrEqual(0.04)
+  expect(shellMaterial.opacity).toBeGreaterThanOrEqual(0.1)
+  expect(shellMaterial.opacity).toBeLessThanOrEqual(0.25)
 
   const siege = buildPickup('siege-rocket')
   expect(siege.getObjectByName('rocket-body')).toBeTruthy()
