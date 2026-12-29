@@ -53,13 +53,17 @@ export function buildCityScene(level: LevelDefinition, materials: GameMaterials)
 
   const halfW = level.arena.width / 2
   const halfD = level.arena.depth / 2
+  const skylineRings = [1, 1.2, 1.4] as const
+  const skylineMaxRing = Math.max(...skylineRings)
+  const groundWidth = Math.max(level.arena.width + 40, ((halfW + 18) * skylineMaxRing + 12) * 2)
+  const groundDepth = Math.max(level.arena.depth + 40, ((halfD + 18) * skylineMaxRing + 12) * 2)
 
-  // Ground and roads (top of the ground slab sits at y=0).
+  // Ground and roads (top of the ground slab sits at y=0). Extend beyond the arena so distant skyline towers stand on it.
   const ground = addBox(
     group,
-    level.arena.width + 40,
+    groundWidth,
     0.5,
-    level.arena.depth + 40,
+    groundDepth,
     0,
     -0.25,
     0,
@@ -145,7 +149,7 @@ export function buildCityScene(level: LevelDefinition, materials: GameMaterials)
   const towerCount = 28
   for (let index = 0; index < towerCount; index += 1) {
     const angle = (index / towerCount) * Math.PI * 2
-    const ring = 1 + (index % 3) * 0.2
+    const ring = skylineRings[index % skylineRings.length]!
     const x = Math.cos(angle) * (halfW + 18) * ring
     const z = Math.sin(angle) * (halfD + 18) * ring
     const height = 8 + ((index * 7) % 18)
