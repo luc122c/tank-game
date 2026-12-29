@@ -1,13 +1,18 @@
 import type { EnemySnapshot, LevelDefinition, QualityLevel, SpawnDef, TankSnapshot, TuningConfig, Vec2 } from '../types'
 import type { SeededRng } from '../rng'
+import { boxOverlap, clampBoxToArena, separateBoxFromBox, separateBoxesEqually } from './collision'
 
 export type SwarmSpawnDef = Extract<SpawnDef, { type: 'swarm' }>
 export type SwarmEnemy = EnemySnapshot & {
+  heading: number
   contactCooldownTicks: number
   attackCooldownTicks: number
 }
 
-export type SwarmTarget = Pick<TankSnapshot, 'participantId' | 'role' | 'x' | 'z' | 'alive'>
+export type SwarmTarget = Pick<TankSnapshot, 'participantId' | 'role' | 'x' | 'z' | 'heading' | 'alive'>
+
+const CONTACT_GAP = 0.1
+const CONTACT_EPSILON = 1e-4
 
 export type SwarmCallbacks = {
   damageTank(participantId: string, damage: number, sourceId?: string): void
@@ -119,6 +124,7 @@ export class SwarmDirector {
       maxHp: stats.hp,
       alive: true,
       volatile,
+      heading: 0,
       contactCooldownTicks: 0,
       attackCooldownTicks: 0,
     }
@@ -129,24 +135,33 @@ export class SwarmDirector {
     tanks: SwarmTarget[]
     dt: number
     tuning: TuningConfig
+    arena: { width: number; depth: number }
     callbacks: SwarmCallbacks
   }): void {
-    const { enemies, tanks, dt, tuning, callbacks } = args
+    const { enemies, tanks, dt, tuning, arena, callbacks } = args
+    const tankShape = { halfWidth: tuning.tank.halfWidth, halfLength: tuning.tank.halfLength }
+    const skitterShape = { halfWidth: tuning.swarm.skitter.halfWidth, halfLength: tuning.swarm.skitter.halfLength }
+
     for (const enemy of enemies) {
       if (!enemy.alive) continue
       if (enemy.kind === 'skitter') {
         if (enemy.contactCooldownTicks > 0) enemy.contactCooldownTicks -= 1
         const target = nearestLivingTarget(tanks, enemy)
         if (!target) continue
-        const dx = target.x - enemy.x
-        const dz = target.z - enemy.z
-        const distance = Math.hypot(dx, dz)
-        const contactRange = tuning.tank.radius + tuning.swarm.skitter.radius + 0.3
-        if (distance > contactRange) {
-          const step = Math.min(tuning.swarm.skitter.speed * dt, distance - contactRange)
-          if (distance > 0 && step > 0) {
-            enemy.x += (dx / distance) * step
-            enemy.z += (dz / distance) * step
+        const overlap = boxOverlap(enemy, skitterShape, target, tankShape)
+        if (overlap.overlap < -(CONTACT_GAP + CONTACT_EPSILON)) {
+          const dx = target.x - enemy.x
+          const dz = target.z - enemy.z
+          const distance = Math.hypot(dx, dz)
+          if (distance > 1e-9) {
+            const dirX = dx / distance
+            const dirZ = dz / distance
+            enemy.heading = Math.atan2(dirX, -dirZ)
+            const step = Math.min(tuning.swarm.skitter.speed * dt, -overlap.overlap - CONTACT_GAP)
+            if (step > 0) {
+              enemy.x += dirX * step
+              enemy.z += dirZ * step
+            }
           }
         } else if (enemy.contactCooldownTicks <= 0) {
           callbacks.enemyAttack?.(enemy, 'contact')
@@ -163,6 +178,22 @@ export class SwarmDirector {
           callbacks.fireEnemyProjectile(enemy, target.participantId)
           enemy.attackCooldownTicks = tuning.swarm.perch.attackIntervalTicks
         }
+      }
+    }
+
+    const skitters = enemies.filter((enemy) => enemy.alive && enemy.kind === 'skitter')
+    for (let pass = 0; pass < 2; pass += 1) {
+      for (let i = 0; i < skitters.length; i += 1) {
+        for (let j = i + 1; j < skitters.length; j += 1) {
+          separateBoxesEqually(skitters[i]!, skitters[j]!, skitterShape)
+        }
+      }
+      for (const enemy of skitters) {
+        for (const tank of tanks) {
+          if (!tank.alive) continue
+          separateBoxFromBox(enemy, skitterShape, tank, tankShape)
+        }
+        clampBoxToArena(enemy, skitterShape, arena)
       }
     }
   }

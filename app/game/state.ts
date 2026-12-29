@@ -14,6 +14,7 @@ import {
 import { applyPickup } from './weapons'
 import { stepTankMovement } from './systems/movement'
 import { SwarmDirector } from './systems/swarm'
+import { closestPointOnBox, resolveTankTankOverlaps } from './systems/collision'
 import type { SwarmEnemy } from './systems/swarm'
 import { BossDirector } from './systems/bosses'
 import {
@@ -590,6 +591,12 @@ export class GameSim {
       tank.z = moved.z
       tank.heading = moved.heading
     }
+    resolveTankTankOverlaps(
+      this.tanks.filter((tank) => tank.alive),
+      { halfWidth: this.tuning.tank.halfWidth, halfLength: this.tuning.tank.halfLength },
+      this.level.arena,
+      this.level.collision.blockers,
+    )
 
     this.updateLocks(events)
 
@@ -937,9 +944,10 @@ export class GameSim {
         projectile.x += projectile.dirX * step
         projectile.z += projectile.dirZ * step
         let hitTank: InternalTank | null = null
+        const tankShape = { halfWidth: this.tuning.tank.halfWidth, halfLength: this.tuning.tank.halfLength }
         for (const tank of this.tanks) {
           if (!tank.alive) continue
-          if (Math.hypot(tank.x - projectile.x, tank.z - projectile.z) <= this.tuning.tank.radius + 0.6) {
+          if (closestPointOnBox(tank, tankShape, projectile.x, projectile.z).distance <= 0.6) {
             hitTank = tank
             break
           }
@@ -1054,6 +1062,7 @@ export class GameSim {
       tanks: this.tanks,
       dt: SIM_DT,
       tuning: this.tuning,
+      arena: { width: this.level.arena.width, depth: this.level.arena.depth },
       callbacks: {
         damageTank: (participantId, damage, sourceId) => this.damageTank(participantId, damage, events, sourceId),
         fireEnemyProjectile: (enemy, targetParticipantId) => this.spawnEnemyProjectile(enemy, targetParticipantId, events),

@@ -73,7 +73,7 @@ it('curves when driving and turning together, and cancels opposite inputs', () =
   expect(after.heading).toBeCloseTo(before.heading, 6)
 })
 
-it('clamps the tank to the arena bounds minus its radius and ignores unknown participants', () => {
+it('clamps the tank to the arena bounds minus its collision extents and ignores unknown participants', () => {
   const sim = makeSim({ arena: { width: 6, depth: 6 }, tankStart: { x: 0, z: 0 } })
   startPlaying(sim)
   for (let index = 0; index < 200; index += 1) sim.step({ ghost: FORWARD })
@@ -82,7 +82,7 @@ it('clamps the tank to the arena bounds minus its radius and ignores unknown par
   for (let index = 0; index < 200; index += 1) inputFor(sim, FORWARD)
   const tank = sim.getSnapshot().tanks[0]
   expect(tank.x).toBeCloseTo(0, 6)
-  expect(tank.z).toBeCloseTo(-(3 - 1.3), 6)
+  expect(tank.z).toBeCloseTo(-(3 - 2.2), 6)
 })
 
 it('resolves circular blocker collisions without entering the blocker', () => {

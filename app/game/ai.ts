@@ -163,7 +163,7 @@ export class WingmanController {
     const escapeDirection = awayDistance > 1e-9
       ? { x: awayX / awayDistance, z: awayZ / awayDistance }
       : { x: 1, z: 0 }
-    const escapeDistance = hazard.radius + tuning.wingman.hazardMargin + tuning.tank.radius + 2
+    const escapeDistance = hazard.radius + tuning.wingman.hazardMargin + tuning.tank.halfWidth + 2
     let targetX = hazard.x + escapeDirection.x * escapeDistance
     let targetZ = hazard.z + escapeDirection.z * escapeDistance
     const margin = Math.min(tuning.wingman.edgeMargin, Math.min(arena.width, arena.depth) / 2)
@@ -251,7 +251,7 @@ export class WingmanController {
     z = clamp(z, -arena.depth / 2 + margin, arena.depth / 2 - margin)
 
     for (const blocker of blockers) {
-      const minDistance = blocker.radius + tuning.tank.radius + 0.5
+      const minDistance = blocker.radius + tuning.tank.halfWidth + 0.5
       let dx = x - blocker.x
       let dz = z - blocker.z
       const distance = Math.hypot(dx, dz)
@@ -335,7 +335,7 @@ export class WingmanController {
       if (forward <= 0 || forward > 8) continue
       const cross = dirX * toZ - dirZ * toX
       const perpendicularDistance = Math.abs(cross)
-      const clearance = blocker.radius + this.tuning.tank.radius + 0.8
+      const clearance = blocker.radius + this.tuning.tank.halfWidth + 0.8
       if (perpendicularDistance >= clearance) continue
       const strength = (1 - perpendicularDistance / clearance) * 2
       const leftX = dirZ

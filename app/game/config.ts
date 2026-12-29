@@ -6,7 +6,9 @@ export const SIM_DT = 1 / 60
 export const DEFAULT_TUNING: TuningConfig = {
   tank: {
     maxHp: 100,
-    radius: 1.3,
+    // Bounding-rectangle footprint matching the 3.03 x 4.42 hull/track bounds of the sourced tank.
+    halfWidth: 1.5,
+    halfLength: 2.2,
     forwardSpeed: 8,
     reverseSpeed: 5,
     turnRateRad: Math.PI / 2,
@@ -51,7 +53,9 @@ export const DEFAULT_TUNING: TuningConfig = {
       speed: 4,
       contactDamage: 10,
       contactCooldownTicks: 60,
-      radius: 0.8,
+      // Bounding-rectangle footprint of the skitter model (~2.0 x 1.86).
+      halfWidth: 1,
+      halfLength: 0.93,
       aimRadius: 1.1,
       aimHeight: 0.8,
     },
@@ -61,7 +65,6 @@ export const DEFAULT_TUNING: TuningConfig = {
       projectileSpeed: 14,
       damage: 8,
       attackRange: 40,
-      radius: 0.9,
       aimRadius: 1.2,
       aimHeight: 4,
     },

@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest'
 import { GameSim } from '~/game/state'
 import type { GameSimOptions } from '~/game/state'
+import { DEFAULT_TUNING } from '~/game/config'
 import { PVE_MODE } from '~/game/modes/pve'
+import { closestPointOnBox } from '~/game/systems/collision'
 import type { InputCommand, LevelDefinition, PhaseDefinition, SimEvent, SimSnapshot } from '~/game/types'
 import { makeTestLevel, makeTestParticipants } from '../helpers/testLevel'
 
@@ -360,10 +362,10 @@ it('keeps the player penalty (-5s) and 120-tick respawn unchanged with a squad',
 it('keeps wingmen within the arena and outside collision blockers while attacking', () => {
   const sim = makeSquadSim({
     level: {
-      arena: { width: 12, depth: 12 },
-      tankStart: { x: 0, z: 4.5 },
-      allyStarts: [{ x: -2, z: 4 }, { x: 2, z: 4 }, { x: 0, z: 4.5 }],
-      collision: { blockers: [{ x: 0, z: 1, radius: 1.5 }] },
+      arena: { width: 24, depth: 24 },
+      tankStart: { x: 0, z: 7 },
+      allyStarts: [{ x: -3, z: 7 }, { x: 3, z: 7 }, { x: 0, z: 8.5 }],
+      collision: { blockers: [{ x: 0, z: 2, radius: 1.5 }] },
     },
     phase: {
       objectives: [{ type: 'destroy-quota', enemyKinds: ['skitter'], count: 5 }],
@@ -378,14 +380,17 @@ it('keeps wingmen within the arena and outside collision blockers while attackin
     tuning: { swarm: { skitter: { contactDamage: 0 } } },
   })
   startPlaying(sim)
+  const shape = { halfWidth: DEFAULT_TUNING.tank.halfWidth, halfLength: DEFAULT_TUNING.tank.halfLength }
   for (let tick = 0; tick < 250; tick += 1) {
     sim.step()
     const snapshot = sim.getSnapshot()
     for (const tank of snapshot.tanks) {
-      expect(Math.abs(tank.x)).toBeLessThanOrEqual(6 - 1.3 + 1e-6)
-      expect(Math.abs(tank.z)).toBeLessThanOrEqual(6 - 1.3 + 1e-6)
-      const blockerDistance = Math.hypot(tank.x - 0, tank.z - 1)
-      expect(blockerDistance).toBeGreaterThanOrEqual(1.5 + 1.3 - 1e-6)
+      const sin = Math.abs(Math.sin(tank.heading))
+      const cos = Math.abs(Math.cos(tank.heading))
+      expect(Math.abs(tank.x)).toBeLessThanOrEqual(12 - (shape.halfWidth * cos + shape.halfLength * sin) + 1e-6)
+      expect(Math.abs(tank.z)).toBeLessThanOrEqual(12 - (shape.halfWidth * sin + shape.halfLength * cos) + 1e-6)
+      const blockerGap = closestPointOnBox(tank, shape, 0, 2).distance
+      expect(blockerGap).toBeGreaterThanOrEqual(1.5 - 1e-6)
     }
   }
 })

@@ -4,6 +4,7 @@ import type { GameSimOptions } from '~/game/state'
 import { PVE_MODE } from '~/game/modes/pve'
 import { DEFAULT_TUNING } from '~/game/config'
 import type { InputCommand, LevelDefinition, PhaseDefinition, SimEvent } from '~/game/types'
+import { closestPointOnBox } from '~/game/systems/collision'
 import { makeTestLevel, makeTestParticipants } from '../helpers/testLevel'
 
 const NONE: InputCommand = { forward: false, reverse: false, left: false, right: false, fire: false, pause: false }
@@ -32,7 +33,7 @@ function lethalPhase(timerSec = 30): PhaseDefinition {
 const dangerTuning = {
   tank: { hitInvulnTicks: 1, respawnInvulnTicks: 2, playerRespawnTicks: 3, playerRespawnPenaltyTicks: 300 },
   swarm: {
-    skitter: { hp: 20, speed: 50, contactDamage: 50, contactCooldownTicks: 1, radius: 0.8, aimRadius: 1.1, aimHeight: 0.8 },
+    skitter: { hp: 20, speed: 50, contactDamage: 50, contactCooldownTicks: 1, halfWidth: 1, halfLength: 0.93, aimRadius: 1.1, aimHeight: 0.8 },
   },
 }
 
@@ -91,10 +92,10 @@ it('damages, kills and respawns the local human with a one-time -5s penalty and 
   expect(deadTimer).toBeGreaterThan(1000)
   expect(dead.ended).toBe(false)
 
-  // While dead, input is ignored and pickups placed on the corpse are not collected.
+  // While dead, input is ignored and nearby pickups are not collected.
   const x = dead.tanks[0].x
   const z = dead.tanks[0].z
-  sim.drop('rotary', x, z)
+  sim.drop('rotary', 3, 3)
   const deadTick = sim.step({ p0: FORWARD })
   expect(sim.getSnapshot().tanks[0].x).toBe(x)
   expect(sim.getSnapshot().tanks[0].z).toBe(z)
@@ -188,9 +189,28 @@ it('ends as Run Over instead of clearing the phase when the respawn penalty reac
       while (diff < -Math.PI) diff += Math.PI * 2
       if (diff > 0.01) command.right = true
       else if (diff < -0.01) command.left = true
-      // Wait until the lethal perch projectile is about to hit the player on this tick.
+      // Wait until the lethal perch projectile is about to hit the player hull on this tick,
+      // accounting for this tick's hull rotation and projectile step.
+      const turn = (command.right ? 1 : 0) - (command.left ? 1 : 0)
+      const nextHeading = player.heading + turn * DEFAULT_TUNING.tank.turnRateRad / 60
+      let projectileX = projectile?.x ?? 0
+      let projectileZ = projectile?.z ?? 0
+      if (projectile) {
+        const dx = player.x - projectile.x
+        const dz = player.z - projectile.z
+        const distance = Math.hypot(dx, dz)
+        if (distance > 1e-9) {
+          projectileX += (dx / distance) * (3 / 60)
+          projectileZ += (dz / distance) * (3 / 60)
+        }
+      }
       const lethalNow = projectile !== undefined
-        && Math.hypot(projectile.x - player.x, projectile.z - player.z) <= (1.3 + 0.6) + (3 / 60) + 1e-6
+        && closestPointOnBox(
+          { ...player, heading: nextHeading },
+          { halfWidth: DEFAULT_TUNING.tank.halfWidth, halfLength: DEFAULT_TUNING.tank.halfLength },
+          projectileX,
+          projectileZ,
+        ).distance <= 0.6 + 1e-6
       command.fire = lethalNow && player.lockTargetId === skitter.id
     }
     const tickEvents = sim.step({ p0: command })

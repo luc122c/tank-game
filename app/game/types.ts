@@ -149,7 +149,8 @@ export type WingmanTuning = {
 export type TuningConfig = {
   tank: {
     maxHp: number
-    radius: number
+    halfWidth: number
+    halfLength: number
     forwardSpeed: number
     reverseSpeed: number
     turnRateRad: number
@@ -166,7 +167,8 @@ export type TuningConfig = {
       speed: number
       contactDamage: number
       contactCooldownTicks: number
-      radius: number
+      halfWidth: number
+      halfLength: number
       aimRadius: number
       aimHeight: number
     }
@@ -176,7 +178,6 @@ export type TuningConfig = {
       projectileSpeed: number
       damage: number
       attackRange: number
-      radius: number
       aimRadius: number
       aimHeight: number
     }
