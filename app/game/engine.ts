@@ -37,9 +37,20 @@ export type GameCallbacks = {
   onLoading: (progress: number | null) => void
 }
 
+export function randomSimSeed(): number {
+  const cryptoApi = globalThis.crypto
+  if (cryptoApi && typeof cryptoApi.getRandomValues === 'function') {
+    const values = new Uint32Array(1)
+    cryptoApi.getRandomValues(values)
+    return values[0]! >>> 0
+  }
+  return ((Date.now() ^ Math.floor(Math.random() * 0x100000000)) >>> 0)
+}
+
 export type GameOptions = {
   canvas: HTMLCanvasElement
   quality: QualityLevel
+  seedSource?: () => number
   reducedMotion: boolean
   sfxVolume: number
   musicVolume: number
@@ -109,10 +120,13 @@ export class Game {
   }
 
   private makeSim(): GameSim {
+    const seed = (this.options.seedSource ?? randomSimSeed)() >>> 0
     return new GameSim({
       level: CITY_LEVEL,
       mode: PVE_MODE,
       participants: createSquadParticipants(),
+      seed,
+      quality: this.quality,
     })
   }
 

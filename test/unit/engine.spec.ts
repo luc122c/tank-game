@@ -1,5 +1,5 @@
-import { expect, it } from 'vitest'
-import { Game } from '~/game/engine'
+import { expect, it, vi } from 'vitest'
+import { Game, randomSimSeed } from '~/game/engine'
 import type { RuntimeAdapters, RuntimeAudio, RuntimeRenderer } from '~/game/engine'
 import type { HudSnapshot, LevelDefinition, QualityLevel, RunSummary, SimEvent, SimSnapshot } from '~/game/types'
 
@@ -129,7 +129,12 @@ class FakeInputTarget {
   }
 }
 
-function makeGame(options: { failWith?: string; inputTarget?: EventTarget | null } = {}) {
+function makeGame(options: {
+  failWith?: string
+  inputTarget?: EventTarget | null
+  quality?: QualityLevel
+  seedSource?: () => number
+} = {}) {
   const raf = new FakeRaf()
   const renderer = new FakeRenderer()
   if (options.failWith) renderer.failWith = options.failWith
@@ -144,7 +149,8 @@ function makeGame(options: { failWith?: string; inputTarget?: EventTarget | null
   const pauses: boolean[] = []
   const game = new Game({
     canvas: {} as HTMLCanvasElement,
-    quality: 'high',
+    quality: options.quality ?? 'high',
+    seedSource: options.seedSource,
     reducedMotion: false,
     sfxVolume: 0.7,
     musicVolume: 0.5,
@@ -162,6 +168,35 @@ function makeGame(options: { failWith?: string; inputTarget?: EventTarget | null
   })
   return { game, raf, renderer, audio, adapters, loading, huds, results, pauses }
 }
+
+it('uses a fresh injected seed per run and passes configured quality into the sim', async () => {
+  const seeds = [0x12345678, 0x87654321]
+  let next = 0
+  const { game, raf, renderer } = makeGame({
+    quality: 'low',
+    seedSource: () => seeds[next++]!,
+  })
+  await game.prepare()
+  game.start()
+  raf.frame(20)
+  expect(renderer.snapshots.at(-1)).toMatchObject({ seed: seeds[0], quality: 'low' })
+  game.setQuality('high')
+  game.restart()
+  raf.frame(20)
+  expect(renderer.snapshots.at(-1)).toMatchObject({ seed: seeds[1], quality: 'high' })
+  game.destroy()
+})
+
+it('randomSimSeed uses crypto.getRandomValues and falls back to a uint32', () => {
+  vi.stubGlobal('crypto', { getRandomValues: (values: Uint32Array) => { values[0] = 0xdeadbeef; return values } })
+  expect(randomSimSeed()).toBe(0xdeadbeef)
+  vi.stubGlobal('crypto', undefined)
+  const fallback = randomSimSeed()
+  expect(Number.isInteger(fallback)).toBe(true)
+  expect(fallback).toBeGreaterThanOrEqual(0)
+  expect(fallback).toBeLessThanOrEqual(0xffffffff)
+  vi.unstubAllGlobals()
+})
 
 it('prepare forwards renderer progress to onLoading and resolves', async () => {
   const { game, renderer, loading, raf } = makeGame()

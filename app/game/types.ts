@@ -320,6 +320,8 @@ export type SimPhase = {
 
 export type SimSnapshot = {
   tick: number
+  seed: number
+  quality: QualityLevel
   phaseIndex: number
   phase: SimPhase | null
   tanks: TankSnapshot[]

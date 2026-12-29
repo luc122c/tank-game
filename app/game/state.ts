@@ -276,6 +276,7 @@ export class GameSim {
   private readonly level: LevelDefinition
   private readonly mode: GameModeDefinition
   private readonly tuning: TuningConfig
+  private readonly seed: number
   private readonly rng: SeededRng
   private readonly quality: QualityLevel
   private readonly wingman: WingmanController
@@ -314,7 +315,8 @@ export class GameSim {
     this.level = options.level
     this.mode = options.mode
     this.tuning = mergeTuning(DEFAULT_TUNING, options.tuning)
-    this.rng = new SeededRng(options.seed ?? 1)
+    this.seed = (options.seed ?? 1) >>> 0
+    this.rng = new SeededRng(this.seed)
     this.quality = options.quality ?? 'high'
     this.wingman = new WingmanController({ tuning: this.tuning, rng: this.rng })
     this.participantControls = new Map(options.participants.map((participant) => [participant.id, participant.control]))
@@ -1295,6 +1297,8 @@ export class GameSim {
   getSnapshot(): SimSnapshot {
     return {
       tick: this.tick,
+      seed: this.seed,
+      quality: this.quality,
       phaseIndex: this.phaseIndex,
       phase: this.snapshotPhase(),
       tanks: this.tanks.map((tank) => this.tankSnapshot(tank)),
