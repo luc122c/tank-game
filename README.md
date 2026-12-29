@@ -43,7 +43,7 @@ The bundle-size test snapshots client JS/CSS, game static assets and the initial
 
 Deployment uses **Cloudflare Workers Builds** Git integration (no GitHub Actions deploy workflow): in the Cloudflare dashboard connect the repository to the Worker named `tank-game` (the name must match `wrangler.jsonc`), set the production branch to `main`, Build command to `npm run generate`, and Deploy command to `npx wrangler deploy`. Add these build variables under **Settings > Build > Build variables and secrets** for the existing Umami instance and release labels:
 
-- `NUXT_PUBLIC_UMAMI_SCRIPT_URL`, `NUXT_PUBLIC_UMAMI_WEBSITE_ID` (and optional `NUXT_PUBLIC_UMAMI_DOMAINS`)
+- `NUXT_PUBLIC_UMAMI_SCRIPT_URL` (full script URL, e.g. `https://analytics.example.com/script.js`), `NUXT_PUBLIC_UMAMI_WEBSITE_ID` (from the Umami website settings), and optional `NUXT_PUBLIC_UMAMI_DOMAINS` (comma-separated hostnames, no protocol)
 - optional error labels: `NUXT_PUBLIC_APP_ENVIRONMENT` (Umami defaults to `production` when omitted) and `NUXT_PUBLIC_APP_RELEASE` (Cloudflare injects `WORKERS_CI_COMMIT_SHA` at build time if you want to map it)
 
 Workers Builds installs dependencies, runs the build command, then the deploy command (using the Wrangler version in `package.json`). For manual local deployment run `npx wrangler login` once, then `npm run deploy:cloudflare`. After the first deploy, attach a custom domain/route to the Worker in the Cloudflare dashboard. `.github/workflows/ci.yml` remains as the PR/main test, typecheck, generated-build and `wrangler deploy --dry-run` check.
