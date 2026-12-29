@@ -17,6 +17,7 @@
     "licences:notices": "node scripts/generate-third-party-notices.mjs"
   },
   "dependencies": {
+    "@sentry/vue": "^11.29.0",
     "@vueuse/core": "^15.1.0",
     "@vueuse/nuxt": "^15.1.0",
     "nuxt": "^4.7.1",

@@ -4,8 +4,14 @@ import AvatarView from '~/components/game/AvatarView.vue'
 import { useProfile } from '~/composables/useProfile'
 import { useScores } from '~/composables/useScores'
 import { CITY_LEVEL } from '~/game/levels/city'
+import { useAnalytics } from '~/utils/analytics'
 
 const { profile, displayName } = useProfile()
+const analytics = useAnalytics()
+
+function trackHowToPlay(): void {
+  analytics.track('how_to_play_opened')
+}
 const scores = useScores()
 const best = scores.best(CITY_LEVEL.id)
 const topScores = scores.top(CITY_LEVEL.id)
@@ -26,7 +32,7 @@ const bestScore = computed(() => best.value?.score ?? null)
 
     <div class="button-row">
       <NuxtLink to="/play" class="button">Play</NuxtLink>
-      <NuxtLink to="/how-to-play" class="button button--secondary">How to Play</NuxtLink>
+      <NuxtLink to="/how-to-play" class="button button--secondary" @click="trackHowToPlay">How to Play</NuxtLink>
     </div>
 
     <p class="landing-best">
@@ -38,6 +44,7 @@ const bestScore = computed(() => best.value?.score ?? null)
     <p class="link-row">
       <NuxtLink to="/credits">Credits</NuxtLink>
       <NuxtLink to="/licences">Licences</NuxtLink>
+      <NuxtLink to="/privacy">Privacy</NuxtLink>
     </p>
   </section>
 </template>

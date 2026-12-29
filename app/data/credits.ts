@@ -128,6 +128,18 @@ export const CREDITS: CreditEntry[] = [
     buildOnly: true,
   },
   {
+    id: 'sentry-vue',
+    category: 'library',
+    title: '@sentry/vue',
+    packageName: '@sentry/vue',
+    version: '11.29.0',
+    creator: 'Sentry contributors',
+    sourceUrl: 'https://www.npmjs.com/package/@sentry/vue',
+    licence: 'MIT',
+    licenceUrl: MIT_URL,
+    usedIn: ['site'],
+  },
+  {
     id: 'types-node',
     category: 'library',
     title: '@types/node',

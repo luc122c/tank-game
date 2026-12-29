@@ -3,6 +3,21 @@ export default defineNuxtConfig({
   modules: ['@vueuse/nuxt', '@nuxt/test-utils/module'],
   css: ['~/assets/css/main.css'],
   devtools: { enabled: false },
+  runtimeConfig: {
+    public: {
+      umamiScriptUrl: '',
+      umamiWebsiteId: '',
+      umamiDomains: '',
+      glitchtipDsn: '',
+      appRelease: '',
+      appEnvironment: '',
+    },
+  },
+  vite: {
+    build: {
+      sourcemap: process.env.NUXT_BUILD_SOURCEMAP === 'true' ? 'hidden' : false,
+    },
+  },
   app: {
     head: {
       htmlAttrs: { lang: 'en' },

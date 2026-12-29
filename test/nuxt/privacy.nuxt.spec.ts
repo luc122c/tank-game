@@ -1,0 +1,28 @@
+import { expect, it } from 'vitest'
+import { mountSuspended } from '@nuxt/test-utils/runtime'
+import Privacy from '~/pages/privacy.vue'
+import SiteFooter from '~/components/site/SiteFooter.vue'
+
+it('renders the privacy page with local-only, analytics, error-report and no-tracking sections', async () => {
+  const page = await mountSuspended(Privacy)
+  const text = page.text()
+  expect(text).toMatch(/Privacy/)
+  expect(text).toMatch(/localStorage/)
+  expect(text).toMatch(/Umami/)
+  expect(text).toMatch(/cookieless/i)
+  expect(text).toMatch(/run_started/)
+  expect(text).toMatch(/GlitchTip/)
+  expect(text).toMatch(/error/i)
+  expect(text).toMatch(/self-hosted/i)
+  expect(text).toMatch(/no accounts/i)
+  expect(text).toMatch(/session replay/i)
+  expect(text).toMatch(/Retention and contact/i)
+  expect(text).not.toMatch(/GDPR compliant|legally binding certification/i)
+})
+
+it('links to the privacy page from the footer', async () => {
+  const footer = await mountSuspended(SiteFooter)
+  const link = footer.find('a[href="/privacy"]')
+  expect(link.exists()).toBe(true)
+  expect(link.text()).toMatch(/Privacy/)
+})

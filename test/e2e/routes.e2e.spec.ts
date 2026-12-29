@@ -18,6 +18,8 @@ describe('public static routes', () => {
     expect(html).toContain('href="/credits"')
     expect(html).toContain('href="/licences"')
     expect(html).toMatch(/Top scores/i)
+    // Default runtime config leaves analytics/error endpoints empty: no tracker script is injected in tests.
+    expect(html).not.toContain('data-website-id')
     for (const term of forbidden) expect(html.toLowerCase()).not.toContain(term.toLowerCase())
   })
 
@@ -34,6 +36,15 @@ describe('public static routes', () => {
     expect(licences).toContain('MIT')
     expect(licences).toContain('/licenses/THIRD-PARTY-NOTICES.md')
     for (const term of forbidden) expect((credits + licences).toLowerCase()).not.toContain(term.toLowerCase())
+  })
+
+  it('serves the privacy page and links it from the footer', async () => {
+    const privacy = await $fetch('/privacy')
+    expect(privacy).toMatch(/<h1[^>]*>Privacy<\/h1>/)
+    expect(privacy).toMatch(/Umami/)
+    expect(privacy).toMatch(/GlitchTip/)
+    expect(privacy).toContain('href="/privacy"')
+    expect(privacy).not.toMatch(/GDPR compliant/i)
   })
 
   it('serves /play as a client-only shell without a server error', async () => {

@@ -13,6 +13,8 @@ import { useSettings } from '~/composables/useSettings'
 import { useScores } from '~/composables/useScores'
 import { summaryToRunResult, isForcedWebGL, resolveQuality } from '~/composables/useGameSession'
 import { useOrientationGuard } from '~/composables/useOrientationGuard'
+import { useAnalytics } from '~/utils/analytics'
+import { reportError } from '~/utils/errorTracking'
 import GameHud from '~/components/game/GameHud.vue'
 import PhaseCard from '~/components/game/PhaseCard.vue'
 import TouchControls from '~/components/game/TouchControls.vue'
@@ -35,11 +37,14 @@ const result = ref<RunResult | null>(null)
 const personalBest = ref(false)
 const rank = ref(1)
 const errorMessage = ref('The game could not be loaded in this browser.')
+const errorReference = ref<string | null>(null)
 const touchDetected = ref(false)
 const heldTouch = new Set<InputAction>()
+const analytics = useAnalytics()
 
 let game: Game | null = null
 let destroyed = false
+let announcedPhaseIndex = -1
 
 const bestResult = scores.best(CITY_LEVEL.id)
 const bestScore = computed(() => bestResult.value?.score ?? null)
@@ -74,6 +79,10 @@ function handleTouch(action: InputAction, pressed: boolean): void {
   if (game) game.setTouch(action, pressed)
 }
 
+function currentQuality() {
+  return resolveQuality(settings.value.quality, isCoarsePointer.value)
+}
+
 function pauseGame(): void {
   if (state.value !== 'playing') return
   releaseHeldTouch()
@@ -98,7 +107,7 @@ async function createGame(): Promise<void> {
     createRenderer: (targetCanvas, opts) => new GameRenderer(targetCanvas, { ...opts, forceWebGL }),
     createAudio: () => new AudioManager(),
   }
-  const quality = resolveQuality(settings.value.quality, isCoarsePointer.value)
+  const quality = currentQuality()
   game = new GameCtor({
     canvas,
     quality,
@@ -109,6 +118,17 @@ async function createGame(): Promise<void> {
     callbacks: {
       onHud: (nextHud) => {
         hud.value = nextHud
+        if (nextHud.stage === 'playing' && nextHud.phaseIndex !== announcedPhaseIndex) {
+          announcedPhaseIndex = nextHud.phaseIndex
+          const phase = CITY_LEVEL.phases[nextHud.phaseIndex]
+          if (phase) {
+            analytics.track('phase_reached', {
+              phaseId: phase.id,
+              phaseIndex: nextHud.phaseIndex,
+              quality: currentQuality(),
+            })
+          }
+        }
       },
       onResult: (summary) => {
         void handleResult(summary)
@@ -132,6 +152,11 @@ async function handleResult(summary: RunSummary): Promise<void> {
   const run = summaryToRunResult(summary, profile.value, CITY_LEVEL.id, PVE_MODE.id)
   result.value = run
   state.value = 'results'
+  analytics.track('run_ended', {
+    outcome: summary.outcome,
+    phaseId: summary.phaseId,
+    quality: currentQuality(),
+  })
   try {
     const saved = await scores.save(run)
     personalBest.value = saved.personalBest
@@ -145,13 +170,15 @@ async function handleResult(summary: RunSummary): Promise<void> {
 async function prepareGame(): Promise<void> {
   state.value = 'loading'
   loadingProgress.value = null
+  errorReference.value = null
   try {
     if (!game) await createGame()
     await game!.prepare()
     if (destroyed) return
     state.value = 'start'
-  } catch {
+  } catch (error) {
     if (destroyed) return
+    errorReference.value = reportError(error, { area: 'game-load' })
     state.value = 'error'
   }
 }
@@ -170,8 +197,10 @@ async function retryPrepare(): Promise<void> {
 
 function startGame(): void {
   if (state.value !== 'start' || !game) return
+  announcedPhaseIndex = -1
   game.start()
   state.value = 'playing'
+  analytics.track('run_started', { quality: currentQuality() })
 }
 
 function resumeGame(): void {
@@ -183,11 +212,13 @@ function resumeGame(): void {
 function restartRun(): void {
   if (!game) return
   releaseHeldTouch()
+  announcedPhaseIndex = -1
   game.restart()
   result.value = null
   personalBest.value = false
   rank.value = 1
   state.value = 'playing'
+  analytics.track('run_started', { quality: currentQuality() })
 }
 
 function goHome(): void {
@@ -197,7 +228,7 @@ function goHome(): void {
 }
 
 function handleHowToPlay(): void {
-  // Static link; analytics hook is added in Task 15.
+  analytics.track('how_to_play_opened')
 }
 
 function onVisibilityChange(): void {
@@ -212,7 +243,7 @@ watch(
   () => [settings.value.quality, settings.value.reducedMotion, settings.value.sfxVolume, settings.value.musicVolume] as const,
   () => {
     if (!game) return
-    game.setQuality(resolveQuality(settings.value.quality, isCoarsePointer.value))
+    game.setQuality(currentQuality())
     game.setReducedMotion(settings.value.reducedMotion)
     game.setVolumes(settings.value.sfxVolume, settings.value.musicVolume)
   },
@@ -280,6 +311,7 @@ onBeforeUnmount(() => {
     <div v-else-if="state === 'error'" class="stage-overlay stage-error" role="alert">
       <h2>Could not load the game.</h2>
       <p>{{ errorMessage }}</p>
+      <p v-if="errorReference" class="error-reference">Reference: {{ errorReference }}</p>
       <div class="button-row">
         <button type="button" class="button" @click="retryPrepare">Retry</button>
         <NuxtLink to="/" class="button button--secondary">Home</NuxtLink>

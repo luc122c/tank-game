@@ -1,0 +1,30 @@
+<template>
+  <section class="privacy-page">
+    <h1>Privacy</h1>
+    <p>This page explains what stays in your browser, what the self-hosted analytics and error-reporting services receive, and what is never collected. It is a plain description of how the game works, not a legal certification.</p>
+
+    <h2>What stays in your browser</h2>
+    <p>Your profile callsign, preset avatar choice, sound/music volumes, reduced-motion and quality settings, and your local scores are stored only in this browser's localStorage under keys beginning with <code>tank-game:v1:</code>. They are not uploaded to this site or to any third party. You can clear them at any time by clearing site data for this domain.</p>
+    <p>The game itself runs entirely in your browser. There are no accounts, no sign-in, no ads and no game-play server.</p>
+
+    <h2>Analytics</h2>
+    <p>When configured by the site operator, this site uses self-hosted <strong>Umami</strong> analytics to count page views and a short allowlisted list of game events: <code>run_started</code>, <code>phase_reached</code>, <code>run_ended</code>, <code>how_to_play_opened</code>, <code>credits_viewed</code> and <code>licences_viewed</code>. Game events carry only coarse values such as quality (<code>high</code>/<code>low</code>), a phase id/index and the win/run-over outcome. Umami is cookieless and does not create personal profiles; this site does not use Umami identify calls, session replay or cross-site tracking. Analytics requests are optional and blocking them does not affect the game.</p>
+
+    <h2>Error reports</h2>
+    <p>When configured by the site operator, unexpected technical errors are sent to a self-hosted <strong>GlitchTip</strong> (Sentry-compatible) service using <code>@sentry/vue</code>. Reports contain the error name/stack, event id, timestamp, platform, release/environment and a short area tag (for example <code>game-load</code>). Personal data collection is disabled, and before sending, the client strips user, request, URL/query, breadcrumb, extra/context and unknown-tag fields. Profile data, callsigns, avatars, local scores, saved settings and free text are never included in error reports. Error reporting is optional and a blocked or unavailable endpoint never breaks the game.</p>
+
+    <h2>Self-hosted services</h2>
+    <p>The site, analytics and error-reporting services are operated by the project owner on self-hosted infrastructure. Requests go to the site's own domains rather than third-party cloud analytics or error-tracking services. Server access logs at the hosting layer may include standard technical request data such as IP address, user agent and requested URL, as with any web server.</p>
+
+    <h2>What is never collected</h2>
+    <ul>
+      <li>No accounts, names you type, camera images or photo avatars.</li>
+      <li>No callsigns, preset avatars, scores, run ids or localStorage contents.</li>
+      <li>No advertising identifiers, cross-site tracking pixels or session recordings.</li>
+      <li>No free-text input from the game.</li>
+    </ul>
+
+    <h2>Retention and contact</h2>
+    <p>The operator keeps aggregate page/event counts and scrubbed technical error reports only as long as needed to operate and improve the game; error reports are configured for roughly 90 days in the deployment defaults. Questions or requests about this deployment can be sent to the project maintainer through the repository at <a href="https://github.com/luc122c/tank-game" target="_blank" rel="noopener noreferrer">github.com/luc122c/tank-game</a>.</p>
+  </section>
+</template>

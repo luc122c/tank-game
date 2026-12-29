@@ -93,9 +93,28 @@ const mocks = vi.hoisted(() => {
   return { instances, state, FakeGame }
 })
 
+const telemetry = vi.hoisted(() => ({
+  trackCalls: [] as [string, unknown][],
+  reportCalls: [] as [unknown, unknown][],
+  reportResult: null as string | null,
+}))
+
 vi.mock('~/game/engine', () => ({ Game: mocks.FakeGame }))
 vi.mock('~/game/render/renderer', () => ({ GameRenderer: class { constructor() {} } }))
 vi.mock('~/game/audio', () => ({ AudioManager: class {} }))
+vi.mock('~/utils/analytics', () => ({
+  useAnalytics: () => ({
+    track: (event: string, props?: unknown) => {
+      telemetry.trackCalls.push([event, props])
+    },
+  }),
+}))
+vi.mock('~/utils/errorTracking', () => ({
+  reportError: (error: unknown, context: unknown) => {
+    telemetry.reportCalls.push([error, context])
+    return telemetry.reportResult
+  },
+}))
 
 type Listener = (event: { matches: boolean; media: string }) => void
 
@@ -191,6 +210,9 @@ beforeEach(() => {
   mocks.state.holdPrepare = false
   mocks.state.prepareReject = false
   mocks.state.releasePrepare = null
+  telemetry.trackCalls.length = 0
+  telemetry.reportCalls.length = 0
+  telemetry.reportResult = null
   localStorage.clear()
   installMatchMedia()
 })
@@ -224,12 +246,22 @@ it('shows loading progress, transitions start -> playing -> results, saves the r
   await nextTick()
   expect(game.startCalls).toBe(1)
   expect(page.text()).not.toContain('Ready,')
+  expect(telemetry.trackCalls).toContainEqual(['run_started', { quality: 'high' }])
 
   game.emitHud(makeHud())
   await nextTick()
   expect(page.text()).toContain('Score 120')
   expect(page.text()).toContain('1:30')
   expect(page.text()).toContain('Alpha')
+  expect(telemetry.trackCalls).toContainEqual(['phase_reached', { phaseId: 'swarm', phaseIndex: 0, quality: 'high' }])
+
+  // Repeating the same phase in HUD updates does not emit phase_reached again.
+  game.emitHud(makeHud({ score: 150 }))
+  await nextTick()
+  expect(telemetry.trackCalls.filter(([event]) => event === 'phase_reached')).toHaveLength(1)
+  game.emitHud(makeHud({ phaseIndex: 1, phaseKind: 'boss', phaseLabel: 'Mini-boss', quotaRemaining: null, timerTicks: 60 * 60, bossHp: 3000, bossMaxHp: 3000 }))
+  await nextTick()
+  expect(telemetry.trackCalls).toContainEqual(['phase_reached', { phaseId: 'mini-boss', phaseIndex: 1, quality: 'high' }])
 
   const summary: RunSummary = {
     outcome: 'win',
@@ -246,6 +278,7 @@ it('shows loading progress, transitions start -> playing -> results, saves the r
   expect(page.text()).toContain('WIN')
   expect(page.text()).toContain('4321')
   expect(page.text()).toContain('Wingmen down: 2')
+  expect(telemetry.trackCalls).toContainEqual(['run_ended', { outcome: 'win', phaseId: 'boss', quality: 'high' }])
   const stored = JSON.parse(localStorage.getItem('tank-game:v1:scores') ?? 'null')
   expect(stored.results).toHaveLength(1)
   expect(stored.results[0]).toMatchObject({ score: 4321, outcome: 'win', allyDeaths: 2 })
@@ -254,15 +287,20 @@ it('shows loading progress, transitions start -> playing -> results, saves the r
   await nextTick()
   expect(game.restartCalls).toBe(1)
   expect(page.text()).not.toContain('Wingmen down: 2')
+  expect(telemetry.trackCalls.filter(([event]) => event === 'run_started')).toHaveLength(2)
 })
 
 it('shows the error overlay on prepare failure and Retry recreates the engine and prepares again', async () => {
   mocks.state.prepareReject = true
+  telemetry.reportResult = 'evt_123'
   const page = await mountStage()
   await settle()
   expect(mocks.instances).toHaveLength(1)
   const first = mocks.instances[0]
   expect(page.text()).toContain('Could not load the game.')
+  expect(page.text()).toContain('Reference: evt_123')
+  expect(telemetry.reportCalls).toHaveLength(1)
+  expect(telemetry.reportCalls[0]![1]).toEqual({ area: 'game-load' })
   expect(page.findAll('button').find((button: any) => button.text() === 'Retry')).toBeTruthy()
   expect(first.destroyCalls).toBe(0)
 
