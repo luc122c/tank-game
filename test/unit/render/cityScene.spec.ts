@@ -14,6 +14,13 @@ it('builds the diorama, skyline, destructibles and visual-only colliders from le
   const groundBox = new Box3().setFromObject(scene.group.getObjectByName('ground')!)
   expect(groundBox.max.y).toBeCloseTo(0, 5)
   expect(scene.group.getObjectByName('ground')).toBeTruthy()
+  for (const tower of scene.skyline.children) {
+    const towerBox = new Box3().setFromObject(tower)
+    expect(towerBox.min.x, `ground misses ${tower.name} west edge`).toBeGreaterThanOrEqual(groundBox.min.x)
+    expect(towerBox.max.x, `ground misses ${tower.name} east edge`).toBeLessThanOrEqual(groundBox.max.x)
+    expect(towerBox.min.z, `ground misses ${tower.name} north edge`).toBeGreaterThanOrEqual(groundBox.min.z)
+    expect(towerBox.max.z, `ground misses ${tower.name} south edge`).toBeLessThanOrEqual(groundBox.max.z)
+  }
 
   const destructibles: string[] = []
   scene.group.traverse((object) => {
