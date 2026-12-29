@@ -435,11 +435,17 @@ it('auto-pauses on a coarse-pointer portrait device, shows the rotate prompt, an
   expect(game.touchCalls).toContainEqual(['fire', false])
   expect(page.text()).toContain('Rotate your device to landscape')
   expect(page.text()).toContain('Paused')
+  expect(game.options.canResume?.()).toBe(false)
+  game.options.callbacks.onPause(false)
+  await nextTick()
+  expect(page.text()).toContain('Paused')
+  expect(game.resumeCalls).toBe(0)
 
   portrait.setMatches(false)
   await nextTick()
   expect(page.text()).not.toContain('Rotate your device to landscape')
   expect(page.text()).toContain('Paused')
+  expect(game.options.canResume?.()).toBe(true)
   expect(game.resumeCalls).toBe(0)
 
   await page.findAll('button').find((button: any) => button.text() === 'Resume')!.trigger('click')

@@ -117,7 +117,6 @@ export class InputManager {
     this.pointerFire = false
     this.pauseQueued = false
     this.pauseKeyHeld = false
-    this.gamepadStartHeld = false
   }
 
   poll(): InputPoll {

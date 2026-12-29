@@ -61,6 +61,7 @@ export type GameOptions = {
   cancelRaf?: (id: number) => void
   inputTarget?: EventTarget | null
   gamepadProvider?: () => (Gamepad | null)[]
+  canResume?: () => boolean
 }
 
 const IMMEDIATE_HUD_EVENTS = new Set<SimEvent['type']>([
@@ -182,7 +183,7 @@ export class Game {
     this.input.clear()
     this.input.detach()
     this.input.attachResume(() => {
-      if (this.paused && this.running && !this.destroyed) this.resume()
+      if (this.paused && this.running && !this.destroyed && this.canResume()) this.resume()
     })
     this.loop.setPaused(true)
     this.audio.setMusic(false)
@@ -273,9 +274,13 @@ export class Game {
     }
   }
 
+  private canResume(): boolean {
+    return this.options.canResume ? this.options.canResume() : true
+  }
+
   private handleRender(alpha: number): void {
     if (this.destroyed || !this.prepared) return
-    if (this.paused && this.input.pollPausedResume()) this.resume()
+    if (this.paused && this.input.pollPausedResume() && this.canResume()) this.resume()
     this.renderer.render(alpha)
   }
 }

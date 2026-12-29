@@ -136,6 +136,7 @@ function makeGame(options: {
   quality?: QualityLevel
   seedSource?: () => number
   gamepadProvider?: () => (Gamepad | null)[]
+  canResume?: () => boolean
 } = {}) {
   const raf = new FakeRaf()
   const renderer = new FakeRenderer()
@@ -168,6 +169,7 @@ function makeGame(options: {
     cancelRaf: raf.cancelRaf,
     inputTarget: options.inputTarget ?? null,
     gamepadProvider: options.gamepadProvider,
+    canResume: options.canResume,
   })
   return { game, raf, renderer, audio, adapters, loading, huds, results, pauses }
 }
@@ -312,6 +314,53 @@ it('resumes from pause with Escape/P and gamepad Start', async () => {
   pads = [pad]
   raf.frame(16)
   expect(pauses).toEqual([true, false, true, false])
+  game.destroy()
+})
+
+it('does not resume while Start is still held after gamepad pause', async () => {
+  const target = new FakeInputTarget()
+  let pads: (GamepadLike | null)[] = [null]
+  const { game, raf, pauses } = makeGame({
+    inputTarget: target as unknown as EventTarget,
+    gamepadProvider: () => pads as unknown as (Gamepad | null)[],
+  })
+  await game.prepare()
+  game.start()
+  const pad = {
+    axes: [0, 0, 0, 0],
+    buttons: Array.from({ length: 17 }, () => ({ pressed: false, value: 0 })),
+    connected: true,
+  } satisfies GamepadLike
+  pad.buttons[9] = { pressed: true, value: 1 }
+  pads = [pad]
+  raf.frame(20)
+  expect(pauses).toEqual([true])
+  for (let frame = 0; frame < 5; frame += 1) raf.frame(16)
+  expect(pauses).toEqual([true])
+  pad.buttons[9] = { pressed: false, value: 0 }
+  raf.frame(16)
+  pad.buttons[9] = { pressed: true, value: 1 }
+  raf.frame(16)
+  expect(pauses).toEqual([true, false])
+  game.destroy()
+})
+
+it('does not resume while the canResume veto is false', async () => {
+  const target = new FakeInputTarget()
+  let allowed = false
+  const { game, pauses } = makeGame({
+    inputTarget: target as unknown as EventTarget,
+    canResume: () => allowed,
+  })
+  await game.prepare()
+  game.start()
+  game.pause()
+  expect(pauses).toEqual([true])
+  target.dispatch('keydown', { key: 'Escape', code: 'Escape', repeat: false, preventDefault() {} })
+  expect(pauses).toEqual([true])
+  allowed = true
+  target.dispatch('keydown', { key: 'Escape', code: 'Escape', repeat: false, preventDefault() {} })
+  expect(pauses).toEqual([true, false])
   game.destroy()
 })
 

@@ -119,6 +119,7 @@ async function createGame(): Promise<void> {
     reducedMotion: settings.value.reducedMotion,
     sfxVolume: settings.value.sfxVolume,
     musicVolume: settings.value.musicVolume,
+    canResume: () => !showRotatePrompt.value,
     adapters,
     callbacks: {
       onHud: (nextHud) => {
@@ -142,7 +143,7 @@ async function createGame(): Promise<void> {
         if (paused) {
           heldTouch.clear()
           if (state.value === 'playing') state.value = 'paused'
-        } else if (state.value === 'paused') {
+        } else if (state.value === 'paused' && !showRotatePrompt.value) {
           state.value = 'playing'
         }
       },

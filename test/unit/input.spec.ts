@@ -180,6 +180,27 @@ it('resumes from pause with Escape/P and gamepad Start edges', () => {
   manager.detach()
 })
 
+it('does not turn a held gamepad Start into a new resume edge after clear/detach', () => {
+  const target = new FakeTarget()
+  const pad = makePad()
+  const manager = new InputManager({
+    target: target as unknown as EventTarget,
+    gamepadProvider: () => [pad] as unknown as (Gamepad | null)[],
+  })
+  manager.attach()
+  pad.buttons[9] = { pressed: true, value: 1 }
+  expect(manager.poll().pausePressed).toBe(true)
+  manager.clear()
+  manager.detach()
+  expect(manager.pollPausedResume()).toBe(false)
+  expect(manager.pollPausedResume()).toBe(false)
+  pad.buttons[9] = { pressed: false, value: 0 }
+  expect(manager.pollPausedResume()).toBe(false)
+  pad.buttons[9] = { pressed: true, value: 1 }
+  expect(manager.pollPausedResume()).toBe(true)
+  manager.detachResume()
+})
+
 it('reads gamepad sticks/buttons with deadzone, edge-triggered Start and disconnect clearing', () => {
   const target = new FakeTarget()
   let pads: (GamepadLike | null)[] = [makePad()]
