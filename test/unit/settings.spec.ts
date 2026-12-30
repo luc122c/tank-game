@@ -8,6 +8,7 @@ it('uses the documented default settings', () => {
     musicVolume: 0.5,
     reducedMotion: false,
     quality: 'auto',
+    touchControls: 'joystick',
   })
 })
 
@@ -27,19 +28,24 @@ it('clamps volumes, rejects NaN, falls back quality and ignores unknown fields',
     musicVolume: 0,
     reducedMotion: false,
     quality: 'auto',
+    touchControls: 'joystick',
   })
   expect(normalizeSettings({
     sfxVolume: Number.NaN,
     musicVolume: Number.POSITIVE_INFINITY,
     reducedMotion: true,
     quality: 'high',
+    touchControls: 'joystick',
   })).toEqual({
     schemaVersion: 1,
     sfxVolume: 0.7,
     musicVolume: 0.5,
     reducedMotion: true,
     quality: 'high',
+    touchControls: 'joystick',
   })
+  expect(normalizeSettings({ touchControls: 'buttons' }).touchControls).toBe('buttons')
+  expect(normalizeSettings({ touchControls: 'unknown' }).touchControls).toBe('joystick')
   expect(normalizeSettings({ quality: 'low' }).quality).toBe('low')
   expect('extra' in normalizeSettings({ extra: 1 })).toBe(false)
 })

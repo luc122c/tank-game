@@ -4,7 +4,7 @@ import TouchControls from '~/components/game/TouchControls.vue'
 import { TOUCH_ARROW_PATH } from '~/data/touchIcons'
 
 it('renders arrow icons with accessible direction labels on the D-pad', async () => {
-  const page = await mountSuspended(TouchControls)
+  const page = await mountSuspended(TouchControls, { props: { scheme: 'buttons' } })
   for (const [selector, label] of [
     ['.touch-forward', 'Forward'],
     ['.touch-left', 'Left'],

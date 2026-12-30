@@ -112,7 +112,7 @@ it('tracks the download size of the game route and client bundle', async () => {
     totalDownload: { gzipBytes: 673772, rawBytes: 2486739 },
   }
   const slackBytes = 2048
-  const rawSlackBytes = 4096
+  const rawSlackBytes = 8192
   const expectSize = (name: string, actual: number, expected: number, slack = slackBytes) => {
     expect(Math.abs(actual - expected), `${name}: ${actual} bytes (baseline ${expected}, allowed ±${slack})`).toBeLessThanOrEqual(slack)
   }

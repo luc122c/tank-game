@@ -54,9 +54,14 @@ export function useSettings() {
     update({ quality: value })
   }
 
+  function setTouchControls(value: GameSettings['touchControls']) {
+    if (value !== 'buttons' && value !== 'joystick') return
+    update({ touchControls: value })
+  }
+
   function resetSettings() {
     stored.value = structuredClone(DEFAULT_SETTINGS)
   }
 
-  return { settings, setSfxVolume, setMusicVolume, setVolumes, setReducedMotion, setQuality, resetSettings }
+  return { settings, setSfxVolume, setMusicVolume, setVolumes, setReducedMotion, setQuality, setTouchControls, resetSettings }
 }

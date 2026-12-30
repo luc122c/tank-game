@@ -8,6 +8,7 @@ export const DEFAULT_SETTINGS: GameSettings = {
   musicVolume: 0.5,
   reducedMotion: false,
   quality: 'auto',
+  touchControls: 'joystick',
 }
 
 function normalizeVolume(value: unknown, fallback: number): number {
@@ -41,6 +42,9 @@ export function normalizeSettings(raw: unknown): GameSettings {
     musicVolume: normalizeVolume(value.musicVolume, DEFAULT_SETTINGS.musicVolume),
     reducedMotion: typeof value.reducedMotion === 'boolean' ? value.reducedMotion : false,
     quality,
+    touchControls: value.touchControls === 'buttons' || value.touchControls === 'joystick'
+      ? value.touchControls
+      : 'joystick',
   } satisfies GameSettings
   return normalized
 }
