@@ -17,6 +17,7 @@ process.env.NUXT_PUBLIC_UMAMI_SCRIPT_URL = resolvedUmamiScriptUrl.url
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-28',
+  devServer: { port: 3000 },
   modules: ['@vueuse/nuxt', '@nuxt/test-utils/module'],
   $production: withoutDebugPages,
   $test: withoutDebugPages,

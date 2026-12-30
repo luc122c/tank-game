@@ -19,8 +19,13 @@ it('configures the Chrome DevTools MCP server for the repository and credits it'
       'chrome-devtools-mcp@latest',
       '--no-usage-statistics',
       '--no-performance-crux',
+      '--allowedUrlPattern',
+      '*://localhost:3000/*',
+      '--allowedUrlPattern',
+      '*://127.0.0.1:3000/*',
     ],
   })
+  expect(readFileSync(join(root, 'nuxt.config.ts'), 'utf8')).toMatch(/devServer:\s*\{\s*port:\s*3000\s*\}/)
   expect(CREDITS.find((entry) => entry.id === 'chrome-devtools-mcp')).toMatchObject({
     category: 'library',
     title: 'Chrome DevTools MCP',
