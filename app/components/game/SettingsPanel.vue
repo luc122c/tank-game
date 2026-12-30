@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useSettings } from '~/composables/useSettings'
 
-const { settings, setSfxVolume, setMusicVolume, setVolumes, setReducedMotion, setQuality } = useSettings()
+const { settings, setSfxVolume, setMusicVolume, setVolumes, setReducedMotion, setQuality, setTouchControls } = useSettings()
 const qualities = [
   { id: 'auto', label: 'Auto' },
   { id: 'high', label: 'High' },
@@ -81,5 +81,24 @@ function onMusicInput(event: Event): void {
     >
       Reduced motion: {{ settings.reducedMotion ? 'On' : 'Off' }}
     </button>
+    <div class="setting-row" role="group" aria-label="Touch controls">
+      <span>Touch controls</span>
+      <button
+        type="button"
+        class="pill-button"
+        :aria-pressed="settings.touchControls === 'buttons' ? 'true' : 'false'"
+        @click="setTouchControls('buttons')"
+      >
+        Buttons
+      </button>
+      <button
+        type="button"
+        class="pill-button"
+        :aria-pressed="settings.touchControls === 'joystick' ? 'true' : 'false'"
+        @click="setTouchControls('joystick')"
+      >
+        Joystick
+      </button>
+    </div>
   </div>
 </template>

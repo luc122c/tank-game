@@ -354,7 +354,11 @@ onBeforeUnmount(() => {
       :on-pause="pauseGame"
     />
     <PhaseCard v-if="hud && state === 'playing' && hud.stage === 'intro'" :title="hud.phaseLabel" :text="phaseInstruction" />
-    <TouchControls v-if="showTouchControls" @touch="handleTouch" />
+    <TouchControls
+      v-if="showTouchControls"
+      :scheme="settings.touchControls"
+      @touch="handleTouch"
+    />
 
     <div v-if="state === 'loading'" class="stage-overlay stage-loading" role="status" aria-live="polite">
       <p>{{ loadingLabel }}</p>
