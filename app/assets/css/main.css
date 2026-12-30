@@ -883,7 +883,7 @@ a:hover {
 }
 
 .touch-dpad {
-  left: calc(0.9rem + env(safe-area-inset-left));
+  left: calc(27rem + env(safe-area-inset-left));
   bottom: calc(0.9rem + env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: repeat(3, 3.4rem);
