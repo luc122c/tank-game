@@ -27,7 +27,7 @@ it('validates the full credits manifest with attribution and existing local file
     if (entry.localPath) expect(existsSync(join(publicDir, entry.localPath))).toBe(true)
   }
   const ids = CREDITS.map((entry) => entry.id)
-  expect(ids).toEqual(expect.arrayContaining(['nuxt', 'three', 'vueuse-core', 'vitest']))
+  expect(ids).toEqual(expect.arrayContaining(['nuxt', 'sass', 'three', 'vueuse-core', 'vitest']))
   const textures = CREDITS.filter((entry) => entry.category === 'texture')
   expect(textures).toHaveLength(3)
   for (const texture of textures) {
