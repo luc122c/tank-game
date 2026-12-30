@@ -18,12 +18,14 @@ Selected 2026-12-29. Preset avatar icons are extracted from **Game Icons** via t
 | `flame` | flame | Carl Olsen | `game-icons:flame` | https://game-icons.net/1x1/carl-olsen/flame.html |
 | `wrench` | wrench | sbed | `game-icons:wrench` | https://game-icons.net/1x1/sbed/wrench.html |
 | `chevron` | upgrade | Delapouite | `game-icons:upgrade` | https://game-icons.net/1x1/delapouite/upgrade.html |
+| touch D-pad arrows | plain-arrow | Delapouite | `game-icons:plain-arrow` | https://game-icons.net/1x1/delapouite/plain-arrow.html |
 
 ## Licence evidence and attribution
 
 - Iconify collection metadata (`https://api.iconify.design/collections?prefix=game-icons`) lists author **GameIcons** and licence **CC BY 3.0**.
 - Game Icons upstream licence: https://github.com/game-icons/icons/blob/master/license.txt
 - Attribution, individual authors, icon titles and source links are in `app/data/credits.ts` (`game-icons`) and rendered on `/credits`; `/credits` links the CC BY 3.0 full text.
+- `app/data/touchIcons.ts` stores the `plain-arrow` path locally; `app/components/game/TouchControls.vue` rotates it for Forward/Left/Right/Reverse while keeping the words as `aria-label`s.
 - Iconify itself (framework/tooling) is MIT and is only used as a build/source catalog here; no runtime Iconify package or API request is shipped. `app/data/avatars.ts` contains only the eight selected path strings, recoloured to match the site palette.
 
 ## Icons considered but not used
