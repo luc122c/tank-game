@@ -17,6 +17,8 @@ process.env.NUXT_PUBLIC_UMAMI_SCRIPT_URL = resolvedUmamiScriptUrl.url
 
 export default defineNuxtConfig({
   compatibilityDate: '2026-12-28',
+  // 8265 spells TANK on a phone keypad (T=8, A=2, N=6, K=5).
+  devServer: { port: 8265 },
   modules: ['@vueuse/nuxt', '@nuxt/test-utils/module'],
   $production: withoutDebugPages,
   $test: withoutDebugPages,

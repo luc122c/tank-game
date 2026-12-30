@@ -21,6 +21,7 @@ Checked 2026-12-28; updated 2026-12-29 to match the current Nuxt + static Cloudf
 | `zod` | 4.6.6 | MIT | Runtime config schema validation (build/config dependency) |
 | `wrangler` | 4.177.0 | MIT OR Apache-2.0 | Cloudflare Workers build/deploy CLI (dev dependency) |
 | `@nuxt/devtools` | 3.4.5 | MIT | Development-only Nuxt debugging UI (dev dependency) |
+| `chrome-devtools-mcp` | 1.17.0 | BSD-3-Clause | Development-only Chrome DevTools MCP server launched by repo `opencode.json` via `npx` (not shipped) |
 | Umami (self-hosted server) | 3.5.1 | MIT | Self-hosted cookieless analytics + browser error tracking; not bundled in the site, listed as a service in CREDITS |
 | Cloudflare Workers Static Assets | hosted service | Commercial service | Static hosting, caching and custom-domain delivery (Cloudflare terms, listed in CREDITS) |
 

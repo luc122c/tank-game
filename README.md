@@ -40,6 +40,8 @@ corepack npx nuxt typecheck
 
 The bundle-size test snapshots client JS/CSS, game static assets and the initial `/play` payload. If the numbers change it fails with a diff; update the baseline intentionally with `npm run test:bundle -- -u`.
 
+`opencode.json` configures the repository-local `chrome-devtools` MCP server (`npx -y chrome-devtools-mcp@latest --no-usage-statistics --no-performance-crux`) so contributors using OpenCode get browser inspection/screenshots without relying on a global MCP setup. Its `--allowedUrlPattern` allowlist restricts the MCP browser to the Nuxt dev server on `localhost:8265` / `127.0.0.1:8265` (port pinned by `devServer.port` in `nuxt.config.ts`; 8265 spells TANK on a phone keypad); require Chrome 149+ for `--allowedUrlPattern`. It also requires Node/npm and a local Chrome installation; it is a dev-only tool (BSD-3-Clause) and is listed in CREDITS.
+
 ### Cloudflare Workers hosting
 
 `wrangler.jsonc` configures `.output/public` as an assets-only Cloudflare Worker (no server code): generated route folders are served without trailing slashes, unknown paths return `404.html`, and the custom-domain route `tank.nelson.zone` is attached to the Worker (`routes` with `custom_domain: true`). The `nelson.zone` zone must be active in the same Cloudflare account. `public/_headers` supplies security headers (including CSP and HSTS) plus immutable caching for `/_nuxt/*` and one-week caching for models, textures, licence files and the favicon. The CSP allows Umami scripts/connections on `cloud.umami.is` and `pip.nelson.zone`; if you change `NUXT_PUBLIC_UMAMI_SCRIPT_URL` to another host, add that host to `script-src` and `connect-src`.
