@@ -2,7 +2,7 @@
 
 Updated: 2026-12-29
 
-Purpose: keep open bugs/requests visible if the working session is compacted. Fix each item in its own commit and update its status here.
+Purpose: keep open bugs/requests visible if the working session is compacted. Fix each item in its own commit and update its status here. Player-reported feedback awaiting consideration is tracked separately in [`docs/player-feedback.md`](player-feedback.md).
 
 ## Open
 

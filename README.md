@@ -18,6 +18,7 @@ Status: the MVP implementation is complete on `feat/mvp` (one city level, four-t
 - [Design spec](docs/superpowers/specs/2026-12-28-browser-tank-game-design.md): the full game, technical and deployment design.
 - [Implementation plan](docs/superpowers/plans/2026-12-28-browser-tank-game-implementation.md): 17-task TDD implementation plan.
 - [Manual QA checklist](docs/qa/manual-checklist.md): automated evidence and owner-pending hardware/live checks.
+- [Player feedback ledger](docs/player-feedback.md): player feedback collected for consideration, with current-state notes and status.
 - [Research pack](research/README.md): research notes and sources.
 - [Decisions log](research/refinements/decisions.md): locked requirements, future directions and change history.
 
