@@ -10,12 +10,16 @@ it('configures Workers Static Assets for the generated Nuxt output', () => {
   const config = JSON.parse(read('wrangler.jsonc')) as {
     name: string
     compatibility_date: string
+    previews?: unknown
+    preview_urls?: boolean
     main?: string
     routes: { pattern: string; custom_domain: boolean }[]
     assets: Record<string, unknown>
   }
   expect(config.name).toBe('tank-game')
   expect(config.compatibility_date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  expect(config.previews).toEqual({})
+  expect(config.preview_urls).toBe(true)
   expect(config.main).toBeUndefined()
   expect(config.routes).toEqual([{ pattern: 'tank.nelson.zone', custom_domain: true }])
   expect(config.assets).toEqual({
@@ -77,6 +81,7 @@ it('uses Cloudflare Workers Builds Git integration instead of a deploy workflow'
   const ci = read('.github/workflows/ci.yml')
   expect(ci).toContain('corepack enable')
   expect(ci).toContain('corepack npx wrangler deploy --dry-run')
+  expect(read('nuxt.config.ts')).toContain('deployConfig: false')
   expect(read('.gitignore')).toContain('.wrangler/')
   expect(existsSync(join(root, '.github/workflows/deploy-cloudflare.yml'))).toBe(false)
   const readme = read('README.md')
