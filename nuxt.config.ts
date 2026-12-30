@@ -19,9 +19,6 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-12-28',
   // 8265 spells TANK on a phone keypad (T=8, A=2, N=6, K=5).
   devServer: { port: 8265 },
-  // Workers Builds sets WORKERS_CI, which otherwise makes Nitro write a redirected
-  // .output/server/wrangler.json without a `previews` block. This is an assets-only
-  // static site, so Wrangler must always use the root wrangler.jsonc.
   nitro: { cloudflare: { deployConfig: false } },
   modules: ['@vueuse/nuxt', '@nuxt/test-utils/module', 'nuxt-skew-protection'],
   skewProtection: {
