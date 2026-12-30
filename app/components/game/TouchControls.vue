@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { TOUCH_ARROW_PATH } from '~/data/touchIcons'
 import type { InputAction } from '~/game/input'
 
 const emit = defineEmits<{ touch: [action: InputAction, pressed: boolean] }>()
@@ -23,7 +24,11 @@ function release(action: InputAction): void {
         @pointerup="release('forward')"
         @pointercancel="release('forward')"
         @pointerleave="release('forward')"
-      >Forward</button>
+      >
+        <svg class="touch-arrow touch-arrow--up" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+          <path :d="TOUCH_ARROW_PATH" />
+        </svg>
+      </button>
       <button
         type="button"
         class="touch-button touch-left"
@@ -32,7 +37,11 @@ function release(action: InputAction): void {
         @pointerup="release('left')"
         @pointercancel="release('left')"
         @pointerleave="release('left')"
-      >Left</button>
+      >
+        <svg class="touch-arrow touch-arrow--left" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+          <path :d="TOUCH_ARROW_PATH" />
+        </svg>
+      </button>
       <button
         type="button"
         class="touch-button touch-right"
@@ -41,7 +50,11 @@ function release(action: InputAction): void {
         @pointerup="release('right')"
         @pointercancel="release('right')"
         @pointerleave="release('right')"
-      >Right</button>
+      >
+        <svg class="touch-arrow touch-arrow--right" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+          <path :d="TOUCH_ARROW_PATH" />
+        </svg>
+      </button>
       <button
         type="button"
         class="touch-button touch-reverse"
@@ -50,7 +63,11 @@ function release(action: InputAction): void {
         @pointerup="release('reverse')"
         @pointercancel="release('reverse')"
         @pointerleave="release('reverse')"
-      >Reverse</button>
+      >
+        <svg class="touch-arrow touch-arrow--down" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
+          <path :d="TOUCH_ARROW_PATH" />
+        </svg>
+      </button>
     </div>
     <div class="touch-actions">
       <button

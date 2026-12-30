@@ -27,13 +27,13 @@ export const CREDITS: CreditEntry[] = [
   {
     id: 'game-icons',
     category: 'font-ui',
-    title: 'Game Icons (preset avatar icons)',
+    title: 'Game Icons (preset avatar and touch arrow icons)',
     creator: 'Lorc, Delapouite, Carl Olsen, sbed',
     sourceUrl: 'https://game-icons.net/',
     licence: 'CC-BY-3.0',
     licenceUrl: 'https://creativecommons.org/licenses/by/3.0/',
-    changes: 'Eight icons extracted as SVG paths, recoloured and adapted for preset avatar tiles (power-lightning, cog, round-star, shield, robot-antennas, flame, wrench, upgrade)',
-    attributionText: 'Preset avatar icons adapted from Game Icons by Lorc (power-lightning, cog), Delapouite (round-star, robot-antennas, upgrade), Carl Olsen (flame) and sbed (shield, wrench) — https://game-icons.net/ — licensed under CC BY 3.0.',
+    changes: 'Eight icons extracted as SVG paths, recoloured and adapted for preset avatar tiles (power-lightning, cog, round-star, shield, robot-antennas, flame, wrench, upgrade), plus plain-arrow rotated and recoloured for the touch D-pad',
+    attributionText: 'Preset avatar icons adapted from Game Icons by Lorc (power-lightning, cog), Delapouite (round-star, robot-antennas, upgrade), Carl Olsen (flame) and sbed (shield, wrench), and the touch D-pad arrow adapted from plain-arrow by Delapouite — https://game-icons.net/ — licensed under CC BY 3.0.',
     usedIn: ['game', 'site'],
   },
   {
