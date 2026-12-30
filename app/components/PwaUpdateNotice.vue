@@ -27,3 +27,29 @@ const label = computed(() => 'A new version is available.')
     </div>
   </div>
 </template>
+
+<style scoped>
+.pwa-update-notice {
+  position: fixed;
+  right: calc(1rem + env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  z-index: 40;
+  max-width: 20rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--accent-strong);
+  border-radius: 14px;
+  background: rgba(var(--color-panel-rgb), 0.96);
+  color: var(--color-text);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+.pwa-update-notice p {
+  margin: 0 0 0.65rem;
+  font-weight: 800;
+}
+
+.pwa-update-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+</style>
