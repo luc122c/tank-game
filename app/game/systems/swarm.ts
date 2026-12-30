@@ -8,12 +8,18 @@ export type SwarmEnemy = EnemySnapshot & {
   heading: number
   contactCooldownTicks: number
   attackCooldownTicks: number
+  patrolTarget: Vec2 | null
 }
 
 export type SwarmTarget = Pick<TankSnapshot, 'participantId' | 'role' | 'x' | 'z' | 'heading' | 'alive'>
 
 const CONTACT_GAP = 0.1
 const CONTACT_EPSILON = 1e-4
+
+function clamp(value: number, min: number, max: number): number {
+  if (min > max) return (min + max) / 2
+  return Math.max(min, Math.min(max, value))
+}
 
 export type SwarmCallbacks = {
   damageTank(participantId: string, damage: number, sourceId?: string): void
@@ -43,7 +49,7 @@ function hashUnit(text: string): number {
   return hash / 4294967296
 }
 
-function perchSpawnPosition(rng: SeededRng, arena: { width: number; depth: number }, id: string): Vec2 {
+function perchSpawnPosition(rng: SeededRng, arena: { width: number; depth: number }, id: string, existing: readonly SwarmEnemy[] = []): Vec2 {
   const halfW = arena.width / 2
   const halfD = arena.depth / 2
   const padX = Math.min(10, Math.max(1, arena.width / 5))
@@ -54,9 +60,11 @@ function perchSpawnPosition(rng: SeededRng, arena: { width: number; depth: numbe
     { x: -halfW + padX, z: halfD - padZ },
     { x: halfW - padX, z: halfD - padZ },
   ]
-  const point = points[rng.int(0, points.length)]!
+  const livePerches = existing.filter((enemy) => enemy.alive && enemy.kind === 'perch')
+  const available = points.filter((point) => livePerches.every((enemy) => Math.hypot(enemy.x - point.x, enemy.z - point.z) >= 8))
+  const point = (available.length > 0 ? available : points)[rng.int(0, (available.length > 0 ? available : points).length)]!
   const angle = hashUnit(`${id}:angle`) * Math.PI * 2
-  const radius = 0.5 + hashUnit(`${id}:radius`)
+  const radius = 1.5 + hashUnit(`${id}:radius`) * 2.5
   const limitX = Math.max(1, halfW - 1)
   const limitZ = Math.max(1, halfD - 1)
   return {
@@ -120,11 +128,11 @@ export class SwarmDirector {
       if (this.spawnTimerTicks > 0) return
     }
     if (args.enemies.length >= this.activeCap) return
-    args.enemies.push(this.createEnemy(args.rng, args.level, args.tuning))
+    args.enemies.push(this.createEnemy(args.rng, args.level, args.tuning, args.enemies))
     this.spawnTimerTicks = this.spawn.spawnIntervalTicks
   }
 
-  private createEnemy(rng: SeededRng, level: LevelDefinition, tuning: TuningConfig): SwarmEnemy {
+  private createEnemy(rng: SeededRng, level: LevelDefinition, tuning: TuningConfig, existing: readonly SwarmEnemy[]): SwarmEnemy {
     const total = this.remainingTotal
     const pick = rng.int(0, total)
     const kind: 'skitter' | 'perch' = pick < this.remaining.skitter ? 'skitter' : 'perch'
@@ -134,7 +142,7 @@ export class SwarmDirector {
     this.nextEnemyNumber += 1
     const position = kind === 'skitter'
       ? skitterSpawnPosition(rng, level.arena)
-      : perchSpawnPosition(rng, level.arena, id)
+      : perchSpawnPosition(rng, level.arena, id, existing)
     const stats = kind === 'skitter' ? tuning.swarm.skitter : tuning.swarm.perch
     return {
       id,
@@ -150,6 +158,10 @@ export class SwarmDirector {
       heading: 0,
       contactCooldownTicks: 0,
       attackCooldownTicks: 0,
+      patrolTarget: kind === 'perch' ? {
+        x: position.x * 0.35,
+        z: position.z * 0.35,
+      } : null,
     }
   }
 
@@ -196,6 +208,23 @@ export class SwarmDirector {
         }
       } else {
         if (enemy.attackCooldownTicks > 0) enemy.attackCooldownTicks -= 1
+
+        if (enemy.patrolTarget) {
+          const patrolDx = enemy.patrolTarget.x - enemy.x
+          const patrolDz = enemy.patrolTarget.z - enemy.z
+          const patrolDistance = Math.hypot(patrolDx, patrolDz)
+          if (patrolDistance > 1.5) {
+            const patrolStep = Math.min(0.9 * dt, patrolDistance)
+            enemy.x += patrolDx / patrolDistance * patrolStep
+            enemy.z += patrolDz / patrolDistance * patrolStep
+          } else {
+            enemy.patrolTarget = {
+              x: clamp(enemy.x * -0.25, -arena.width / 2 + 6, arena.width / 2 - 6),
+              z: clamp(enemy.z * -0.25, -arena.depth / 2 + 6, arena.depth / 2 - 6),
+            }
+          }
+        }
+
         const target = nearestLivingTarget(tanks, enemy)
         if (!target) continue
         const distance = Math.hypot(target.x - enemy.x, target.z - enemy.z)
