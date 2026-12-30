@@ -11,6 +11,7 @@ it('renders the privacy page with local-only, analytics, error-report, hosting a
   expect(text).toMatch(/Umami/)
   expect(text).toMatch(/cookieless/i)
   expect(text).toMatch(/run_started/)
+  expect(text).toMatch(/game_load_failed/)
   expect(text).not.toMatch(/GlitchTip/)
   expect(text).toMatch(/stack trace/i)
   expect(text).toMatch(/game-load/)

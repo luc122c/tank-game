@@ -22,6 +22,9 @@ it('forwards only allowlisted props for an event and strips personal/unknown fie
 
   analytics.track('run_ended', { outcome: 'win', phaseId: 'boss', score: 1234, quality: 'high' } as never)
   expect(tracker.track).toHaveBeenLastCalledWith('run_ended', { outcome: 'win', phaseId: 'boss', quality: 'high' })
+
+  analytics.track('game_load_failed', { quality: 'low', error: 'boom', alias: 'Captain' } as never)
+  expect(tracker.track).toHaveBeenLastCalledWith('game_load_failed', { quality: 'low' })
 })
 
 it('ignores unknown event names, caps strings and never lets tracker errors escape', () => {

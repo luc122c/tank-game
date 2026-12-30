@@ -307,6 +307,9 @@ it('shows loading progress, transitions start -> playing -> results, saves the r
   game.emitHud(makeHud({ phaseIndex: 1, phaseKind: 'boss', phaseLabel: 'Mini-boss', quotaRemaining: null, timerTicks: 60 * 60, bossHp: 3000, bossMaxHp: 3000 }))
   await nextTick()
   expect(telemetry.trackCalls).toContainEqual(['phase_reached', { phaseId: 'mini-boss', phaseIndex: 1, quality: 'high' }])
+  game.emitHud(makeHud({ phaseIndex: 2, phaseKind: 'boss', phaseLabel: 'Boss', quotaRemaining: null, timerTicks: 90 * 60, bossHp: 9000, bossMaxHp: 9000 }))
+  await nextTick()
+  expect(telemetry.trackCalls).toContainEqual(['phase_reached', { phaseId: 'boss', phaseIndex: 2, quality: 'high' }])
 
   const summary: RunSummary = {
     outcome: 'win',
@@ -346,6 +349,9 @@ it('shows the error overlay on prepare failure and Retry recreates the engine an
   expect(page.text()).not.toContain('Reference:')
   expect(telemetry.reportCalls).toHaveLength(1)
   expect(telemetry.reportCalls[0]![1]).toEqual({ area: 'game-load' })
+  expect(telemetry.trackCalls.filter(([event]) => event === 'game_load_failed')).toEqual([
+    ['game_load_failed', { quality: 'high' }],
+  ])
   expect(page.findAll('button').find((button: any) => button.text() === 'Retry')).toBeTruthy()
   expect(first.destroyCalls).toBe(0)
 
