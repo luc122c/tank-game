@@ -70,6 +70,18 @@ export const CREDITS: CreditEntry[] = [
     usedIn: ['site'],
   },
   {
+    id: 'nuxt-skew-protection',
+    category: 'library',
+    title: 'Nuxt Skew Protection',
+    packageName: 'nuxt-skew-protection',
+    version: '2.1.1',
+    creator: 'Harlan Wilton',
+    sourceUrl: 'https://nuxtseo.com/skew-protection',
+    licence: 'MIT',
+    licenceUrl: MIT_URL,
+    usedIn: ['site'],
+  },
+  {
     id: 'vue',
     category: 'library',
     title: 'Vue',

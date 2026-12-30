@@ -19,9 +19,29 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-12-28',
   // 8265 spells TANK on a phone keypad (T=8, A=2, N=6, K=5).
   devServer: { port: 8265 },
-  modules: ['@vueuse/nuxt', '@nuxt/test-utils/module'],
+  modules: ['@vueuse/nuxt', '@nuxt/test-utils/module', 'nuxt-skew-protection'],
+  skewProtection: {
+    updateStrategy: 'polling',
+    reloadStrategy: 'prompt',
+    cookie: false,
+    storage: {
+      driver: 'fs-lite',
+      base: 'node_modules/.cache/nuxt-seo/skew-protection',
+    },
+  },
   $production: withoutDebugPages,
-  $test: withoutDebugPages,
+  $test: {
+    ...withoutDebugPages,
+    skewProtection: {
+      // Keep test builds deterministic: never restore previous releases into the measured output,
+      // and isolate each test worker's build history from the production cache.
+      bundleAssets: false,
+      storage: {
+        driver: 'fs-lite',
+        base: `node_modules/.cache/nuxt-seo/skew-protection-test-${process.pid}`,
+      },
+    },
+  },
   css: ['~/assets/css/main.css'],
   devtools: { enabled: true },
   runtimeConfig: {
