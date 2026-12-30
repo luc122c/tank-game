@@ -89,12 +89,13 @@ export class WingmanController {
         rectSteerPadding,
         sideBias,
       )
-      return normalize(direction.x, direction.z)
+      const aimed = normalize(direction.x, direction.z)
+      return this.avoidPlayerDirection(aimed.x, aimed.z, tank, player, sideBias)
     }
 
     const hazard = this.currentHazard(tank, hazards)
     if (hazard) {
-      const escape = this.hazardEscapeCommand(tank, hazard, arena, blockers, rectBlockers, sideBias)
+      const escape = this.hazardEscapeCommand(tank, hazard, player, arena, blockers, rectBlockers, sideBias)
       escape.fire = false
       return escape
     }
@@ -193,6 +194,7 @@ export class WingmanController {
   private hazardEscapeCommand(
     tank: TankSnapshot,
     hazard: HazardSnapshot,
+    player: TankSnapshot,
     arena: { width: number; depth: number },
     blockers: readonly BlockerDef[],
     rectBlockers: readonly RectBlocker[],
@@ -225,7 +227,8 @@ export class WingmanController {
       1.2,
       sideBias,
     )
-    const direction = this.avoidBlockers(tank, detourDir.x, detourDir.z, blockers)
+    const detour = this.avoidPlayerDirection(detourDir.x, detourDir.z, tank, player, sideBias)
+    const direction = this.avoidBlockers(tank, detour.x, detour.z, blockers)
     const desiredHeading = Math.atan2(direction.x, -direction.z)
     const bearing = wrapAngleRad(desiredHeading - tank.heading)
     const turnThreshold = Math.max(0.01, 0.02 / Math.max(0.25, tuning.wingman.turnGain))
@@ -374,12 +377,14 @@ export class WingmanController {
     }
 
     const separation = tuning.wingman.separation
+    const playerSeparation = tuning.tank.halfWidth + tuning.tank.halfLength + 0.8
     for (const other of tanks) {
       if (other.participantId === participantId || other.participantId === tank.participantId) continue
+      const minimum = other.role === 'player' ? Math.max(separation, playerSeparation) : separation
       let dx = x - other.x
       let dz = z - other.z
       const distance = Math.hypot(dx, dz)
-      if (distance >= separation) continue
+      if (distance >= minimum) continue
       if (distance > 1e-9) {
         dx /= distance
         dz /= distance
@@ -387,8 +392,8 @@ export class WingmanController {
         dx = 1
         dz = 0
       }
-      x = other.x + dx * separation
-      z = other.z + dz * separation
+      x = other.x + dx * minimum
+      z = other.z + dz * minimum
     }
     return { x, z }
   }
@@ -425,13 +430,47 @@ export class WingmanController {
       1.2,
       sideBias,
     )
-    const direction = this.avoidBlockers(tank, slotDir.x, slotDir.z, blockers)
+    const detour = this.avoidPlayerDirection(slotDir.x, slotDir.z, tank, player, sideBias)
+    const direction = this.avoidBlockers(tank, detour.x, detour.z, blockers)
     const desiredHeading = Math.atan2(direction.x, -direction.z)
     const bearing = wrapAngleRad(desiredHeading - tank.heading)
     if (bearing > turnThreshold) command.right = true
     else if (bearing < -turnThreshold) command.left = true
     if (Math.abs(bearing) <= 0.6) command.forward = true
     return command
+  }
+
+  /** Steer around the player before hulls overlap, while preserving outward and tangential movement. */
+  private avoidPlayerDirection(
+    dirX: number,
+    dirZ: number,
+    tank: TankSnapshot,
+    player: TankSnapshot,
+    sideBias: number,
+  ): Vec2 {
+    if (!player.alive) return { x: dirX, z: dirZ }
+    const clearance = this.tuning.tank.halfWidth + this.tuning.tank.halfLength + 1.4
+    let awayX = tank.x - player.x
+    let awayZ = tank.z - player.z
+    const distance = Math.hypot(awayX, awayZ)
+    if (distance >= clearance) return { x: dirX, z: dirZ }
+    if (distance > 1e-6) {
+      awayX /= distance
+      awayZ /= distance
+    } else {
+      awayX = -sideBias
+      awayZ = 0
+    }
+    const toward = dirX * awayX + dirZ * awayZ
+    if (toward > 0.2) return { x: dirX, z: dirZ }
+    const weight = (clearance - Math.min(distance, clearance)) / clearance
+    const tangentX = -awayZ * sideBias
+    const tangentZ = awayX * sideBias
+    const strength = toward < 0 ? 2.4 : 0.8
+    return normalize(
+      dirX + awayX * weight * strength + tangentX * weight * 1.1,
+      dirZ + awayZ * weight * strength + tangentZ * weight * 1.1,
+    )
   }
 
   private avoidBlockers(
