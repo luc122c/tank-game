@@ -462,6 +462,12 @@ it('does not drive into or push the player while following formation', () => {
         : { ...NONE, forward: true, left: true }
     sim.step({ p0: command })
     const after = sim.getSnapshot()
+    const buildingBlockers = after.destructibles
+      .filter((destructible) => destructible.kind === 'hero-building' && !destructible.destroyed)
+      .map((destructible) => {
+        const def = level.heroBuildings[destructible.defIndex]!
+        return { x: def.x, z: def.z, halfWidth: def.width / 2, halfDepth: def.depth / 2 }
+      })
     const expected = stepTankMovement(
       before.tanks[0]!,
       command,
@@ -469,6 +475,7 @@ it('does not drive into or push the player while following formation', () => {
       DEFAULT_TUNING.tank,
       level.arena,
       level.collision.blockers,
+      buildingBlockers,
     )
     maxPlayerPush = Math.max(maxPlayerPush, Math.hypot(after.tanks[0]!.x - expected.x, after.tanks[0]!.z - expected.z))
     for (const ally of after.tanks.slice(1)) {

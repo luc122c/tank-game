@@ -320,12 +320,17 @@ export function resolveTankBlockers(
   }
 }
 
+/**
+ * Separate overlapping tank hulls. When `protectedIndex` is given, that tank keeps
+ * its position and the overlapping tank is pushed out completely (AI yields to the player).
+ */
 export function resolveTankTankOverlaps(
   tanks: OrientedBody[],
   shape: BoxCollisionShape,
   arena: { width: number; depth: number },
   blockers: readonly BlockerDef[] = [],
   rectBlockers: readonly RectBlocker[] = [],
+  protectedIndex?: number,
 ): void {
   for (let pass = 0; pass < 3; pass += 1) {
     for (let i = 0; i < tanks.length; i += 1) {
@@ -334,11 +339,19 @@ export function resolveTankTankOverlaps(
         const second = tanks[j]!
         const overlap = boxOverlap(first, shape, second, shape)
         if (overlap.overlap <= 1e-7) continue
-        const push = overlap.overlap / 2
-        first.x += overlap.nx * push
-        first.z += overlap.nz * push
-        second.x -= overlap.nx * push
-        second.z -= overlap.nz * push
+        if (protectedIndex === i) {
+          second.x -= overlap.nx * overlap.overlap
+          second.z -= overlap.nz * overlap.overlap
+        } else if (protectedIndex === j) {
+          first.x += overlap.nx * overlap.overlap
+          first.z += overlap.nz * overlap.overlap
+        } else {
+          const push = overlap.overlap / 2
+          first.x += overlap.nx * push
+          first.z += overlap.nz * push
+          second.x -= overlap.nx * push
+          second.z -= overlap.nz * push
+        }
       }
     }
     for (const tank of tanks) {

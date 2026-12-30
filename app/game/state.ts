@@ -613,12 +613,15 @@ export class GameSim {
       tank.z = moved.z
       tank.heading = moved.heading
     }
+    const aliveTanks = this.tanks.filter((tank) => tank.alive)
+    const playerIndex = aliveTanks.findIndex((tank) => tank.role === 'player')
     resolveTankTankOverlaps(
-      this.tanks.filter((tank) => tank.alive),
+      aliveTanks,
       { halfWidth: this.tuning.tank.halfWidth, halfLength: this.tuning.tank.halfLength },
       this.level.arena,
       this.level.collision.blockers,
       buildingBlockers,
+      playerIndex >= 0 ? playerIndex : undefined,
     )
 
     this.updateLocks(events)
