@@ -2,8 +2,22 @@ name: CI
 
 on:
   pull_request:
+    paths-ignore:
+      - 'docs/**'
+      - 'research/**'
+      - 'README.md'
+      - 'AGENTS.md'
+      - 'LICENSE'
+      - 'ASSET-LICENSES.md'
   push:
     branches: [main]
+    paths-ignore:
+      - 'docs/**'
+      - 'research/**'
+      - 'README.md'
+      - 'AGENTS.md'
+      - 'LICENSE'
+      - 'ASSET-LICENSES.md'
   workflow_dispatch:
 
 permissions:
