@@ -106,6 +106,7 @@ it('maps every public asset file (except public/licenses/** and hosting metadata
     'textures/concrete.webp',
     'textures/facade.webp',
     'models/quaternius-tank.glb',
+    'models/quaternius-simple-car.glb',
     'favicon.svg',
     'icons/icon-192.png',
     'icons/icon-512.png',

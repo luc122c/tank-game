@@ -13,6 +13,8 @@ import {
 } from './models'
 import { buildSourcedTank } from './tankModel'
 import type { TankTemplate } from './tankModel'
+import type { VehicleTemplate } from './vehicleModel'
+import { buildSourcedVehicle } from './vehicleModel'
 
 const SHOWCASE_BUILDERS: Record<string, (materials: GameMaterials) => Object3D> = {
   'skitter': (materials) => buildSkitter(materials),
@@ -38,12 +40,16 @@ export function buildShowcaseModel(
   id: string,
   materials: GameMaterials,
   tankTemplate: TankTemplate | null = null,
+  vehicleTemplate: VehicleTemplate | null = null,
 ): Object3D | null {
   if (id === 'player-tank' || id === 'wingman-tank') {
     const variant = id === 'player-tank' ? 'player' : 'ally'
     return tankTemplate
       ? buildSourcedTank(tankTemplate, variant, 0, materials)
       : buildTank(variant, 0, materials)
+  }
+  if (id === 'prop-vehicle' && vehicleTemplate) {
+    return buildSourcedVehicle(vehicleTemplate, materials)
   }
   return SHOWCASE_BUILDERS[id]?.(materials) ?? null
 }

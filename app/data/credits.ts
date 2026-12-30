@@ -397,6 +397,18 @@ export const CREDITS: CreditEntry[] = [
     localPath: 'models/quaternius-tank.glb',
   },
   {
+    id: 'model-opengameart-cars',
+    category: 'model',
+    title: 'Low-Poly Simple Car',
+    creator: 'Quaternius',
+    sourceUrl: 'https://opengameart.org/content/low-poly-cars-0',
+    licence: 'CC0-1.0',
+    licenceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
+    changes: 'Converted from OBJ to GLB; recoloured at runtime for the parked vehicle prop',
+    usedIn: ['city'],
+    localPath: 'models/quaternius-simple-car.glb',
+  },
+  {
     id: 'texture-asphalt',
     category: 'texture',
     title: 'Asphalt 012 (road texture)',

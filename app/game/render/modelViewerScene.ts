@@ -21,6 +21,8 @@ import { buildShowcaseModel } from './showcase'
 import { setModelWireframe } from './wireframe'
 import { disposeTankTemplate, loadTankTemplate } from './tankModel'
 import type { TankTemplate } from './tankModel'
+import { disposeVehicleTemplate, loadVehicleTemplate } from './vehicleModel'
+import type { VehicleTemplate } from './vehicleModel'
 import type { ShowcaseModelEntry } from '../../data/modelGuide'
 
 type ViewerAnimation = 'skitter' | 'perch' | null
@@ -44,6 +46,7 @@ export class ModelViewerScene {
   private renderer: WebGPURenderer | null = null
   private materials: GameMaterials | null = null
   private tankTemplate: TankTemplate | null = null
+  private vehicleTemplate: VehicleTemplate | null = null
   private pedestal: Mesh | null = null
   private pedestalMaterial: MeshStandardMaterial | null = null
   private accentRing: Mesh | null = null
@@ -81,9 +84,16 @@ export class ModelViewerScene {
     } catch {
       this.tankTemplate = null
     }
+    try {
+      this.vehicleTemplate = await loadVehicleTemplate()
+    } catch {
+      this.vehicleTemplate = null
+    }
     if (this.disposed) {
       disposeTankTemplate(this.tankTemplate)
       this.tankTemplate = null
+      disposeVehicleTemplate(this.vehicleTemplate)
+      this.vehicleTemplate = null
       return
     }
     this.scene.background = new Color('#20232c')
@@ -156,7 +166,7 @@ export class ModelViewerScene {
 
   setModel(entry: ShowcaseModelEntry): void {
     if (!this.materials) return
-    const object = buildShowcaseModel(entry.id, this.materials, this.tankTemplate)
+    const object = buildShowcaseModel(entry.id, this.materials, this.tankTemplate, this.vehicleTemplate)
     if (!object) throw new Error(`Unknown showcase model: ${entry.id}`)
     this.clearCurrentModel()
 
@@ -233,6 +243,8 @@ export class ModelViewerScene {
     this.scene.clear()
     disposeTankTemplate(this.tankTemplate)
     this.tankTemplate = null
+    disposeVehicleTemplate(this.vehicleTemplate)
+    this.vehicleTemplate = null
     if (this.materials) {
       disposeMaterials(this.materials)
       this.materials = null
