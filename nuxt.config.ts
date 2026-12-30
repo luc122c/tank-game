@@ -20,7 +20,7 @@ export default defineNuxtConfig({
   // 8265 spells TANK on a phone keypad (T=8, A=2, N=6, K=5).
   devServer: { port: 8265 },
   nitro: { cloudflare: { deployConfig: false } },
-  modules: ['@vueuse/nuxt', '@nuxt/test-utils/module', 'nuxt-skew-protection'],
+  modules: ['@vueuse/nuxt', '@nuxt/test-utils/module', 'nuxt-skew-protection', '@vite-pwa/nuxt'],
   skewProtection: {
     updateStrategy: 'polling',
     reloadStrategy: 'prompt',
@@ -30,9 +30,86 @@ export default defineNuxtConfig({
       base: 'node_modules/.cache/nuxt-seo/skew-protection',
     },
   },
+  pwa: {
+    disable: false,
+    strategies: 'generateSW',
+    registerType: 'prompt',
+    injectRegister: 'auto',
+    devOptions: { enabled: false },
+    maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+    manifest: {
+      id: '/',
+      name: 'tank-game',
+      short_name: 'tank-game',
+      description: 'An original browser tank game: a four-tank PvE squad fights through a city arena.',
+      start_url: '/',
+      scope: '/',
+      display: 'standalone',
+      orientation: 'landscape',
+      theme_color: '#ff8008',
+      background_color: '#191919',
+      icons: [
+        { src: 'icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+        { src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+        { src: 'icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      ],
+    },
+    includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png'],
+    generateSW: {
+      // Keep old game chunks and the Nuxt build manifest network-current.
+      skipWaiting: false,
+      clientsClaim: false,
+      navigateFallback: '/',
+      navigateFallbackAllowlist: [/^\/$/, /^\/play$/, /^\/how-to-play$/, /^\/credits$/, /^\/privacy$/],
+      navigateFallbackDenylist: [/^\/(_nuxt|models|textures|icons|licenses|sw\.js|manifest\.webmanifest)/],
+      globPatterns: ['**/*.{html,js,css,webp,glb,svg,png,ico,txt,md,json}'],
+      globStrict: false,
+      globIgnores: [
+        '**/_headers',
+        '**/_nuxt/builds/**',
+        '**/debug/**',
+        '**/*.map',
+      ],
+      manifestTransforms: [
+        async (entries) => {
+          const seen = new Set<string>()
+          const manifest = entries.filter((entry) => {
+            const url = entry.url.replace(/^\//, '')
+            if (seen.has(url)) return false
+            seen.add(url)
+            return !url.startsWith('_nuxt/builds/')
+              && url !== '_nuxt-skew-sw.js'
+              && url !== 'sw.js'
+              && !/^models\/.*\?.*$/.test(url)
+              && !/^textures\/.*\?.*$/.test(url)
+          })
+          return { manifest }
+        },
+      ],
+      runtimeCaching: [
+        {
+          urlPattern: /^https?:\/\/[^/]+\/models\/[^?]+$/,
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'tank-game-models',
+            expiration: { maxEntries: 30, maxAgeSeconds: 30 * 24 * 60 * 60 },
+          },
+        },
+        {
+          urlPattern: /^https?:\/\/[^/]+\/textures\/[^?]+$/,
+          handler: 'CacheFirst',
+          options: {
+            cacheName: 'tank-game-textures',
+            expiration: { maxEntries: 30, maxAgeSeconds: 30 * 24 * 60 * 60 },
+          },
+        },
+      ],
+    },
+  },
   $production: withoutDebugPages,
   $test: {
     ...withoutDebugPages,
+    pwa: { disable: true },
     skewProtection: {
       // Keep test builds deterministic: never restore previous releases into the measured output,
       // and isolate each test worker's build history from the production cache.

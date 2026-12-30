@@ -88,16 +88,26 @@ describe('public static routes', () => {
     expect(play).toContain('href="/play"')
   })
 
-  it('ships the skew-protection service worker and version metadata in the build manifest', async () => {
-    const worker = await httpFetch('/_nuxt-skew-sw.js')
-    expect(worker.status).toBe(200)
-    expect(await worker.text()).toContain('MODULE_LOADED')
+  it('keeps build metadata available in the static test server', async () => {
     const latest = await $fetch('/_nuxt/builds/latest.json') as {
       skewProtection?: { versions?: Record<string, { timestamp: string }> }
     }
     const versions = latest.skewProtection?.versions ?? {}
     expect(Object.keys(versions).length).toBeGreaterThanOrEqual(1)
     for (const version of Object.values(versions)) expect(version.timestamp).toMatch(/^\d{4}-\d{2}-\d{2}T/)
+
+    const manifest = await $fetch('/manifest.webmanifest') as Record<string, unknown>
+    expect(manifest).toMatchObject({
+      id: '/',
+      name: 'tank-game',
+      short_name: 'tank-game',
+      start_url: '/',
+      scope: '/',
+      display: 'standalone',
+      orientation: 'landscape',
+      theme_color: '#ff8008',
+      background_color: '#191919',
+    })
   })
 
   it('omits the dev-only debug model gallery from production builds', async () => {

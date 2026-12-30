@@ -27,7 +27,19 @@ it('validates the full credits manifest with attribution and existing local file
     if (entry.localPath) expect(existsSync(join(publicDir, entry.localPath))).toBe(true)
   }
   const ids = CREDITS.map((entry) => entry.id)
-  expect(ids).toEqual(expect.arrayContaining(['nuxt', 'sass', 'three', 'vueuse-core', 'vitest']))
+<<<<<<< HEAD
+  expect(ids).toEqual(expect.arrayContaining([
+    'nuxt',
+    'nuxt-skew-protection',
+    'vite-pwa-nuxt',
+    'sass',
+    'three',
+    'vueuse-core',
+    'vitest',
+  ]))
+=======
+  expect(ids).toEqual(expect.arrayContaining(['nuxt', 'nuxt-skew-protection', 'vite-pwa-nuxt', 'three', 'vueuse-core', 'vitest']))
+>>>>>>> 1b74510 (feat: add installable PWA with offline caching and update prompts)
   const textures = CREDITS.filter((entry) => entry.category === 'texture')
   expect(textures).toHaveLength(3)
   for (const texture of textures) {
@@ -93,7 +105,23 @@ it('maps every public asset file (except public/licenses/** and hosting metadata
   const allPublicFiles = listFiles(publicDir)
     .map((file) => relative(publicDir, file).replaceAll('\\', '/'))
     .filter((path) => !path.startsWith('licenses/') && path !== '_headers')
-  expect(allPublicFiles).toEqual(expect.arrayContaining(['textures/asphalt.webp', 'textures/concrete.webp', 'textures/facade.webp', 'models/quaternius-tank.glb', 'favicon.svg']))
+  expect(allPublicFiles).toEqual(expect.arrayContaining([
+    'textures/asphalt.webp',
+    'textures/concrete.webp',
+    'textures/facade.webp',
+    'models/quaternius-tank.glb',
+    'favicon.svg',
+    'icons/icon-192.png',
+    'icons/icon-512.png',
+    'icons/icon-maskable-512.png',
+    'icons/apple-touch-icon.png',
+  ]))
+  const pwaIconCredit = CREDITS.find((entry) => entry.id === 'original-pwa-icons')
+  expect(pwaIconCredit).toMatchObject({
+    category: 'original',
+    licence: 'CC-BY-4.0',
+    localPath: 'icons/icon.svg',
+  })
   const iconCredit = CREDITS.find((entry) => entry.id === 'game-icons')
   expect(iconCredit).toMatchObject({
     category: 'font-ui',

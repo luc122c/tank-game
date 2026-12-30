@@ -1,5 +1,10 @@
 <script setup lang="ts">
+import PwaUpdateNotice from '~/components/PwaUpdateNotice.vue'
+import { usePwaUpdate } from '~/composables/usePwaUpdate'
 import { scrubUmamiPayload } from '~/utils/errorTracking'
+
+const runInProgress = useState<boolean>('tank-game:run-in-progress', () => false)
+const pwaUpdate = usePwaUpdate({ runInProgress })
 
 useSeoMeta({
   title: 'tank-game',
@@ -8,7 +13,12 @@ useSeoMeta({
 
 useHead({
   htmlAttrs: { lang: 'en' },
-  link: [{ rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+  link: [
+    { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },
+    { rel: 'manifest', href: '/manifest.webmanifest' },
+    { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' },
+  ],
+  meta: [{ name: 'theme-color', content: '#ff8008' }],
 })
 
 const config = useRuntimeConfig()
@@ -47,4 +57,10 @@ if (!import.meta.dev && umamiScriptUrl && umamiWebsiteId) {
   <NuxtLayout>
     <NuxtPage />
   </NuxtLayout>
+  <PwaUpdateNotice
+    :visible="pwaUpdate.visible.value"
+    :run-in-progress="runInProgress"
+    :on-later="pwaUpdate.later"
+    :on-update="pwaUpdate.applyUpdate"
+  />
 </template>
