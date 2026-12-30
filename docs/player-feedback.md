@@ -4,7 +4,7 @@ Updated: 2026-12-30
 
 Purpose: collect player feedback reported through the project owner so it is not lost and can be considered deliberately. Items here are **not** commitments or approved changes unless marked otherwise. Fixes and decisions go through the normal branch/PR workflow and the decisions log.
 
-Statuses: `Open / for consideration`, `Investigating`, `Planned`, `Done`, `Declined`.
+Statuses: `Open / for consideration`, `Investigating`, `In progress`, `Planned`, `Done`, `Declined`.
 
 | ID | Date | Area | Player feedback (verbatim / near-verbatim) | Current state / notes | Status |
 |----|------|------|--------------------------------------------|-----------------------|--------|
@@ -12,7 +12,8 @@ Statuses: `Open / for consideration`, `Investigating`, `Planned`, `Done`, `Decli
 | PF-002 | 2026-12-30 | Wingmen AI | "The friendly tanks still seem to clump together around the boss." | Wingmen have target spreading and flank slots around a shared target, but players still see them bunching around bosses. Initial investigation points to approach/target-slot overlap and `combatSlot()` lacking separation (especially at arena edges/buildings and while converging on a boss); needs a focused fix/test. | Investigating |
 | PF-003 | 2026-12-30 | Boss pickups | "The minigun doesn't seem to spawn on the boss or mini boss; it should be available in later rounds too as a pickup." | The player says "minigun"; the in-game pickup is the Rotary gun. Boss/mini-boss phases currently spawn Siege Rocket pickups (phase-start and HP threshold drops), not Rotary. Needs a decision on spawning Rotary (and any Siege Rocket balance) during boss phases. | Open / for consideration |
 | PF-004 | 2026-12-30 | Weapon balance | "The normal gun's reload is too quick." | The default Cannon currently has `intervalTicks: 20` at 60 Hz (~0.33 s, ~3 shots/s). No balance change made yet; needs a target fire interval and playtest check against the existing swarm/boss timers and score tuning. | Open / for consideration |
-| PF-005 | 2026-12-30 | Wingmen movement | "The wingman tanks keep driving into and pushing the player. They should try to not do this." | Wingmen currently have no player-avoidance/separation steering; `resolveTankTankOverlaps()` separates overlapping tank hulls, which can shove the player. Needs wingmen to steer around/keep clear of the player instead of driving into them, without breaking formation/flank behavior. | Open / for consideration |
+| PF-005 | 2026-12-30 | Wingmen movement | "The wingman tanks keep driving into and pushing the player. They should try to not do this." | Wingmen currently have no player-avoidance/separation steering; `resolveTankTankOverlaps()` separates overlapping tank hulls, which can shove the player. Needs wingmen to steer around/keep clear of the player instead of driving into them, without breaking formation/flank behavior. | In progress |
+| PF-006 | 2026-12-30 | Boss balance | "The boss has too much health." Owner wants this recorded for consideration only; do not change it yet. | Final boss currently has 9000 HP (mini-boss 3000 HP) in `app/game/levels/city.ts`, with a 90s timer for the boss phase. No balance change made; needs a target HP/duration decision and playtest. | Open / for consideration |
 
 ## Intake notes
 
