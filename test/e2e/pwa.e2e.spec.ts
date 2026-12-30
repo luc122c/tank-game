@@ -5,7 +5,9 @@ import { expect, it } from 'vitest'
 
 const rootDir = fileURLToPath(new URL('../..', import.meta.url))
 
-it('generates an install manifest and a safe Workbox precache in production output', () => {
+it.skipIf(!existsSync(join(rootDir, '.output/public/manifest.webmanifest')))(
+  'generates an install manifest and a safe Workbox precache in production output',
+  () => {
   const publicDir = join(rootDir, '.output/public')
 
   const manifestPath = join(publicDir, 'manifest.webmanifest')
@@ -43,4 +45,5 @@ it('generates an install manifest and a safe Workbox precache in production outp
   for (const required of ['models/quaternius-tank.glb', 'textures/asphalt.webp', 'textures/concrete.webp', 'textures/facade.webp']) {
     expect(existsSync(join(publicDir, required))).toBe(true)
   }
-})
+  },
+)

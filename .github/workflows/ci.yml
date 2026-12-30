@@ -48,6 +48,9 @@ jobs:
       - name: Install dependencies
         run: corepack npm ci --no-audit --no-fund
 
+      - name: Generate static PWA output
+        run: corepack npm run generate
+
       - name: Run unit, Nuxt and e2e tests
         run: corepack npm test
 
