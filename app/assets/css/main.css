@@ -488,9 +488,9 @@ a:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 0.5rem 1rem;
-  padding: 0.6rem calc(0.8rem + env(safe-area-inset-right)) calc(0.6rem + env(safe-area-inset-bottom)) calc(0.8rem + env(safe-area-inset-left));
+  padding: 0.6rem calc(0.8rem + env(safe-area-inset-right)) calc(0.6rem + env(safe-area-inset-bottom)) calc(12rem + env(safe-area-inset-left));
   background: linear-gradient(0deg, rgba(var(--color-black-rgb), 0.72), rgba(var(--color-black-rgb), 0));
 }
 
@@ -883,8 +883,8 @@ a:hover {
 }
 
 .touch-dpad {
-  left: calc(27rem + env(safe-area-inset-left));
-  bottom: calc(3.25rem + env(safe-area-inset-bottom));
+  left: calc(0.9rem + env(safe-area-inset-left));
+  bottom: calc(0.9rem + env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: repeat(3, 3.4rem);
   grid-template-rows: repeat(3, 3.4rem);
