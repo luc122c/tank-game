@@ -12,6 +12,7 @@ import {
   setTankWeapon,
 } from '~/game/render/tankModel'
 import { countTriangles } from '~/game/render/models'
+import { buildSourcedVehicle, disposeVehicleTemplate, parseVehicleGlb } from '~/game/render/vehicleModel'
 
 async function loadTemplate() {
   const bytes = readFileSync(join(process.cwd(), 'public/models/quaternius-tank.glb'))
@@ -75,4 +76,19 @@ it('builds recoloured player and wingman tanks with switchable weapon models and
   expect(computeTankAim({ x: 0, z: 0, heading: 0 }, undefined)).toEqual({ yawRight: 0, pitchUp: 0 })
 
   disposeTankTemplate(template)
+})
+
+it('parses and builds the sourced CC0 vehicle prop', async () => {
+  const bytes = readFileSync(join(process.cwd(), 'public/models/quaternius-simple-car.glb'))
+  const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+  const template = await parseVehicleGlb(buffer)
+  expect(template.body.length).toBeGreaterThan(0)
+  expect(template.wheels.length).toBeGreaterThan(0)
+  const vehicle = buildSourcedVehicle(template, createMaterials())
+  expect(vehicle.userData).toMatchObject({ role: 'prop', kind: 'vehicle', sourced: true })
+  const bounds = new Box3().setFromObject(vehicle)
+  const size = bounds.getSize(new Vector3())
+  expect(size.x).toBeGreaterThan(2)
+  expect(Math.max(size.x, size.z)).toBeGreaterThan(3)
+  disposeVehicleTemplate(template)
 })

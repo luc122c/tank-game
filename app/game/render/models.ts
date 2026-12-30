@@ -15,6 +15,8 @@ import type { BufferGeometry, Material, Object3D } from 'three/webgpu'
 import type { PickupKind, WeaponId } from '../types'
 import { createMaterials } from './materials'
 import type { GameMaterials } from './materials'
+import type { VehicleTemplate } from './vehicleModel'
+import { buildSourcedVehicle } from './vehicleModel'
 
 function addPart(
   parent: Object3D,
@@ -464,7 +466,7 @@ export function buildHeroBuilding(index: number, materials: GameMaterials = crea
   return group
 }
 
-export function buildProp(index: number, materials: GameMaterials = createMaterials()): Group {
+export function buildProp(index: number, materials: GameMaterials = createMaterials(), vehicleTemplate: VehicleTemplate | null = null): Group {
   const group = new Group()
   group.name = `prop-${index}`
   group.userData = { role: 'prop', index }
@@ -479,9 +481,13 @@ export function buildProp(index: number, materials: GameMaterials = createMateri
     addPart(group, new BoxGeometry(0.16, 1.9, 0.16), materials.enemyDark, 'sign-post', 0, 0.95, 0)
     addPart(group, new BoxGeometry(1.3, 0.8, 0.12), materials.roadAccent, 'sign-board', 0, 1.9, 0)
   } else {
-    addPart(group, new BoxGeometry(2.1, 0.8, 3.8), materials.cityFacade, 'vehicle-body', 0, 0.65, 0)
-    addPart(group, new BoxGeometry(1.8, 0.65, 1.9), materials.cityConcrete, 'vehicle-cabin', 0, 1.35, 0.2)
-    addPart(group, new BoxGeometry(2.2, 0.3, 0.35), materials.enemyDark, 'vehicle-bumper', 0, 0.35, -1.9)
+    if (vehicleTemplate) {
+      group.add(buildSourcedVehicle(vehicleTemplate, materials))
+    } else {
+      addPart(group, new BoxGeometry(2.1, 0.8, 3.8), materials.cityFacade, 'vehicle-body', 0, 0.65, 0)
+      addPart(group, new BoxGeometry(1.8, 0.65, 1.9), materials.cityConcrete, 'vehicle-cabin', 0, 1.35, 0.2)
+      addPart(group, new BoxGeometry(2.2, 0.3, 0.35), materials.enemyDark, 'vehicle-bumper', 0, 0.35, -1.9)
+    }
   }
   return group
 }

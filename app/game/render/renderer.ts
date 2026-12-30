@@ -51,6 +51,8 @@ import {
   setTankWeapon,
 } from './tankModel'
 import type { TankTemplate } from './tankModel'
+import { disposeVehicleTemplate, loadVehicleTemplate } from './vehicleModel'
+import type { VehicleTemplate } from './vehicleModel'
 
 export type RendererBackendInfo = { backend: 'webgpu' | 'webgl2' }
 
@@ -97,6 +99,7 @@ export class GameRenderer implements RuntimeRenderer {
   private sunLight: DirectionalLight | null = null
   private skyTexture: Texture | null = null
   private tankTemplate: TankTemplate | null = null
+  private vehicleTemplate: VehicleTemplate | null = null
   private latestSnapshot: SimSnapshot | null = null
   private backendInfo: RendererBackendInfo = { backend: 'webgl2' }
   private viewport = { width: 1280, height: 720, dpr: 1 }
@@ -170,12 +173,6 @@ export class GameRenderer implements RuntimeRenderer {
       scene.add(sun)
       this.sunLight = sun
 
-      this.city = buildCityScene(level, this.materials)
-      scene.add(this.city.group)
-      this.city.group.traverse((object) => {
-        const id = object.userData.destructibleId
-        if (typeof id === 'string') this.destructibleObjects.set(id, object)
-      })
       this.fx = new FxSystem(scene, { quality: this.quality, reducedMotion: this.reducedMotion })
 
       const lockMarker = new Mesh(new RingGeometry(0.82, 1, 24), this.materials.lockMarker)
@@ -210,6 +207,22 @@ export class GameRenderer implements RuntimeRenderer {
         this.tankTemplate = null
         console.warn('tank-game tank model unavailable; using the fallback tank', error)
       }
+
+      try {
+        this.vehicleTemplate = await loadVehicleTemplate((fraction) => {
+          onProgress?.(0.7 + 0.1 * fraction)
+        })
+      } catch (error) {
+        this.vehicleTemplate = null
+        console.warn('tank-game vehicle model unavailable; using the fallback prop', error)
+      }
+
+      this.city = buildCityScene(level, this.materials, this.vehicleTemplate)
+      scene.add(this.city.group)
+      this.city.group.traverse((object) => {
+        const id = object.userData.destructibleId
+        if (typeof id === 'string') this.destructibleObjects.set(id, object)
+      })
 
       const textureBase = this.tankTemplate ? 0.7 : 0.5
       const textureKeys = level.assets.textures ?? []
@@ -756,6 +769,8 @@ export class GameRenderer implements RuntimeRenderer {
     this.skyTexture = null
     disposeTankTemplate(this.tankTemplate)
     this.tankTemplate = null
+    disposeVehicleTemplate(this.vehicleTemplate)
+    this.vehicleTemplate = null
     this.scene = null
     this.camera = null
     this.latestSnapshot = null

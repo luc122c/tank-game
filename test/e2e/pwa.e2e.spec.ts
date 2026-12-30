@@ -42,7 +42,7 @@ it.skipIf(!existsSync(join(rootDir, '.output/public/manifest.webmanifest')))(
   expect(sw).not.toContain('umami')
   expect(sw).not.toContain('tank-game:v1:')
 
-  for (const required of ['models/quaternius-tank.glb', 'textures/asphalt.webp', 'textures/concrete.webp', 'textures/facade.webp']) {
+  for (const required of ['models/quaternius-tank.glb', 'models/quaternius-simple-car.glb', 'textures/asphalt.webp', 'textures/concrete.webp', 'textures/facade.webp']) {
     expect(existsSync(join(publicDir, required))).toBe(true)
   }
   },

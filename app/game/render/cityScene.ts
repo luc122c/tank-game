@@ -3,6 +3,7 @@ import type { Object3D } from 'three/webgpu'
 import type { LevelDefinition } from '../types'
 import type { GameMaterials } from './materials'
 import { buildHeroBuilding, buildProp } from './models'
+import type { VehicleTemplate } from './vehicleModel'
 
 export type CityScene = {
   group: Group
@@ -33,7 +34,7 @@ function addBox(
   return mesh
 }
 
-export function buildCityScene(level: LevelDefinition, materials: GameMaterials): CityScene {
+export function buildCityScene(level: LevelDefinition, materials: GameMaterials, vehicleTemplate: VehicleTemplate | null = null): CityScene {
   const group = new Group()
   group.name = 'city-scene'
   const skyline = new Group()
@@ -93,7 +94,7 @@ export function buildCityScene(level: LevelDefinition, materials: GameMaterials)
 
   // Destructible street props and hero buildings from data definitions.
   level.props.forEach((prop, index) => {
-    const object = buildProp(index, materials)
+    const object = buildProp(index, materials, vehicleTemplate)
     object.position.set(prop.x, 0, prop.z)
     const scale = Math.max(0.65, Math.min(1.6, prop.radius))
     object.scale.setScalar(scale)
