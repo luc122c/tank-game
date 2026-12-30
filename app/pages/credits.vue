@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
 import { CREDITS } from '~/data/credits'
 import { groupCredits } from '~/utils/credits'
 import { useAnalytics } from '~/utils/analytics'

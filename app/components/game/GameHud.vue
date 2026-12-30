@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import AvatarView from '~/components/game/AvatarView.vue'
 import type { HudSnapshot, WeaponId } from '~/game/types'
 import type { AvatarSelection } from '~/types/persistence'

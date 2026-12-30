@@ -1,4 +1,3 @@
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 
 export function needsLandscapePrompt(isPortrait: boolean, isCoarsePointer: boolean): boolean {
   return isPortrait && isCoarsePointer

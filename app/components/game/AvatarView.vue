@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { DEFAULT_AVATAR_ID, getAvatarPreset } from '~/data/avatars'
 import type { AvatarSelection } from '~/types/persistence'
 

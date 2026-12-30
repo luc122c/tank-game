@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { GUIDE_MODEL_IDS, MODEL_CATEGORY_GROUPS, getModelGuideEntry } from '~/data/modelGuide'
 import type { ModelCategory, ShowcaseModelEntry } from '~/data/modelGuide'
 import type { ModelViewerScene } from '~/game/render/modelViewerScene'

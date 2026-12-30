@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import AvatarView from '~/components/game/AvatarView.vue'
 import type { RunResult } from '~/game/storage/scoreBook'
 
