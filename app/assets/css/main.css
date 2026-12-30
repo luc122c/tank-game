@@ -884,7 +884,7 @@ a:hover {
 
 .touch-dpad {
   left: calc(27rem + env(safe-area-inset-left));
-  bottom: calc(0.9rem + env(safe-area-inset-bottom));
+  bottom: calc(3.25rem + env(safe-area-inset-bottom));
   display: grid;
   grid-template-columns: repeat(3, 3.4rem);
   grid-template-rows: repeat(3, 3.4rem);
