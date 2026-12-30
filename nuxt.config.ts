@@ -15,7 +15,19 @@ const resolvedUmamiScriptUrl = resolveUmamiScriptUrl(process.env.NUXT_PUBLIC_UMA
 if (resolvedUmamiScriptUrl.warning) console.warn(resolvedUmamiScriptUrl.warning)
 process.env.NUXT_PUBLIC_UMAMI_SCRIPT_URL = resolvedUmamiScriptUrl.url
 
+const PWA_INJECTED_GLOBS = new Set(['**/_payload.json', '_nuxt/builds/**/*.json'])
+
 export default defineNuxtConfig({
+  hooks: {
+    // @vite-pwa/nuxt injects these globs even though our globPatterns already cover
+    // JSON and globIgnores excludes build metadata; removing them avoids false warnings.
+    'pwa:beforeBuildServiceWorker': (options) => {
+      const generateSW = (options as { generateSW?: { globPatterns?: string[] } }).generateSW
+      if (generateSW?.globPatterns) {
+        generateSW.globPatterns = generateSW.globPatterns.filter((pattern) => !PWA_INJECTED_GLOBS.has(pattern))
+      }
+    },
+  },
   compatibilityDate: '2026-12-28',
   // 8265 spells TANK on a phone keypad (T=8, A=2, N=6, K=5).
   devServer: { port: 8265 },

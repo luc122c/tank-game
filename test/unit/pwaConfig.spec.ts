@@ -31,6 +31,13 @@ it('configures installable PWA manifest metadata', () => {
   })
 })
 
+it('removes the redundant globs injected by @vite-pwa/nuxt', () => {
+  const config = read('nuxt.config.ts')
+  expect(config).toContain("'pwa:beforeBuildServiceWorker'")
+  expect(config).toContain("'**/_payload.json'")
+  expect(config).toContain("'_nuxt/builds/**/*.json'")
+})
+
 it('declares the expected PWA icon paths and Apple touch icon', () => {
   const config = read('nuxt.config.ts')
   for (const icon of ['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png']) {
