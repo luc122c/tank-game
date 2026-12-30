@@ -2,6 +2,7 @@ import type { EnemySnapshot, LevelDefinition, QualityLevel, SpawnDef, TankSnapsh
 import type { SeededRng } from '../rng'
 import { boxOverlap, clampBoxToArena, resolveBoxRects, separateBoxFromBox, separateBoxesEqually, steerAroundRects } from './collision'
 import type { RectBlocker } from './collision'
+import { clamp } from '../math'
 
 export type SwarmSpawnDef = Extract<SpawnDef, { type: 'swarm' }>
 export type SwarmEnemy = EnemySnapshot & {
@@ -15,11 +16,6 @@ export type SwarmTarget = Pick<TankSnapshot, 'participantId' | 'role' | 'x' | 'z
 
 const CONTACT_GAP = 0.1
 const CONTACT_EPSILON = 1e-4
-
-function clamp(value: number, min: number, max: number): number {
-  if (min > max) return (min + max) / 2
-  return Math.max(min, Math.min(max, value))
-}
 
 export type SwarmCallbacks = {
   damageTank(participantId: string, damage: number, sourceId?: string): void
