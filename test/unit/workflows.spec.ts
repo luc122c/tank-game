@@ -27,6 +27,27 @@ it('pins every workflow action to a full commit SHA with a version comment', () 
   expect(ci).toContain('corepack npx wrangler deploy --dry-run')
 })
 
+it('skips CI only for docs-only pull requests and main pushes', () => {
+  const ci = readFileSync(join(root, '.github/workflows/ci.yml'), 'utf8')
+  const ignoredPaths = [
+    'docs/**',
+    'research/**',
+    'README.md',
+    'AGENTS.md',
+    'LICENSE',
+    'ASSET-LICENSES.md',
+  ]
+  expect(ci.match(/^\s+paths-ignore:$/gm)).toHaveLength(2)
+  for (const path of ignoredPaths) {
+    expect(ci.match(new RegExp(`^\\s+- '${path.replaceAll('*', '\\*')}'$`, 'gm'))).toHaveLength(2)
+  }
+  expect(ci).toContain('workflow_dispatch:')
+  // Code, config, test and workflow changes must still run the full CI job.
+  for (const path of ['app/**', 'public/**', 'test/**', '.github/workflows/ci.yml', 'nuxt.config.ts']) {
+    expect(ignoredPaths.some((pattern) => pattern === path)).toBe(false)
+  }
+})
+
 it('pins npm 12 through packageManager for Corepack', () => {
   const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { packageManager?: string }
   expect(pkg.packageManager).toBe('npm@12.2.3')
