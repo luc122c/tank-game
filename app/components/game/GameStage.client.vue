@@ -47,7 +47,7 @@ let resizeObserver: ResizeObserver | null = null
 let allowLeave = false
 
 const LEAVE_CONFIRM_MESSAGE = 'Leave the game? Your current run will be lost.'
-const shouldPromptOnLeave = () => (state.value === 'playing' || state.value === 'paused') && !allowLeave
+const shouldPromptOnLeave = () => runInProgress.value && !allowLeave
 
 function onBeforeUnload(event: BeforeUnloadEvent): void {
   if (!shouldPromptOnLeave()) return

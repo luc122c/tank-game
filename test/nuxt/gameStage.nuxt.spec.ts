@@ -252,6 +252,10 @@ it('prompts before unloading the page while a run is active, but not on the star
   window.dispatchEvent(new Event('blur'))
   await nextTick()
   expect(dispatchBeforeUnload().defaultPrevented).toBe(true)
+
+  window.dispatchEvent(new Event('blur'))
+  await nextTick()
+  expect(dispatchBeforeUnload().defaultPrevented).toBe(true)
 })
 
 it('does not prompt when leaving intentionally through the pause Quit button', async () => {

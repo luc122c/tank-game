@@ -27,7 +27,6 @@ it('validates the full credits manifest with attribution and existing local file
     if (entry.localPath) expect(existsSync(join(publicDir, entry.localPath))).toBe(true)
   }
   const ids = CREDITS.map((entry) => entry.id)
-<<<<<<< HEAD
   expect(ids).toEqual(expect.arrayContaining([
     'nuxt',
     'nuxt-skew-protection',
@@ -37,9 +36,6 @@ it('validates the full credits manifest with attribution and existing local file
     'vueuse-core',
     'vitest',
   ]))
-=======
-  expect(ids).toEqual(expect.arrayContaining(['nuxt', 'nuxt-skew-protection', 'vite-pwa-nuxt', 'three', 'vueuse-core', 'vitest']))
->>>>>>> 1b74510 (feat: add installable PWA with offline caching and update prompts)
   const textures = CREDITS.filter((entry) => entry.category === 'texture')
   expect(textures).toHaveLength(3)
   for (const texture of textures) {
