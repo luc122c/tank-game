@@ -1,34 +1,22 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-
 const props = defineProps<{
   visible: boolean
-  runInProgress: boolean
   onLater: () => void
   onUpdate: () => void
 }>()
-
-const confirmUpdate = () => {
-  if (props.runInProgress) {
-    if (!window.confirm('Update now? Your current run will be lost.')) return
-  }
-  props.onUpdate()
-}
-
-const label = computed(() => 'A new version is available.')
 </script>
 
 <template>
-  <div v-if="visible" class="pwa-update-notice" role="status" aria-live="polite">
-    <p>{{ label }}</p>
+  <div v-if="props.visible" class="pwa-update-notice" role="status" aria-live="polite">
+    <p>A new version is available.</p>
     <div class="pwa-update-actions">
-      <button type="button" class="button" @click="confirmUpdate">Update</button>
-      <button type="button" class="button button--secondary" @click="onLater">Later</button>
+      <button type="button" class="button" @click="props.onUpdate">Update</button>
+      <button type="button" class="button button--secondary" @click="props.onLater">Later</button>
     </div>
   </div>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
 .pwa-update-notice {
   position: fixed;
   right: calc(1rem + env(safe-area-inset-right));
@@ -41,11 +29,11 @@ const label = computed(() => 'A new version is available.')
   background: rgba(var(--color-panel-rgb), 0.96);
   color: var(--color-text);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-}
 
-.pwa-update-notice p {
-  margin: 0 0 0.65rem;
-  font-weight: 800;
+  p {
+    margin: 0 0 0.65rem;
+    font-weight: 800;
+  }
 }
 
 .pwa-update-actions {

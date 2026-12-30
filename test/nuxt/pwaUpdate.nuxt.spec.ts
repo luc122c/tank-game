@@ -6,7 +6,7 @@ it('shows one accessible update notice with Update and Later actions', async () 
   const onUpdate = vi.fn()
   const onLater = vi.fn()
   const page = await mountSuspended(PwaUpdateNotice, {
-    props: { visible: true, runInProgress: false, onUpdate, onLater },
+    props: { visible: true, onUpdate, onLater },
   })
   expect(page.text()).toContain('A new version is available.')
   expect(page.find('[role="status"]').exists()).toBe(true)
@@ -17,20 +17,11 @@ it('shows one accessible update notice with Update and Later actions', async () 
   expect(onUpdate).toHaveBeenCalledTimes(1)
 })
 
-it('requires confirmation before update when a run is in progress', async () => {
-  const confirm = vi.fn(() => false)
-  Object.defineProperty(window, 'confirm', { configurable: true, writable: true, value: confirm })
+it('does not render any update controls when hidden', async () => {
   const onUpdate = vi.fn()
   const page = await mountSuspended(PwaUpdateNotice, {
-    props: { visible: true, runInProgress: true, onUpdate, onLater: vi.fn() },
+    props: { visible: false, onUpdate, onLater: vi.fn() },
   })
-
-  await page.findAll('button').find((button) => button.text() === 'Update')!.trigger('click')
-  expect(confirm).toHaveBeenCalledWith('Update now? Your current run will be lost.')
-  expect(onUpdate).not.toHaveBeenCalled()
-
-  confirm.mockReturnValue(true)
-  await page.findAll('button').find((button) => button.text() === 'Update')!.trigger('click')
-  expect(onUpdate).toHaveBeenCalledTimes(1)
-  delete (window as unknown as { confirm?: unknown }).confirm
+  expect(page.find('[role="status"]').exists()).toBe(false)
+  expect(page.findAll('button')).toHaveLength(0)
 })

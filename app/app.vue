@@ -59,7 +59,6 @@ if (!import.meta.dev && umamiScriptUrl && umamiWebsiteId) {
   </NuxtLayout>
   <PwaUpdateNotice
     :visible="pwaUpdate.visible.value"
-    :run-in-progress="runInProgress"
     :on-later="pwaUpdate.later"
     :on-update="pwaUpdate.applyUpdate"
   />

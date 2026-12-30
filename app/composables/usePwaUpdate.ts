@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRegisterSW } from 'virtual:pwa-register/vue'
 import { useSkewProtection } from '#imports'
 
@@ -11,7 +11,7 @@ export function usePwaUpdate(runActivity?: PwaRunActivity) {
   const dismissed = ref(false)
   const updateError = ref(false)
   const skewPending = ref(false)
-  const visible = computed(() => pending.value && !dismissed.value)
+  const visible = computed(() => pending.value && !dismissed.value && !runActivity?.runInProgress.value)
   const offlineReady = ref(false)
   const needRefresh = ref(false)
 
@@ -21,6 +21,12 @@ export function usePwaUpdate(runActivity?: PwaRunActivity) {
 
   function deferToSafePoint(): void {
     if (!runActivity?.runInProgress.value) dismissed.value = false
+  }
+
+  if (runActivity) {
+    watch(() => runActivity.runInProgress.value, (active, previous) => {
+      if (previous && !active) dismissed.value = false
+    })
   }
 
   async function applyUpdate(): Promise<void> {
