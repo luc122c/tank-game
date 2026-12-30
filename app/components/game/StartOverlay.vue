@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
 import ProfileEditor from '~/components/game/ProfileEditor.vue'
 import ScoreBoard from '~/components/game/ScoreBoard.vue'
 import SettingsPanel from '~/components/game/SettingsPanel.vue'

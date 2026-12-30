@@ -1,4 +1,3 @@
-import { computed, ref } from 'vue'
 import { useEventListener, useLocalStorage, usePreferredReducedMotion } from '@vueuse/core'
 import { STORAGE_KEYS } from '~/types/persistence'
 import type { GameSettings } from '~/types/persistence'

@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import type { Game } from '~/game/engine'
 import type { RuntimeAdapters } from '~/game/engine'
 import type { HudSnapshot, RunSummary } from '~/game/types'

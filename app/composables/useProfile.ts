@@ -1,4 +1,3 @@
-import { computed } from 'vue'
 import { useLocalStorage } from '@vueuse/core'
 import { isAvatarPresetId } from '~/data/avatars'
 import { isCallsignId } from '~/data/callsigns'
