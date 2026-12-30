@@ -4,7 +4,7 @@ import type { GameSettings } from '~/types/settingsSchema'
 import { DEFAULT_SETTINGS, initialSettings, normalizeSettings } from '~/utils/settings'
 import { safeJsonSerializer } from '~/utils/storage'
 
-const QUALITY_VALUES: GameSettings['quality'][] = ['auto', 'high', 'low']
+const QUALITY_VALUES = ['auto', 'high', 'low'] as const satisfies readonly GameSettings['quality'][]
 
 export function useSettings() {
   const stored = useLocalStorage<GameSettings>(STORAGE_KEYS.settings, () => initialSettings(), {
