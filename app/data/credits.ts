@@ -118,6 +118,18 @@ export const CREDITS: CreditEntry[] = [
     buildOnly: true,
   },
   {
+    id: 'sass',
+    category: 'library',
+    title: 'Sass',
+    packageName: 'sass',
+    version: '1.109.0',
+    creator: 'Sass team and contributors',
+    sourceUrl: 'https://sass-lang.com/',
+    licence: 'MIT',
+    licenceUrl: MIT_URL,
+    buildOnly: true,
+  },
+  {
     id: 'typescript',
     category: 'library',
     title: 'TypeScript',

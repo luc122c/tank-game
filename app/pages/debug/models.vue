@@ -20,8 +20,10 @@ import { SHOWCASE_MODEL_IDS } from '~/data/modelGuide'
   </section>
 </template>
 
-<style scoped>
-.model-gallery-page :deep(.model-viewer) {
-  max-width: 56rem;
+<style lang="scss" scoped>
+.model-gallery-page {
+  :deep(.model-viewer) {
+    max-width: 56rem;
+  }
 }
 </style>
