@@ -235,6 +235,23 @@ afterEach(() => {
   wrapper = null
 })
 
+function dispatchBeforeUnload(): BeforeUnloadEvent {
+  const event = new Event('beforeunload', { cancelable: true }) as BeforeUnloadEvent
+  window.dispatchEvent(event)
+  return event
+}
+
+it('prompts before unloading the page while a run is active, but not on the start screen', async () => {
+  const page = await mountStage()
+  await settle()
+  expect(dispatchBeforeUnload().defaultPrevented).toBe(false)
+
+  await page.findAll('button').find((button: any) => button.text() === 'Play')!.trigger('click')
+  await nextTick()
+  const active = dispatchBeforeUnload()
+  expect(active.defaultPrevented).toBe(true)
+})
+
 it('does not create a Game when unmounted while its module is still loading', async () => {
   mocks.state.holdImport = true
   const page = await mountSuspended(GameStage)
