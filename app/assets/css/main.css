@@ -488,9 +488,9 @@ a:hover {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 0.5rem 1rem;
-  padding: 0.6rem calc(0.8rem + env(safe-area-inset-right)) calc(0.6rem + env(safe-area-inset-bottom)) calc(0.8rem + env(safe-area-inset-left));
+  padding: 0.6rem calc(0.8rem + env(safe-area-inset-right)) calc(0.6rem + env(safe-area-inset-bottom)) calc(12rem + env(safe-area-inset-left));
   background: linear-gradient(0deg, rgba(var(--color-black-rgb), 0.72), rgba(var(--color-black-rgb), 0));
 }
 
@@ -937,6 +937,8 @@ a:hover {
 .touch-button {
   pointer-events: auto;
   touch-action: none;
+  display: grid;
+  place-items: center;
   font: inherit;
   font-size: 0.78rem;
   font-weight: 800;
@@ -950,6 +952,24 @@ a:hover {
 
 .touch-button:active {
   background: rgba(var(--color-primary-rgb), 0.35);
+}
+
+.touch-arrow {
+  width: 1.8rem;
+  height: 1.8rem;
+  fill: currentColor;
+}
+
+.touch-arrow--up {
+  transform: rotate(180deg);
+}
+
+.touch-arrow--left {
+  transform: rotate(90deg);
+}
+
+.touch-arrow--right {
+  transform: rotate(-90deg);
 }
 
 .touch-forward {

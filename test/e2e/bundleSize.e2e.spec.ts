@@ -108,8 +108,8 @@ it('tracks the download size of the game route and client bundle', async () => {
     clientCss: { files: 3, gzipBytes: 5482, rawBytes: 20088 },
     clientJs: { files: 22, gzipBytes: 408356, rawBytes: 1376884 },
     playInitial: { cssFiles: 1, cssGzipBytes: 3834, htmlGzipBytes: 1201, jsFiles: 6, jsGzipBytes: 101791 },
-    staticAssets: { files: 12, rawBytes: 993246 },
-    totalDownload: { gzipBytes: 662171, rawBytes: 2390218 },
+    staticAssets: { files: 13, rawBytes: 1086806 },
+    totalDownload: { gzipBytes: 673772, rawBytes: 2486739 },
   }
   const slackBytes = 2048
   const rawSlackBytes = 8192
