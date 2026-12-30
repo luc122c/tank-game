@@ -1,6 +1,6 @@
-import type { GameSettings } from '~/types/persistence'
+import type { GameSettings } from '~/types/settingsSchema'
 
-const QUALITY_VALUES: GameSettings['quality'][] = ['auto', 'high', 'low']
+export const QUALITY_VALUES = ['auto', 'high', 'low'] as const satisfies readonly GameSettings['quality'][]
 
 export const DEFAULT_SETTINGS: GameSettings = {
   schemaVersion: 1,
@@ -29,20 +29,18 @@ export function initialSettings(): GameSettings {
 
 export function normalizeSettings(raw: unknown): GameSettings {
   const fallback = (): GameSettings => structuredClone(DEFAULT_SETTINGS)
-  try {
-    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fallback()
-    const value = raw as Record<string, unknown>
-    const quality = typeof value.quality === 'string' && QUALITY_VALUES.includes(value.quality as GameSettings['quality'])
-      ? value.quality as GameSettings['quality']
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fallback()
+  const value = raw as Record<string, unknown>
+  const quality: GameSettings['quality'] =
+    value.quality === 'auto' || value.quality === 'high' || value.quality === 'low'
+      ? value.quality
       : 'auto'
-    return {
-      schemaVersion: 1,
-      sfxVolume: normalizeVolume(value.sfxVolume, DEFAULT_SETTINGS.sfxVolume),
-      musicVolume: normalizeVolume(value.musicVolume, DEFAULT_SETTINGS.musicVolume),
-      reducedMotion: typeof value.reducedMotion === 'boolean' ? value.reducedMotion : false,
-      quality,
-    }
-  } catch {
-    return fallback()
-  }
+  const normalized = {
+    schemaVersion: 1,
+    sfxVolume: normalizeVolume(value.sfxVolume, DEFAULT_SETTINGS.sfxVolume),
+    musicVolume: normalizeVolume(value.musicVolume, DEFAULT_SETTINGS.musicVolume),
+    reducedMotion: typeof value.reducedMotion === 'boolean' ? value.reducedMotion : false,
+    quality,
+  } satisfies GameSettings
+  return normalized
 }

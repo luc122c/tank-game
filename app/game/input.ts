@@ -1,7 +1,10 @@
 import type { InputCommand } from './types'
 
-export type InputAction = 'forward' | 'reverse' | 'left' | 'right' | 'fire' | 'pause'
-export type InputDevice = 'keyboard' | 'touch' | 'gamepad'
+export const INPUT_ACTIONS = ['forward', 'reverse', 'left', 'right', 'fire', 'pause'] as const
+export type InputAction = (typeof INPUT_ACTIONS)[number]
+
+export const INPUT_DEVICES = ['keyboard', 'touch', 'gamepad'] as const
+export type InputDevice = (typeof INPUT_DEVICES)[number]
 
 export type GamepadLike = {
   axes: number[]

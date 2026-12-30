@@ -19,7 +19,8 @@ export type InputCommand = {
   pause: boolean
 }
 
-export type ParticipantControl = 'local-human' | 'ai' | 'remote-human'
+export const PARTICIPANT_CONTROLS = ['local-human', 'ai', 'remote-human'] as const
+export type ParticipantControl = (typeof PARTICIPANT_CONTROLS)[number]
 export type Participant = {
   id: string
   slot: number
@@ -28,10 +29,17 @@ export type Participant = {
   teamId?: string
 }
 
-export type WeaponId = 'cannon' | 'rotary' | 'siege-rocket'
-export type PickupKind = 'rotary' | 'siege-rocket'
-export type EnemyKind = 'skitter' | 'perch' | 'mini-boss' | 'boss'
-export type QualityLevel = 'high' | 'low'
+export const WEAPON_IDS = ['cannon', 'rotary', 'siege-rocket'] as const
+export type WeaponId = (typeof WEAPON_IDS)[number]
+
+export const PICKUP_KINDS = ['rotary', 'siege-rocket'] as const
+export type PickupKind = (typeof PICKUP_KINDS)[number]
+
+export const ENEMY_KINDS = ['skitter', 'perch', 'mini-boss', 'boss'] as const
+export type EnemyKind = (typeof ENEMY_KINDS)[number]
+
+export const QUALITY_LEVELS = ['high', 'low'] as const
+export type QualityLevel = (typeof QUALITY_LEVELS)[number]
 
 export type PhaseEffect = { type: 'collapse-hero-building'; buildingIndex: number }
 export type BlockerDef = { x: number; z: number; radius: number }

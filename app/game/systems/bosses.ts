@@ -5,8 +5,11 @@ import { clamp } from '../math'
 import { resolveCircleRects, steerAroundRects } from './collision'
 import type { RectBlocker } from './collision'
 
-export type BossKind = 'mini-boss' | 'boss'
-export type BossAttackName = 'sweep' | 'rubble' | 'stomp' | 'slam' | 'barrage' | 'crane-sweep'
+export const BOSS_KINDS = ['mini-boss', 'boss'] as const
+export type BossKind = (typeof BOSS_KINDS)[number]
+
+export const BOSS_ATTACK_NAMES = ['sweep', 'rubble', 'stomp', 'slam', 'barrage', 'crane-sweep'] as const
+export type BossAttackName = (typeof BOSS_ATTACK_NAMES)[number]
 
 export type BossUpdateArgs = {
   tanks: TankSnapshot[]

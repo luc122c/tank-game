@@ -12,14 +12,6 @@ export type PlayerProfile = {
   avatar: AvatarSelection
 }
 
-export type GameSettings = {
-  schemaVersion: 1
-  sfxVolume: number
-  musicVolume: number
-  reducedMotion: boolean
-  quality: 'auto' | 'high' | 'low'
-}
-
 export const STORAGE_KEYS = {
   profile: 'tank-game:v1:profile',
   settings: 'tank-game:v1:settings',
