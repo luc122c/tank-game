@@ -248,8 +248,25 @@ it('prompts before unloading the page while a run is active, but not on the star
 
   await page.findAll('button').find((button: any) => button.text() === 'Play')!.trigger('click')
   await nextTick()
-  const active = dispatchBeforeUnload()
-  expect(active.defaultPrevented).toBe(true)
+  expect(dispatchBeforeUnload().defaultPrevented).toBe(true)
+  window.dispatchEvent(new Event('blur'))
+  await nextTick()
+  expect(dispatchBeforeUnload().defaultPrevented).toBe(true)
+})
+
+it('does not prompt when leaving intentionally through the pause Quit button', async () => {
+  const confirm = vi.fn(() => false)
+  Object.defineProperty(window, 'confirm', { configurable: true, writable: true, value: confirm })
+  const page = await mountStage()
+  await settle()
+  await page.findAll('button').find((button: any) => button.text() === 'Play')!.trigger('click')
+  await nextTick()
+  window.dispatchEvent(new Event('blur'))
+  await nextTick()
+  await page.findAll('button').find((button: any) => button.text() === 'Quit')!.trigger('click')
+  await settle()
+  expect(confirm).not.toHaveBeenCalled()
+  delete (window as unknown as { confirm?: unknown }).confirm
 })
 
 it('does not create a Game when unmounted while its module is still loading', async () => {
