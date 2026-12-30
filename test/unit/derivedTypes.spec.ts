@@ -15,6 +15,13 @@ it('derives settings values through the Zod schema', () => {
   }).success).toBe(true)
   expect(gameSettingsSchema.safeParse({
     schemaVersion: 1,
+    sfxVolume: 0.5,
+    musicVolume: 0.4,
+    reducedMotion: false,
+    quality: 'high',
+  }).data?.touchControls).toBe('joystick')
+  expect(gameSettingsSchema.safeParse({
+    schemaVersion: 1,
     sfxVolume: 2,
     musicVolume: 0.4,
     reducedMotion: false,

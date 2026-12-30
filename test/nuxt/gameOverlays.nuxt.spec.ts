@@ -168,7 +168,7 @@ it('StartOverlay has no text fields, embeds profile, mode/level selectors, top s
 })
 
 it('TouchControls emits press and release for D-pad, Fire and Pause including cancel/leave', async () => {
-  const page = await mountSuspended(TouchControls)
+  const page = await mountSuspended(TouchControls, { props: { scheme: 'buttons' } })
   for (const label of ['Forward', 'Reverse', 'Left', 'Right', 'Fire', 'Pause']) {
     expect(page.find(`button[aria-label="${label}"]`).exists()).toBe(true)
   }
