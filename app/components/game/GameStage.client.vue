@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { onBeforeRouteLeave, useRoute } from 'vue-router'
 import type { Game } from '~/game/engine'
 import type { RuntimeAdapters } from '~/game/engine'
 import type { HudSnapshot, RunSummary } from '~/game/types'
@@ -45,6 +45,21 @@ let game: Game | null = null
 let destroyed = false
 let announcedPhaseIndex = -1
 let resizeObserver: ResizeObserver | null = null
+let allowLeave = false
+
+const LEAVE_CONFIRM_MESSAGE = 'Leave the game? Your current run will be lost.'
+const shouldPromptOnLeave = () => (state.value === 'playing' || state.value === 'paused') && !allowLeave
+
+function onBeforeUnload(event: BeforeUnloadEvent): void {
+  if (!shouldPromptOnLeave()) return
+  event.preventDefault()
+  event.returnValue = ''
+}
+
+onBeforeRouteLeave(() => {
+  if (!shouldPromptOnLeave() || typeof window.confirm !== 'function') return true
+  return window.confirm(LEAVE_CONFIRM_MESSAGE)
+})
 
 const bestResult = scores.best(CITY_LEVEL.id)
 const bestScore = computed(() => bestResult.value?.score ?? null)
@@ -250,10 +265,15 @@ function restartRun(): void {
   analytics.track('run_started', { quality: currentQuality() })
 }
 
-function goHome(): void {
+async function goHome(): Promise<void> {
+  allowLeave = true
   releaseHeldTouch()
   if (state.value === 'playing') game?.pause()
-  void navigateTo('/')
+  try {
+    await navigateTo('/')
+  } finally {
+    allowLeave = false
+  }
 }
 
 function handleHowToPlay(): void {
@@ -281,6 +301,7 @@ watch(
 onMounted(async () => {
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibilityChange)
   if (typeof window !== 'undefined') {
+    window.addEventListener('beforeunload', onBeforeUnload)
     window.addEventListener('blur', onWindowBlur)
     window.addEventListener('resize', resizeGame)
     window.addEventListener('orientationchange', resizeGame)
@@ -298,6 +319,7 @@ onBeforeUnmount(() => {
   destroyed = true
   if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange)
   if (typeof window !== 'undefined') {
+    window.removeEventListener('beforeunload', onBeforeUnload)
     window.removeEventListener('blur', onWindowBlur)
     window.removeEventListener('resize', resizeGame)
     window.removeEventListener('orientationchange', resizeGame)
