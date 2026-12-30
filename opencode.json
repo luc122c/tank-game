@@ -11,9 +11,9 @@
           "--no-usage-statistics",
           "--no-performance-crux",
           "--allowedUrlPattern",
-          "*://localhost:3000/*",
+          "*://localhost:8265/*",
           "--allowedUrlPattern",
-          "*://127.0.0.1:3000/*"
+          "*://127.0.0.1:8265/*"
         ]
       }
     }
