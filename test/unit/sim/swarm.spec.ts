@@ -206,6 +206,51 @@ it('spreads perch spawns away from identical fixed corner points inside the aren
   expect(perches[0]!.x !== perches[1]!.x || perches[0]!.z !== perches[1]!.z).toBe(true)
 })
 
+it('does not spawn a new perch on or beside a live perch', () => {
+  const spawn = {
+    type: 'swarm' as const,
+    quotaByKind: { skitter: 0, perch: 4 },
+    volatileChance: 0,
+    activeCap: { high: 4, low: 4 },
+    spawnIntervalTicks: 1,
+  }
+  const director = new SwarmDirector(spawn, 'high')
+  const rng = new SeededRng(23)
+  const level = makeTestLevel({ arena: { width: 60, depth: 50 } })
+  const enemies: SwarmEnemy[] = []
+
+  for (let tick = 0; tick < 4; tick += 1) director.stepSpawn({ enemies, rng, level, tuning: DEFAULT_TUNING })
+
+  const perches = enemies.filter((enemy) => enemy.kind === 'perch')
+  expect(perches).toHaveLength(4)
+  for (let i = 0; i < perches.length; i += 1) {
+    for (let j = i + 1; j < perches.length; j += 1) {
+      expect(Math.hypot(perches[i]!.x - perches[j]!.x, perches[i]!.z - perches[j]!.z)).toBeGreaterThanOrEqual(8)
+    }
+  }
+})
+
+it('moves a corner perch away from its spawn instead of remaining fixed', () => {
+  const sim = makeSwarmSim({
+    phase: {
+      objectives: [{ type: 'destroy-quota', enemyKinds: ['perch'], count: 1 }],
+      spawn: {
+        type: 'swarm',
+        quotaByKind: { skitter: 0, perch: 1 },
+        volatileChance: 0,
+        activeCap: { high: 1, low: 1 },
+        spawnIntervalTicks: 1,
+      },
+    },
+  })
+  for (let tick = 0; tick < 3; tick += 1) sim.step()
+  const initial = sim.getSnapshot().enemies.find((enemy) => enemy.kind === 'perch')!
+  for (let tick = 0; tick < 240; tick += 1) sim.step()
+  const moved = sim.getSnapshot().enemies.find((enemy) => enemy.id === initial.id)
+  expect(moved).toBeTruthy()
+  expect(Math.hypot(moved!.x - initial.x, moved!.z - initial.z)).toBeGreaterThan(3)
+})
+
 it('emits an enemy-attack event for Perch shots', () => {
   const sim = makeSwarmSim({
     phase: {

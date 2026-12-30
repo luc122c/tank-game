@@ -106,7 +106,8 @@ export class WingmanController {
     const dx = target.x - tank.x
     const dz = target.z - tank.z
     const rawDistance = Math.hypot(dx, dz)
-    const standoff = Math.max(tuning.wingman.stopDistance, target.aimRadius + 2.5)
+    const bossStandoffBonus = isBossKind(target) ? 4 : 0
+    const standoff = Math.max(tuning.wingman.stopDistance, target.aimRadius + 2.5 + bossStandoffBonus)
     const approachRange = standoff + 2.5
     const turnThreshold = Math.max(0.01, 0.02 / Math.max(0.25, tuning.wingman.turnGain))
 
@@ -325,6 +326,22 @@ export class WingmanController {
       x = clamp(point.x, -arena.width / 2 + margin, arena.width / 2 - margin)
       z = clamp(point.z, -arena.depth / 2 + margin, arena.depth / 2 - margin)
     }
+
+    const playerDx = x - player.x
+    const playerDz = z - player.z
+    const playerDistance = Math.hypot(playerDx, playerDz)
+    const playerClearance = this.tuning.tank.halfWidth + this.tuning.tank.halfLength + 2.5
+    if (playerDistance < playerClearance) {
+      if (playerDistance > 1e-6) {
+        x = player.x + playerDx / playerDistance * playerClearance
+        z = player.z + playerDz / playerDistance * playerClearance
+      } else {
+        x = player.x + ((allyIndex % 2 === 0 ? 1 : -1) * playerClearance)
+        z = player.z
+      }
+      x = clamp(x, -arena.width / 2 + margin, arena.width / 2 - margin)
+      z = clamp(z, -arena.depth / 2 + margin, arena.depth / 2 - margin)
+    }
     return { x, z }
   }
 
@@ -373,7 +390,7 @@ export class WingmanController {
     }
 
     const separation = tuning.wingman.separation
-    const playerSeparation = tuning.tank.halfWidth + tuning.tank.halfLength + 0.8
+    const playerSeparation = tuning.tank.halfWidth + tuning.tank.halfLength + 2.5
     for (const other of tanks) {
       if (other.participantId === participantId || other.participantId === tank.participantId) continue
       const minimum = other.role === 'player' ? Math.max(separation, playerSeparation) : separation
@@ -445,7 +462,7 @@ export class WingmanController {
     sideBias: number,
   ): Vec2 {
     if (!player.alive) return { x: dirX, z: dirZ }
-    const clearance = this.tuning.tank.halfWidth + this.tuning.tank.halfLength + 1.4
+    const clearance = this.tuning.tank.halfWidth + this.tuning.tank.halfLength + 2.8
     let awayX = tank.x - player.x
     let awayZ = tank.z - player.z
     const distance = Math.hypot(awayX, awayZ)
