@@ -1,6 +1,7 @@
 import type { EnemySnapshot, HazardSnapshot, SimEvent, TankSnapshot, TuningConfig, Vec2 } from '../types'
 import type { SeededRng } from '../rng'
 import { SIM_DT } from '../config'
+import { clamp } from '../math'
 import { resolveCircleRects, steerAroundRects } from './collision'
 import type { RectBlocker } from './collision'
 
@@ -28,11 +29,6 @@ const TARGET_HOLD_TICKS = 90
 const TARGET_SWITCH_MARGIN = 4
 const ORBIT_BLOCKED_FLIP_TICKS = 18
 const BOSS_BUILDING_RADIUS = 1.5
-
-function clamp(value: number, min: number, max: number): number {
-  if (min > max) return (min + max) / 2
-  return Math.max(min, Math.min(max, value))
-}
 
 function wrapAngle(angle: number): number {
   return Math.atan2(Math.sin(angle), Math.cos(angle))

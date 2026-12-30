@@ -1,4 +1,5 @@
 import type { BlockerDef, Vec2 } from '../types'
+import { clamp } from '../math'
 
 export type BoxCollisionShape = {
   /** Half extent along the body's right/left axis. */
@@ -21,11 +22,6 @@ export type RectBlocker = {
 }
 
 const EPSILON = 1e-9
-
-function clamp(value: number, min: number, max: number): number {
-  if (min > max) return (min + max) / 2
-  return Math.max(min, Math.min(max, value))
-}
 
 function axes(body: OrientedBody): { right: Vec2; forward: Vec2 } {
   const sin = Math.sin(body.heading)

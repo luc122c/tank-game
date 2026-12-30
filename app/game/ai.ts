@@ -1,4 +1,5 @@
 import { wrapAngleRad } from './aiming'
+import { clamp } from './math'
 import type { SeededRng } from './rng'
 import { resolveCircleRects, steerAroundRects } from './systems/collision'
 import type { RectBlocker } from './systems/collision'
@@ -35,11 +36,6 @@ type WingmanState = {
 
 function neutralCommand(): InputCommand {
   return { forward: false, reverse: false, left: false, right: false, fire: false, pause: false }
-}
-
-function clamp(value: number, min: number, max: number): number {
-  if (min > max) return (min + max) / 2
-  return Math.max(min, Math.min(max, value))
 }
 
 function normalize(x: number, z: number): { x: number; z: number } {
