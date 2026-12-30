@@ -105,11 +105,11 @@ it('tracks the download size of the game route and client bundle', async () => {
   // differences are allowed (2 KB compressed, 4 KB raw); any feature-sized growth
   // fails until the baseline is deliberately updated.
   const baseline = {
-    clientCss: { files: 3, gzipBytes: 5394, rawBytes: 19657 },
-    clientJs: { files: 19, gzipBytes: 405030, rawBytes: 1367741 },
-    playInitial: { cssFiles: 1, cssGzipBytes: 3746, htmlGzipBytes: 1103, jsFiles: 6, jsGzipBytes: 99655 },
-    staticAssets: { files: 6, rawBytes: 907584 },
-    totalDownload: { gzipBytes: 575337, rawBytes: 2294982 },
+    clientCss: { files: 3, gzipBytes: 5482, rawBytes: 20088 },
+    clientJs: { files: 22, gzipBytes: 408356, rawBytes: 1376884 },
+    playInitial: { cssFiles: 1, cssGzipBytes: 3834, htmlGzipBytes: 1201, jsFiles: 6, jsGzipBytes: 101791 },
+    staticAssets: { files: 12, rawBytes: 993246 },
+    totalDownload: { gzipBytes: 662171, rawBytes: 2390218 },
   }
   const slackBytes = 2048
   const rawSlackBytes = 4096

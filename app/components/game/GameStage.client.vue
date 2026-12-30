@@ -38,6 +38,7 @@ const errorMessage = ref('The game could not be loaded in this browser.')
 const touchDetected = ref(false)
 const heldTouch = new Set<InputAction>()
 const analytics = useAnalytics()
+const runInProgress = useState<boolean>('tank-game:run-in-progress', () => false)
 
 let game: Game | null = null
 let destroyed = false
@@ -46,7 +47,7 @@ let resizeObserver: ResizeObserver | null = null
 let allowLeave = false
 
 const LEAVE_CONFIRM_MESSAGE = 'Leave the game? Your current run will be lost.'
-const shouldPromptOnLeave = () => (state.value === 'playing' || state.value === 'paused') && !allowLeave
+const shouldPromptOnLeave = () => runInProgress.value && !allowLeave
 
 function onBeforeUnload(event: BeforeUnloadEvent): void {
   if (!shouldPromptOnLeave()) return
@@ -150,6 +151,7 @@ async function createGame(): Promise<void> {
         }
       },
       onResult: (summary) => {
+        runInProgress.value = false
         void handleResult(summary)
       },
       onPause: (paused) => {
@@ -219,6 +221,7 @@ async function prepareGame(): Promise<void> {
     state.value = 'start'
   } catch (error) {
     if (destroyed) return
+    runInProgress.value = false
     analytics.track('game_load_failed', { quality: currentQuality() })
     reportError(error, { area: 'game-load' })
     state.value = 'error'
@@ -240,6 +243,7 @@ async function retryPrepare(): Promise<void> {
 function startGame(): void {
   if (state.value !== 'start' || !game) return
   announcedPhaseIndex = -1
+  runInProgress.value = true
   game.start()
   state.value = 'playing'
   analytics.track('run_started', { quality: currentQuality() })
@@ -255,6 +259,7 @@ function restartRun(): void {
   if (!game) return
   releaseHeldTouch()
   announcedPhaseIndex = -1
+  runInProgress.value = true
   game.restart()
   result.value = null
   personalBest.value = false
@@ -264,6 +269,7 @@ function restartRun(): void {
 }
 
 async function goHome(): Promise<void> {
+  runInProgress.value = false
   allowLeave = true
   releaseHeldTouch()
   if (state.value === 'playing') game?.pause()
@@ -315,6 +321,7 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   destroyed = true
+  runInProgress.value = false
   if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibilityChange)
   if (typeof window !== 'undefined') {
     window.removeEventListener('beforeunload', onBeforeUnload)
