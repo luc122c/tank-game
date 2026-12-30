@@ -12,13 +12,17 @@ export type PlayerProfile = {
   avatar: AvatarSelection
 }
 
-export type GameSettings = {
-  schemaVersion: 1
-  sfxVolume: number
-  musicVolume: number
-  reducedMotion: boolean
-  quality: 'auto' | 'high' | 'low'
-}
+import { z } from 'zod'
+
+export const gameSettingsSchema = z.object({
+  schemaVersion: z.literal(1),
+  sfxVolume: z.number().finite().min(0).max(1),
+  musicVolume: z.number().finite().min(0).max(1),
+  reducedMotion: z.boolean(),
+  quality: z.enum(['auto', 'high', 'low']),
+})
+
+export type GameSettings = z.infer<typeof gameSettingsSchema>
 
 export const STORAGE_KEYS = {
   profile: 'tank-game:v1:profile',

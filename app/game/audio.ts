@@ -1,6 +1,7 @@
 import type { SimEvent } from './types'
 
-export type AudioSfxName = 'ui-click' | 'lock-on' | 'phase-start' | 'phase-clear'
+export const AUDIO_SFX_NAMES = ['ui-click', 'lock-on', 'phase-start', 'phase-clear'] as const
+export type AudioSfxName = (typeof AUDIO_SFX_NAMES)[number]
 export type AudioPlayable = SimEvent | AudioSfxName
 
 export interface AudioParamLike {
