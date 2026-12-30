@@ -2,15 +2,11 @@ import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
-import { setup, useTestContext } from '@nuxt/test-utils/e2e'
 
 const rootDir = fileURLToPath(new URL('../..', import.meta.url))
 
-await setup({ rootDir, build: true, server: true })
-
-it('generates an install manifest and a safe Workbox precache', () => {
-  const ctx = useTestContext()
-  const publicDir = join(ctx.nuxt?.options.nitro?.output?.publicDir ?? join(rootDir, '.output/public'))
+it('generates an install manifest and a safe Workbox precache in production output', () => {
+  const publicDir = join(rootDir, '.output/public')
 
   const manifestPath = join(publicDir, 'manifest.webmanifest')
   expect(existsSync(manifestPath)).toBe(true)
