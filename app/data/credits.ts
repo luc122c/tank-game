@@ -214,6 +214,18 @@ export const CREDITS: CreditEntry[] = [
     buildOnly: true,
   },
   {
+    id: 'chrome-devtools-mcp',
+    category: 'library',
+    title: 'Chrome DevTools MCP',
+    packageName: 'chrome-devtools-mcp',
+    version: '1.17.0',
+    creator: 'Chrome DevTools team and contributors',
+    sourceUrl: 'https://github.com/ChromeDevTools/chrome-devtools-mcp',
+    licence: 'BSD-3-Clause',
+    licenceUrl: 'https://opensource.org/license/bsd-3-clause',
+    buildOnly: true,
+  },
+  {
     id: 'nuxt-test-utils',
     category: 'library',
     title: '@nuxt/test-utils',
