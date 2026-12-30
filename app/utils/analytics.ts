@@ -2,6 +2,7 @@ export type AnalyticsEventName =
   | 'run_started'
   | 'phase_reached'
   | 'run_ended'
+  | 'game_load_failed'
   | 'how_to_play_opened'
   | 'credits_viewed'
 
@@ -20,6 +21,7 @@ const ALLOWED_PROPS: Record<AnalyticsEventName, (keyof AnalyticsProps)[]> = {
   run_started: ['quality'],
   phase_reached: ['phaseId', 'phaseIndex', 'quality'],
   run_ended: ['outcome', 'phaseId', 'quality'],
+  game_load_failed: ['quality'],
   how_to_play_opened: [],
   credits_viewed: [],
 }

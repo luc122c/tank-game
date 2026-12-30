@@ -206,6 +206,7 @@ async function prepareGame(): Promise<void> {
     state.value = 'start'
   } catch (error) {
     if (destroyed) return
+    analytics.track('game_load_failed', { quality: currentQuality() })
     reportError(error, { area: 'game-load' })
     state.value = 'error'
   }
