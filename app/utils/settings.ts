@@ -1,5 +1,4 @@
-import { gameSettingsSchema } from '~/types/persistence'
-import type { GameSettings } from '~/types/persistence'
+import type { GameSettings } from '~/types/settingsSchema'
 
 export const QUALITY_VALUES = ['auto', 'high', 'low'] as const
 
@@ -32,7 +31,7 @@ export function normalizeSettings(raw: unknown): GameSettings {
   const fallback = (): GameSettings => structuredClone(DEFAULT_SETTINGS)
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return fallback()
   const value = raw as Record<string, unknown>
-  const parsed = gameSettingsSchema.safeParse({
+  const normalized = {
     schemaVersion: 1,
     sfxVolume: normalizeVolume(value.sfxVolume, DEFAULT_SETTINGS.sfxVolume),
     musicVolume: normalizeVolume(value.musicVolume, DEFAULT_SETTINGS.musicVolume),
@@ -40,6 +39,6 @@ export function normalizeSettings(raw: unknown): GameSettings {
     quality: typeof value.quality === 'string' && QUALITY_VALUES.includes(value.quality as GameSettings['quality'])
       ? value.quality
       : 'auto',
-  })
-  return parsed.success ? parsed.data : fallback()
+  } satisfies GameSettings
+  return normalized
 }

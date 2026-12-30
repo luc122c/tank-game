@@ -1,6 +1,6 @@
 import { useEventListener, useLocalStorage, usePreferredReducedMotion } from '@vueuse/core'
 import { STORAGE_KEYS } from '~/types/persistence'
-import type { GameSettings } from '~/types/persistence'
+import type { GameSettings } from '~/types/settingsSchema'
 import { DEFAULT_SETTINGS, initialSettings, normalizeSettings } from '~/utils/settings'
 import { safeJsonSerializer } from '~/utils/storage'
 

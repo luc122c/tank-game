@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { gameSettingsSchema } from '~/types/persistence'
+import { gameSettingsSchema } from '~/types/settingsSchema'
 import { PARTICIPANT_CONTROLS, WEAPON_IDS, PICKUP_KINDS, ENEMY_KINDS, QUALITY_LEVELS } from '~/game/types'
 import { INPUT_ACTIONS, INPUT_DEVICES } from '~/game/input'
 import { AUDIO_SFX_NAMES } from '~/game/audio'
