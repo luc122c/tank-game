@@ -15,6 +15,10 @@
           "--allowedUrlPattern",
           "*://127.0.0.1:8265/*"
         ]
+      },
+      "nuxt": {
+        "type": "remote",
+        "url": "https://nuxt.com/mcp"
       }
     }
   }
