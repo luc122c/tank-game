@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest'
 import { GameSim } from '~/game/state'
 import type { GameSimOptions } from '~/game/state'
-import { DEFAULT_TUNING } from '~/game/config'
+import { DEFAULT_TUNING, SIM_DT } from '~/game/config'
 import { PVE_MODE } from '~/game/modes/pve'
-import { closestPointOnBox } from '~/game/systems/collision'
+import { boxOverlap, closestPointOnBox } from '~/game/systems/collision'
+import { stepTankMovement } from '~/game/systems/movement'
 import type { InputCommand, LevelDefinition, PhaseDefinition, SimEvent, SimSnapshot } from '~/game/types'
 import { makeTestLevel, makeTestParticipants } from '../helpers/testLevel'
 
@@ -430,4 +431,50 @@ it('keeps wingmen within the arena and outside collision blockers while attackin
       expect(blockerGap).toBeGreaterThanOrEqual(1.5 - 1e-6)
     }
   }
+})
+
+it('does not drive into or push the player while following formation', () => {
+  const base = makeTestLevel()
+  const level = makeTestLevel({
+    phases: [{
+      ...base.phases[0]!,
+      objectives: [{ type: 'destroy-quota', enemyKinds: ['skitter'], count: 100 }],
+      spawn: {
+        type: 'swarm',
+        quotaByKind: { skitter: 0, perch: 0 },
+        volatileChance: 0,
+        activeCap: { high: 4, low: 2 },
+        spawnIntervalTicks: 10000,
+      },
+    }],
+  })
+  const sim = new GameSim({ level, mode: PVE_MODE, participants: makeTestParticipants(3), seed: 7 })
+  startPlaying(sim)
+  const shape = { halfWidth: DEFAULT_TUNING.tank.halfWidth, halfLength: DEFAULT_TUNING.tank.halfLength }
+  let maxPlayerPush = 0
+  let playerOverlapTicks = 0
+  for (let tick = 0; tick < 300; tick += 1) {
+    const before = sim.getSnapshot()
+    const command: InputCommand = tick < 100
+      ? { ...NONE, forward: true }
+      : tick < 200
+        ? { ...NONE, forward: true, right: true }
+        : { ...NONE, forward: true, left: true }
+    sim.step({ p0: command })
+    const after = sim.getSnapshot()
+    const expected = stepTankMovement(
+      before.tanks[0]!,
+      command,
+      SIM_DT,
+      DEFAULT_TUNING.tank,
+      level.arena,
+      level.collision.blockers,
+    )
+    maxPlayerPush = Math.max(maxPlayerPush, Math.hypot(after.tanks[0]!.x - expected.x, after.tanks[0]!.z - expected.z))
+    for (const ally of after.tanks.slice(1)) {
+      if (boxOverlap(after.tanks[0]!, shape, ally, shape).overlap > 1e-6) playerOverlapTicks += 1
+    }
+  }
+  expect(maxPlayerPush).toBeLessThan(0.01)
+  expect(playerOverlapTicks).toBe(0)
 })
