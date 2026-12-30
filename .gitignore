@@ -4,6 +4,7 @@ node_modules/
 .output/
 dist
 .wrangler/
+.worktrees/
 *.tsbuildinfo
 
 # Environment and local files
