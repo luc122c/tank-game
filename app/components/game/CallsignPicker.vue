@@ -29,3 +29,31 @@ function select(id: string) {
     </button>
   </div>
 </template>
+
+<style scoped>
+.callsign-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(5.25rem, 100%), 1fr));
+  gap: 0.6rem;
+}
+
+.callsign-option {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.25rem;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg);
+  text-align: center;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.callsign-option.is-selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+</style>

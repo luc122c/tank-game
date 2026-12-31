@@ -102,3 +102,19 @@ function onMusicInput(event: Event): void {
     </div>
   </div>
 </template>
+
+<style scoped>
+.settings-grid {
+  display: grid;
+  gap: 0.65rem;
+  margin-top: 0;
+  text-align: left;
+}
+
+.setting-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+</style>

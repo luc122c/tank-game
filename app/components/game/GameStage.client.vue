@@ -402,3 +402,67 @@ onBeforeUnmount(() => {
     </div>
   </div>
 </template>
+
+<style lang="scss" scoped>
+.game-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--color-black);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: contain;
+
+  &--rotate {
+    touch-action: none;
+  }
+
+  &__canvas {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+  }
+}
+
+.stage-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  text-align: center;
+  background: rgba(var(--color-black-rgb), 0.72);
+
+  &.overlay {
+    justify-content: flex-start;
+    background: rgba(var(--color-black-rgb), 0.78);
+  }
+
+  &.rotate-overlay {
+    z-index: 60;
+    background: rgba(var(--color-black-rgb), 0.96);
+  }
+}
+
+.stage-loading p {
+  font-size: clamp(1.1rem, 1rem + 1vw, 1.5rem);
+  font-weight: 700;
+}
+
+.stage-error h2 {
+  margin-bottom: 0.25rem;
+}
+</style>

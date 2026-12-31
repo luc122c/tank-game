@@ -189,3 +189,122 @@ function onJoystickKey(event: KeyboardEvent, pressed: boolean): void {
     </div>
   </div>
 </template>
+
+<style lang="scss" scoped>
+.touch-controls {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  touch-action: none;
+}
+
+.touch-dpad,
+.touch-actions {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.touch-dpad {
+  left: calc(0.9rem + env(safe-area-inset-left));
+  bottom: calc(0.9rem + env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: repeat(3, 3.4rem);
+  grid-template-rows: repeat(3, 3.4rem);
+  gap: 0.25rem;
+}
+
+.touch-joystick {
+  position: absolute;
+  left: calc(1.1rem + env(safe-area-inset-left));
+  bottom: calc(1.1rem + env(safe-area-inset-bottom));
+  width: 8.75rem;
+  height: 8.75rem;
+  display: grid;
+  place-items: center;
+  border: 2px solid rgba(255, 255, 255, 0.32);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, transparent 0 31%, rgba(255, 255, 255, 0.08) 31.5% 32.5%, transparent 33%),
+    rgba(var(--color-panel-rgb), 0.58);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+
+  &-knob {
+    width: 3.6rem;
+    height: 3.6rem;
+    border: 2px solid var(--accent-strong);
+    border-radius: 50%;
+    background: rgba(var(--color-primary-rgb), 0.48);
+    pointer-events: none;
+    transition: transform 35ms linear;
+  }
+
+  &:active &-knob {
+    background: rgba(var(--color-primary-rgb), 0.7);
+  }
+}
+
+.touch-actions {
+  right: calc(0.9rem + env(safe-area-inset-right));
+  bottom: calc(0.9rem + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.touch-button {
+  pointer-events: auto;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--color-text);
+  background: rgba(var(--color-panel-rgb), 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 14px;
+  user-select: none;
+  -webkit-user-select: none;
+
+  &:active {
+    background: rgba(var(--color-primary-rgb), 0.35);
+  }
+}
+
+.touch-arrow {
+  width: 1.8rem;
+  height: 1.8rem;
+  fill: currentColor;
+
+  &--up { transform: rotate(180deg); }
+  &--left { transform: rotate(90deg); }
+  &--right { transform: rotate(-90deg); }
+}
+
+.touch-forward { grid-column: 2; grid-row: 1; }
+.touch-left { grid-column: 1; grid-row: 2; }
+.touch-right { grid-column: 3; grid-row: 2; }
+.touch-reverse { grid-column: 2; grid-row: 3; }
+
+.touch-fire {
+  width: 6.2rem;
+  height: 6.2rem;
+  border-radius: 50%;
+  font-size: 1.1rem;
+  background: rgba(var(--color-primary-rgb), 0.42);
+  border-color: var(--accent-strong);
+}
+
+.touch-pause {
+  width: 4.2rem;
+  height: 2.6rem;
+  border-radius: 999px;
+}
+</style>

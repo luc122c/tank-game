@@ -31,3 +31,29 @@ function onAvatar(value: AvatarSelection) {
     <AvatarPicker :model-value="profile.avatar" @update:model-value="onAvatar" />
   </section>
 </template>
+
+<style scoped>
+.profile-editor {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  text-align: left;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+}
+
+.profile-editor h3 {
+  margin: 1.1rem 0 0.5rem;
+  font-size: 0.95rem;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.profile-preview {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 700;
+}
+</style>

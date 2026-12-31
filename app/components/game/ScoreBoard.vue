@@ -32,3 +32,55 @@ function formatTime(ms: number): string {
     </ol>
   </section>
 </template>
+
+<style scoped>
+.score-board {
+  margin: 1.25rem 0;
+  text-align: left;
+}
+
+.score-board h2 {
+  font-size: 1.15rem;
+  margin-bottom: 0.5rem;
+}
+
+.score-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.score-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.6rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(var(--color-panel-rgb), 0.76);
+  font-size: 0.85rem;
+}
+
+.score-rank {
+  color: var(--ink-muted);
+  min-width: 2ch;
+}
+
+.score-alias {
+  font-weight: 700;
+}
+
+.score-points {
+  margin-left: auto;
+  font-weight: 800;
+  color: var(--accent-strong);
+  font-variant-numeric: tabular-nums;
+}
+
+.score-outcome {
+  color: var(--ink-muted);
+}
+</style>

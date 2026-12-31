@@ -18,3 +18,24 @@ const emit = defineEmits<{ resume: []; restart: []; quit: [] }>()
     <ProfileEditor />
   </section>
 </template>
+
+<style lang="scss" scoped>
+.pause-overlay {
+  width: min(100%, 44rem);
+  margin: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(var(--color-panel-rgb), 0.94);
+
+  h2 {
+    margin-bottom: 0.35rem;
+  }
+}
+
+@media (max-height: 32rem) {
+  .pause-overlay {
+    padding: 0.85rem;
+  }
+}
+</style>

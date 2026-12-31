@@ -15,3 +15,43 @@ const isDev = import.meta.dev
     </div>
   </header>
 </template>
+
+<style lang="scss" scoped>
+.site-header {
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-raised);
+
+  &__inner {
+    width: min(100% - 2rem, var(--measure));
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding: 0.85rem 0;
+  }
+}
+
+.site-brand {
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+}
+
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+}
+
+.site-nav a {
+  color: var(--ink-muted);
+  text-decoration: none;
+}
+
+.site-nav a:hover {
+  color: var(--ink);
+}
+</style>

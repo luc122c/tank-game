@@ -10,3 +10,22 @@
     </div>
   </footer>
 </template>
+
+<style lang="scss" scoped>
+.site-footer {
+  border-top: 1px solid var(--border);
+  color: var(--ink-muted);
+  font-size: 0.9rem;
+
+  &__inner {
+    width: min(100% - 2rem, var(--measure));
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+    padding: 0.85rem 0;
+  }
+}
+</style>

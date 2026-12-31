@@ -26,3 +26,11 @@ const accessibleLabel = computed(() => `${preset.value.label} avatar`)
     </svg>
   </span>
 </template>
+
+<style scoped>
+.avatar-view {
+  display: inline-block;
+  flex: none;
+  line-height: 0;
+}
+</style>
