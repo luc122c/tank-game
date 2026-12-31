@@ -8,6 +8,7 @@ export const CALLSIGNS: Callsign[] = [
   { id: 'ace', label: 'Ace' },
   { id: 'rookie', label: 'Rookie' },
   { id: 'wrench', label: 'Wrench' },
+  // unslop-anything-ignore sparkle-icon Callsign name, not an AI feature or decorative icon.
   { id: 'sparks', label: 'Sparks' },
 ]
 

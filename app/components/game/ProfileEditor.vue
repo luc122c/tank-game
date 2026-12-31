@@ -45,8 +45,6 @@ function onAvatar(value: AvatarSelection) {
     margin: 1.1rem 0 0.5rem;
     font-size: 0.95rem;
     color: var(--ink-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
   }
 }
 

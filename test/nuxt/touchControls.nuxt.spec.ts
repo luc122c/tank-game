@@ -18,3 +18,21 @@ it('renders arrow icons with accessible direction labels on the D-pad', async ()
     expect(button.find('svg').attributes('aria-hidden')).toBe('true')
   }
 })
+
+it('supports Enter and Space held activation for touch controls', async () => {
+  const page = await mountSuspended(TouchControls, { props: { scheme: 'buttons' } })
+  const forward = page.get('button[aria-label="Forward"]')
+  const fire = page.get('button[aria-label="Fire"]')
+
+  await forward.trigger('keydown', { key: 'Enter' })
+  await forward.trigger('keyup', { key: 'Enter' })
+  await fire.trigger('keydown', { key: ' ' })
+  await fire.trigger('keyup', { key: ' ' })
+
+  expect(page.emitted('touch')).toEqual([
+    ['forward', true],
+    ['forward', false],
+    ['fire', true],
+    ['fire', false],
+  ])
+})

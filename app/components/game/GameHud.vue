@@ -60,7 +60,7 @@ function respawnSeconds(respawnTicks: number): number {
           aria-valuemax="100"
           :aria-valuenow="bossPercent"
         >
-          <span class="bar__fill" :style="{ width: `${bossPercent}%` }" />
+          <span class="bar__fill" :style="{ transform: `scaleX(${bossPercent / 100})` }" />
         </div>
       </div>
       <button type="button" class="button button--secondary hud-pause" aria-label="Pause" @click="onPause">Pause</button>
@@ -78,7 +78,7 @@ function respawnSeconds(respawnTicks: number): number {
           aria-valuemax="100"
           :aria-valuenow="hpPercent"
         >
-          <span class="bar__fill" :style="{ width: `${hpPercent}%` }" />
+          <span class="bar__fill" :style="{ transform: `scaleX(${hpPercent / 100})` }" />
         </div>
         <span class="hud-hp-text">HP {{ hud.tankHp }} / {{ hud.tankMaxHp }}</span>
         <span class="hud-weapon">{{ weaponLabel(hud.weapon) }}</span>
@@ -104,7 +104,7 @@ function respawnSeconds(respawnTicks: number): number {
               aria-valuemax="100"
               :aria-valuenow="allyPercent(ally.hp, ally.maxHp)"
             >
-              <span class="bar__fill" :style="{ width: `${allyPercent(ally.hp, ally.maxHp)}%` }" />
+              <span class="bar__fill" :style="{ transform: `scaleX(${allyPercent(ally.hp, ally.maxHp) / 100})` }" />
             </div>
             <span class="ally-hp">{{ ally.hp }}</span>
           </template>
@@ -271,9 +271,11 @@ function respawnSeconds(respawnTicks: number): number {
   &__fill {
     display: block;
     height: 100%;
+    width: 100%;
+    transform-origin: left center;
     background: var(--accent);
     border-radius: inherit;
-    transition: width 120ms linear;
+    transition: transform 120ms linear;
   }
 
   &--boss &__fill {

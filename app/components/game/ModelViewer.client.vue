@@ -258,8 +258,6 @@ onBeforeUnmount(() => {
     color: var(--ink-muted);
     font-size: 0.78rem;
     font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
 
   &__tab-buttons {

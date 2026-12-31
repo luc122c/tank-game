@@ -137,6 +137,10 @@ it('StartOverlay has no text fields, embeds profile, mode/level selectors, top s
   expect(page.text()).toContain('City Block')
   expect(page.text()).toContain('Coming soon')
   expect(page.text()).not.toContain('Sound: On')
+  expect(page.find('.start-primary').exists()).toBe(true)
+  const primary = page.find('.start-primary')
+  const choices = page.find('.choice-section')
+  expect(primary.element.compareDocumentPosition(choices.element) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 
   const buttons = page.findAll('button')
   const pvp = buttons.find((button) => button.text().includes('PvP') && !button.text().includes('Team'))!
