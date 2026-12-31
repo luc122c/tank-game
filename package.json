@@ -17,7 +17,6 @@
     "test:unit": "vitest run --project unit",
     "test:nuxt": "vitest run --project nuxt",
     "test:e2e": "vitest run --project e2e",
-    "test:bundle": "vitest run --project e2e test/e2e/bundleSize.e2e.spec.ts",
     "licences:notices": "node scripts/generate-third-party-notices.mjs"
   },
   "dependencies": {
