@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
@@ -101,16 +101,17 @@ it('tracks the download size of the game route and client bundle', async () => {
 
   console.info(`[bundle-size] ${JSON.stringify(report)}`)
 
+  const baselinePath = join(rootDir, 'test/e2e/bundleSize.baseline.json')
+  if (process.env.UPDATE_BUNDLE_BASELINE === '1') {
+    writeFileSync(baselinePath, `${JSON.stringify(report, null, 2)}\n`)
+    console.info(`[bundle-size] updated ${baselinePath}`)
+    return
+  }
+
   // Baselines are measured from the production build. Allow normal builder variance,
   // but fail when a compressed metric grows by more than 10% (10% for raw assets).
   // Shrinking bundles should not fail the snapshot test.
-  const baseline = {
-    clientCss: { files: 3, gzipBytes: 5482, rawBytes: 20088 },
-    clientJs: { files: 22, gzipBytes: 408356, rawBytes: 1376884 },
-    playInitial: { cssFiles: 1, cssGzipBytes: 3834, htmlGzipBytes: 1201, jsFiles: 6, jsGzipBytes: 101791 },
-    staticAssets: { files: 13, rawBytes: 1027934 },
-    totalDownload: { gzipBytes: 615036, rawBytes: 2432159 },
-  }
+  const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'))
   const growthLimit = (baseline: number, percent = 0.10) => Math.max(
     2048,
     Math.ceil(baseline * percent),
