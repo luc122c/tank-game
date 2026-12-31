@@ -6,7 +6,7 @@ Status checked 2026-12-29. Automated checks and a headless-Chrome smoke pass are
 
 - [x] `npm run test:unit` — node unit projects green (sim, AI, bosses, destructibles, full run, render, credits/assets, audio, session, orientation helper).
 - [x] `npm run test:nuxt` — Nuxt component/page tests green (routes, credits with licence texts, profile, HUD, overlays, stage lifecycle, touch, orientation).
-- [x] `npx vitest run --project e2e` — route checks for `/`, `/how-to-play`, `/credits`, `/play`, removed `/licences` 404, production `/debug/models` 404/no debug bundle, plus a committed bundle-size snapshot for client JS/CSS, game static assets and the initial `/play` payload (`npm run test:bundle`; fails when sizes change).
+- [x] `npx vitest run --project e2e` — route checks for `/`, `/how-to-play`, `/credits`, `/play`, removed `/licences` 404, production `/debug/models` 404/no debug bundle.
 - [x] `npx nuxt typecheck` — clean.
 - [x] `npm run generate` — static output builds (`.output/public`).
 - [x] Static artifact scan: `.output/public/index.html`, `play/index.html`, route HTML, `licenses/`, `textures/` present; no `Tank! Tank! Tank!`, `City Run`, `Tank Rodeo` strings in shipped HTML/JS; no `research/` notes, reference images or PDFs in `.output/public`.

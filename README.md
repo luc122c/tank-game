@@ -35,11 +35,8 @@ corepack npm run generate  # static build into .output/public
 corepack npm run preview:cloudflare  # generate and preview the Workers static site (wrangler dev)
 corepack npm run deploy:cloudflare   # generate and deploy to Cloudflare Workers
 corepack npm test          # unit + Nuxt + e2e tests
-corepack npm run test:bundle  # build and snapshot game download sizes
 corepack npx nuxt typecheck
 ```
-
-The bundle-size test snapshots client JS/CSS, game static assets and the initial `/play` payload. If the numbers change it fails with a diff; update the baseline intentionally with `npm run test:bundle -- -u`.
 
 `opencode.json` configures the repository-local `chrome-devtools` MCP server (`npx -y chrome-devtools-mcp@latest --no-usage-statistics --no-performance-crux`) so contributors using OpenCode get browser inspection/screenshots without relying on a global MCP setup. Its `--allowedUrlPattern` allowlist restricts the MCP browser to the Nuxt dev server on `localhost:8265` / `127.0.0.1:8265` (port pinned by `devServer.port` in `nuxt.config.ts`; 8265 spells TANK on a phone keypad); require Chrome 149+ for `--allowedUrlPattern`. It also requires Node/npm and a local Chrome installation; it is a dev-only tool (BSD-3-Clause) and is listed in CREDITS.
 

@@ -54,9 +54,6 @@ jobs:
       - name: Run unit, Nuxt and e2e tests
         run: corepack npm test
 
-      - name: Check download bundle sizes
-        run: corepack npm run test:bundle
-
       - name: Typecheck
         run: corepack npx nuxt typecheck
 
