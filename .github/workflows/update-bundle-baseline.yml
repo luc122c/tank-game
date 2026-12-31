@@ -1,0 +1,53 @@
+name: Update bundle size baseline
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-bundle-baseline
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Measure and commit bundle baseline
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install dependencies
+        run: corepack npm ci --no-audit --no-fund
+
+      - name: Generate static PWA output
+        run: corepack npm run generate
+
+      - name: Update bundle size snapshot
+        run: corepack npm run test:bundle -- -u
+
+      - name: Commit baseline update
+        run: |
+          git diff --quiet -- test/e2e/__snapshots__/bundleSize.e2e.spec.ts.snap && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add test/e2e/__snapshots__/bundleSize.e2e.spec.ts.snap
+          git -c commit.gpgsign=false commit -m "test: update bundle size baseline" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+          git push
