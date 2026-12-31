@@ -44,14 +44,14 @@ const isDev = import.meta.dev
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem 1rem;
-}
 
-.site-nav a {
-  color: var(--ink-muted);
-  text-decoration: none;
-}
+  a {
+    color: var(--ink-muted);
+    text-decoration: none;
 
-.site-nav a:hover {
-  color: var(--ink);
+    &:hover {
+      color: var(--ink);
+    }
+  }
 }
 </style>

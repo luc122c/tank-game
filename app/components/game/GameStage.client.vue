@@ -457,12 +457,16 @@ onBeforeUnmount(() => {
   }
 }
 
-.stage-loading p {
-  font-size: clamp(1.1rem, 1rem + 1vw, 1.5rem);
-  font-weight: 700;
+.stage-loading {
+  p {
+    font-size: clamp(1.1rem, 1rem + 1vw, 1.5rem);
+    font-weight: 700;
+  }
 }
 
-.stage-error h2 {
-  margin-bottom: 0.25rem;
+.stage-error {
+  h2 {
+    margin-bottom: 0.25rem;
+  }
 }
 </style>

@@ -32,7 +32,7 @@ function select(id: string) {
   </ul>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
 .avatar-picker {
   list-style: none;
   margin: 0;
@@ -54,10 +54,10 @@ function select(id: string) {
   color: var(--ink);
   background: var(--bg);
   cursor: pointer;
-}
 
-.avatar-option.is-selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  &.is-selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
 }
 </style>

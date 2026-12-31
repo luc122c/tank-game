@@ -205,13 +205,13 @@ function howToPlay(): void {
   background: var(--bg-raised);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-}
 
-.settings-panel h3 {
-  margin: 0 0 0.5rem;
-  font-size: 0.85rem;
-  color: var(--ink-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  h3 {
+    margin: 0 0 0.5rem;
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
 }
 </style>

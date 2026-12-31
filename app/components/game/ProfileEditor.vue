@@ -32,7 +32,7 @@ function onAvatar(value: AvatarSelection) {
   </section>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
 .profile-editor {
   margin-top: 1.5rem;
   padding: 1rem;
@@ -40,14 +40,14 @@ function onAvatar(value: AvatarSelection) {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--bg-raised);
-}
 
-.profile-editor h3 {
-  margin: 1.1rem 0 0.5rem;
-  font-size: 0.95rem;
-  color: var(--ink-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  h3 {
+    margin: 1.1rem 0 0.5rem;
+    font-size: 0.95rem;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
 }
 
 .profile-preview {

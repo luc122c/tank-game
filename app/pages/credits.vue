@@ -52,7 +52,7 @@ onMounted(() => {
   </section>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
 .credit-group {
   margin-top: 2.25rem;
 }
@@ -65,13 +65,15 @@ onMounted(() => {
   gap: 0.85rem;
 }
 
-.credit-entry h3 {
-  margin: 0 0 0.25rem;
-  font-size: 1.15rem;
-}
+.credit-entry {
+  h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1.15rem;
+  }
 
-.credit-entry p {
-  margin: 0 0 0.35rem;
+  p {
+    margin: 0 0 0.35rem;
+  }
 }
 
 .credit-meta {

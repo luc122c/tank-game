@@ -33,15 +33,15 @@ function formatTime(ms: number): string {
   </section>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
 .score-board {
   margin: 1.25rem 0;
   text-align: left;
-}
 
-.score-board h2 {
-  font-size: 1.15rem;
-  margin-bottom: 0.5rem;
+  h2 {
+    font-size: 1.15rem;
+    margin-bottom: 0.5rem;
+  }
 }
 
 .score-list {

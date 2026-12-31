@@ -30,7 +30,7 @@ function select(id: string) {
   </div>
 </template>
 
-<style scoped>
+<style lang="scss" scoped>
 .callsign-picker {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(5.25rem, 100%), 1fr));
@@ -50,10 +50,10 @@ function select(id: string) {
   text-align: center;
   white-space: nowrap;
   cursor: pointer;
-}
 
-.callsign-option.is-selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent);
+  &.is-selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
 }
 </style>
