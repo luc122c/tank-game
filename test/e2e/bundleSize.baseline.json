@@ -1,0 +1,27 @@
+{
+  "clientJs": {
+    "files": 22,
+    "rawBytes": 1376884,
+    "gzipBytes": 408356
+  },
+  "clientCss": {
+    "files": 3,
+    "rawBytes": 20088,
+    "gzipBytes": 5482
+  },
+  "staticAssets": {
+    "files": 13,
+    "rawBytes": 1027934
+  },
+  "playInitial": {
+    "htmlGzipBytes": 1201,
+    "jsFiles": 6,
+    "jsGzipBytes": 101791,
+    "cssFiles": 1,
+    "cssGzipBytes": 3834
+  },
+  "totalDownload": {
+    "rawBytes": 2432159,
+    "gzipBytes": 615036
+  }
+}
