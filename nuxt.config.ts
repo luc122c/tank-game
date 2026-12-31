@@ -18,6 +18,9 @@ process.env.NUXT_PUBLIC_UMAMI_SCRIPT_URL = resolvedUmamiScriptUrl.url
 const PWA_INJECTED_GLOBS = new Set(['**/_payload.json', '_nuxt/builds/**/*.json'])
 
 export default defineNuxtConfig({
+  routeRules: {
+    '/play': { ssr: false },
+  },
   hooks: {
     // @vite-pwa/nuxt injects these globs even though our globPatterns already cover
     // JSON and globIgnores excludes build metadata; removing them avoids false warnings.
@@ -31,7 +34,13 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-12-28',
   // 8265 spells TANK on a phone keypad (T=8, A=2, N=6, K=5).
   devServer: { port: 8265 },
-  nitro: { cloudflare: { deployConfig: false } },
+  nitro: {
+    cloudflare: { deployConfig: false },
+    prerender: {
+      crawlLinks: true,
+      routes: ['/', '/how-to-play', '/credits', '/privacy'],
+    },
+  },
   modules: ['@vueuse/nuxt', '@nuxt/test-utils/module', 'nuxt-skew-protection', '@vite-pwa/nuxt'],
   skewProtection: {
     updateStrategy: 'polling',
