@@ -63,9 +63,11 @@ it('replaces the existing favicon href with a CSS-variable-derived SVG data URL'
 
 it('keeps the static fallback favicon on the current orange palette', () => {
   const svg = readFileSync(join(process.cwd(), 'public/favicon.svg'), 'utf8')
+  const pwaIcon = readFileSync(join(process.cwd(), 'public/icons/icon.svg'), 'utf8')
   for (const color of Object.values(FALLBACK_FAVICON_PALETTE)) {
     expect(svg).toContain(`fill="${color}"`)
   }
+  expect(pwaIcon).toBe(svg)
   expect(svg).not.toContain('#1fc7b8')
   expect(svg).not.toContain('#8ff4e8')
   expect(svg).not.toContain('#0f1216')
