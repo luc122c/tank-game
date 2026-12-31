@@ -40,16 +40,14 @@ jobs:
       - name: Generate static PWA output
         run: corepack npm run generate
 
-      - name: Measure bundle sizes
-        run: corepack npm run test:bundle
-        env:
-          UPDATE_BUNDLE_BASELINE: '1'
+      - name: Update bundle size snapshot
+        run: corepack npm run test:bundle -- -u
 
       - name: Commit baseline update
         run: |
-          git diff --quiet -- test/e2e/bundleSize.baseline.json && exit 0
+          git diff --quiet -- test/e2e/__snapshots__/bundleSize.e2e.spec.ts.snap && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add test/e2e/bundleSize.baseline.json
+          git add test/e2e/__snapshots__/bundleSize.e2e.spec.ts.snap
           git -c commit.gpgsign=false commit -m "test: update bundle size baseline" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
           git push
