@@ -31,7 +31,13 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-12-28',
   // 8265 spells TANK on a phone keypad (T=8, A=2, N=6, K=5).
   devServer: { port: 8265 },
-  nitro: { cloudflare: { deployConfig: false } },
+  nitro: {
+    cloudflare: { deployConfig: false },
+    prerender: {
+      crawlLinks: true,
+      routes: ['/', '/how-to-play', '/credits', '/privacy'],
+    },
+  },
   modules: ['@vueuse/nuxt', '@nuxt/test-utils/module', 'nuxt-skew-protection', '@vite-pwa/nuxt'],
   skewProtection: {
     updateStrategy: 'polling',

@@ -30,6 +30,8 @@ function builtTextFiles(dir: string): string[] {
 describe('public static routes', () => {
   it('serves the landing page with Play and How to Play links', async () => {
     const html = await $fetch('/')
+    expect(html).not.toContain('data-ssr="false"')
+    expect(html).not.toContain('<div id="__nuxt"></div>')
     expect(html).toMatch(/<html\s+lang="en"/)
     expect(html).toContain('<meta name="viewport" content="width=device-width, initial-scale=1">')
     expect(html).toContain('<title>tank-game</title>')
@@ -49,12 +51,16 @@ describe('public static routes', () => {
 
   it('serves the content pages with expected headings', async () => {
     const howTo = await $fetch('/how-to-play')
+    expect(howTo).not.toContain('data-ssr="false"')
+    expect(howTo).not.toContain('<div id="__nuxt"></div>')
     expect(howTo).toMatch(/How to play/i)
     expect(howTo).toMatch(/auto-lock/i)
     expect(howTo).toMatch(/Alpha/)
     expect(howTo).toContain('Enemy and pickup field guide')
     expect(howTo).toContain('Loading 3D field guide')
     const credits = await $fetch('/credits')
+    expect(credits).not.toContain('data-ssr="false"')
+    expect(credits).not.toContain('<div id="__nuxt"></div>')
     expect(credits).toMatch(/<h1[^>]*>Credits<\/h1>/)
     expect(credits).toContain('Three.js')
     expect(credits).toContain('Licence texts')
@@ -70,6 +76,8 @@ describe('public static routes', () => {
 
   it('serves the privacy page and links it from the footer', async () => {
     const privacy = await $fetch('/privacy')
+    expect(privacy).not.toContain('data-ssr="false"')
+    expect(privacy).not.toContain('<div id="__nuxt"></div>')
     expect(privacy).toMatch(/<h1[^>]*>Privacy<\/h1>/)
     expect(privacy).toMatch(/Umami/)
     expect(privacy).not.toMatch(/GlitchTip/)
@@ -79,13 +87,12 @@ describe('public static routes', () => {
     expect(privacy).not.toMatch(/GDPR compliant/i)
   })
 
-  it('serves /play as a client-only shell without a server error', async () => {
+  it('serves /play with a client-only game fallback', async () => {
     const play = await $fetch('/play')
-    expect(play).toContain('<div id="__nuxt">')
+    expect(play).not.toContain('data-ssr="false"')
     expect(play).not.toContain('Internal Server Error')
     expect(play).toContain('/_nuxt/')
-    expect(play).toContain('site-header')
-    expect(play).toContain('href="/play"')
+    expect(play).toContain('Loading game')
   })
 
   it('keeps build metadata available in the static test server', async () => {
