@@ -1,6 +1,6 @@
 # Player feedback ledger
 
-Updated: 2026-12-30
+Updated: 2026-12-31
 
 Purpose: collect player feedback reported through the project owner so it is not lost and can be considered deliberately. Items here are **not** commitments or approved changes unless marked otherwise. Fixes and decisions go through the normal branch/PR workflow and the decisions log.
 
@@ -8,7 +8,6 @@ Statuses: `Open / for consideration`, `Investigating`, `In progress`, `Planned`,
 
 | ID | Date | Area | Player feedback (verbatim / near-verbatim) | Current state / notes | Status |
 |----|------|------|--------------------------------------------|-----------------------|--------|
-| wingman-player-boss-separation | 2026-12-30 | Wingmen movement | "The wingman tanks keep driving into and pushing the player. They should try to not do this. When going for the boss, they also get too close to the boss and push it." | Wingmen yield to the player, maintain wider boss flank standoff slots, and now separate from each other after arena/building clamping. Added boss-edge, arena, blocker, player, and flank simulation coverage. | Done |
 | perch-corner-spawn | 2026-12-30 | Perch enemies | "The perches need to move out of the corner. Currently if it's not been destroyed, another one spawns inside it." | Perch spawns can reuse fixed edge/corner positions while an existing perch remains alive. New perches now separate from live perches and receive patrol targets away from their spawn/corner positions. | In progress |
 | touch-joystick-option | 2026-12-30 | Touch controls | "They would prefer a joystick instead of the buttons." Owner wants to keep the existing buttons as an option. | Implemented as a saved setting with Joystick as the default and Buttons as the opt-out D-pad option. The joystick uses the existing directional actions and supports pointer drag plus arrow-key fallback. | In progress |
 | boss-wingman-clumping | 2026-12-30 | Wingmen AI | "The friendly tanks still seem to clump together around the boss." | Wingmen have target spreading and flank slots around a shared target, but players still see them bunching around bosses. Initial investigation points to approach/target-slot overlap and `combatSlot()` lacking separation (especially at arena edges/buildings and while converging on a boss); needs a focused fix/test. | Investigating |
@@ -17,6 +16,7 @@ Statuses: `Open / for consideration`, `Investigating`, `In progress`, `Planned`,
 | boss-too-much-health | 2026-12-30 | Boss balance | "The boss has too much health." Owner wants this recorded for consideration only; do not change it yet. | Final boss currently has 9000 HP (mini-boss 3000 HP) in `app/game/levels/city.ts`, with a 90s timer for the boss phase. No balance change made; needs a target HP/duration decision and playtest. | Open / for consideration |
 | wingman-powerups | 2026-12-30 | Pickups / wingmen | "The wingmen should be able to pickup powerups, but then we need more powerups to spawn." | Decision 18 currently restricts pickups to the local human: `updatePickups()` in `app/game/state.ts` only checks the player tank, and wingmen use the default Cannon only. Would need wingman pickup support, AI decisions to seek/collect them, more spawn opportunities in `app/game/config.ts` / `app/game/levels/city.ts`, and a decision on balancing against the player's access. | Open / for consideration |
 | destructible-sign-debris | 2026-12-30 | Sign debris / props | "The sign debris should be destructible by driving into it. Now I can just drive right through it and nothing happens." | Player feedback is specifically for physical tank/debris contact: driving into sign debris should damage or destroy it rather than pass through harmlessly. Projectile-only props are not enough; needs a collision test and a simple contact damage/destruction rule. | Open / for consideration |
+| wingman-player-boss-separation | 2026-12-30 | Wingmen movement | "The wingman tanks keep driving into and pushing the player. They should try to not do this. When going for the boss, they also get too close to the boss and push it." | Wingmen yield to the player, maintain wider boss flank standoff slots, and now separate from each other after arena/building clamping. Added boss-edge, arena, blocker, player, and flank simulation coverage. | Done |
 | pwa-favicon-icons | 2026-12-31 | PWA icons | "Why are the PWA icons not the same as the favicon? I prefer the favicon." | The PWA PNG and SVG assets used separate detailed tank artwork. They now use the favicon's 64px tank mark for the manifest icons, maskable icon, and Apple touch icon. | Done |
 
 ## Intake notes
