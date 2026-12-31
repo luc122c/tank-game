@@ -52,6 +52,12 @@ const isDev = import.meta.dev
     &:hover {
       color: var(--ink);
     }
+
+    &:focus-visible {
+      color: var(--ink);
+      outline: 2px solid var(--accent-strong);
+      outline-offset: 3px;
+    }
   }
 }
 </style>

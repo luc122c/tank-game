@@ -87,6 +87,17 @@ function onJoystickKey(event: KeyboardEvent, pressed: boolean): void {
   if (pressed) press(action)
   else release(action)
 }
+
+function onButtonKey(event: KeyboardEvent, action: InputAction, pressed: boolean): void {
+  if (event.key !== 'Enter' && event.key !== ' ' && event.key !== 'Spacebar') return
+  event.preventDefault()
+  if (pressed) {
+    if (event.repeat) return
+    press(action)
+  } else {
+    release(action)
+  }
+}
 </script>
 
 <template>
@@ -100,6 +111,8 @@ function onJoystickKey(event: KeyboardEvent, pressed: boolean): void {
         @pointerup="release('forward')"
         @pointercancel="release('forward')"
         @pointerleave="release('forward')"
+        @keydown="onButtonKey($event, 'forward', true)"
+        @keyup="onButtonKey($event, 'forward', false)"
       >
         <svg class="touch-arrow touch-arrow--up" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
           <path :d="TOUCH_ARROW_PATH" />
@@ -113,6 +126,8 @@ function onJoystickKey(event: KeyboardEvent, pressed: boolean): void {
         @pointerup="release('left')"
         @pointercancel="release('left')"
         @pointerleave="release('left')"
+        @keydown="onButtonKey($event, 'left', true)"
+        @keyup="onButtonKey($event, 'left', false)"
       >
         <svg class="touch-arrow touch-arrow--left" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
           <path :d="TOUCH_ARROW_PATH" />
@@ -126,6 +141,8 @@ function onJoystickKey(event: KeyboardEvent, pressed: boolean): void {
         @pointerup="release('right')"
         @pointercancel="release('right')"
         @pointerleave="release('right')"
+        @keydown="onButtonKey($event, 'right', true)"
+        @keyup="onButtonKey($event, 'right', false)"
       >
         <svg class="touch-arrow touch-arrow--right" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
           <path :d="TOUCH_ARROW_PATH" />
@@ -139,6 +156,8 @@ function onJoystickKey(event: KeyboardEvent, pressed: boolean): void {
         @pointerup="release('reverse')"
         @pointercancel="release('reverse')"
         @pointerleave="release('reverse')"
+        @keydown="onButtonKey($event, 'reverse', true)"
+        @keyup="onButtonKey($event, 'reverse', false)"
       >
         <svg class="touch-arrow touch-arrow--down" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
           <path :d="TOUCH_ARROW_PATH" />
@@ -176,6 +195,8 @@ function onJoystickKey(event: KeyboardEvent, pressed: boolean): void {
         @pointerup="release('fire')"
         @pointercancel="release('fire')"
         @pointerleave="release('fire')"
+        @keydown="onButtonKey($event, 'fire', true)"
+        @keyup="onButtonKey($event, 'fire', false)"
       >Fire</button>
       <button
         type="button"
@@ -185,6 +206,8 @@ function onJoystickKey(event: KeyboardEvent, pressed: boolean): void {
         @pointerup="release('pause')"
         @pointercancel="release('pause')"
         @pointerleave="release('pause')"
+        @keydown="onButtonKey($event, 'pause', true)"
+        @keyup="onButtonKey($event, 'pause', false)"
       >Pause</button>
     </div>
   </div>

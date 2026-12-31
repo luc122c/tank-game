@@ -46,6 +46,11 @@ function howToPlay(): void {
     <h2 id="start-title">Ready, {{ displayName }}?</h2>
     <p class="muted">You lead Alpha, Bravo and Charlie: clear 100 robots, break the mini-boss, then bring down the boss.</p>
 
+    <div class="button-row start-primary">
+      <button type="button" class="button" @click="play">Play</button>
+      <NuxtLink to="/how-to-play" class="button button--secondary" @click="howToPlay">How to Play</NuxtLink>
+    </div>
+
     <section class="choice-section" aria-labelledby="game-mode-title">
       <h3 id="game-mode-title">Game Mode</h3>
       <div class="choice-grid">
@@ -81,11 +86,6 @@ function howToPlay(): void {
         </button>
       </div>
     </section>
-
-    <div class="button-row">
-      <button type="button" class="button" @click="play">Play</button>
-      <NuxtLink to="/how-to-play" class="button button--secondary" @click="howToPlay">How to Play</NuxtLink>
-    </div>
 
     <p>Best local score: <strong>{{ props.bestScore ?? 'No runs yet' }}</strong></p>
 
@@ -150,8 +150,15 @@ function howToPlay(): void {
     margin: 0 0 0.5rem;
     font-size: 0.85rem;
     color: var(--ink-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+  }
+}
+
+.start-primary {
+  justify-content: center;
+  margin-top: 1rem;
+
+  .button {
+    min-width: 8rem;
   }
 }
 
@@ -210,8 +217,6 @@ function howToPlay(): void {
     margin: 0 0 0.5rem;
     font-size: 0.85rem;
     color: var(--ink-muted);
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
   }
 }
 </style>

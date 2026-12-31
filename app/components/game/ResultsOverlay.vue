@@ -84,8 +84,6 @@ function formatTime(ms: number): string {
   dt {
     color: var(--ink-muted);
     font-size: 0.78rem;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
   }
 
   dd {
