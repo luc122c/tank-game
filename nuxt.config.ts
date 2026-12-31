@@ -18,9 +18,6 @@ process.env.NUXT_PUBLIC_UMAMI_SCRIPT_URL = resolvedUmamiScriptUrl.url
 const PWA_INJECTED_GLOBS = new Set(['**/_payload.json', '_nuxt/builds/**/*.json'])
 
 export default defineNuxtConfig({
-  routeRules: {
-    '/play': { ssr: false },
-  },
   hooks: {
     // @vite-pwa/nuxt injects these globs even though our globPatterns already cover
     // JSON and globIgnores excludes build metadata; removing them avoids false warnings.

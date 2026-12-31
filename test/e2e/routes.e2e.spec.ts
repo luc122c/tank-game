@@ -87,12 +87,12 @@ describe('public static routes', () => {
     expect(privacy).not.toMatch(/GDPR compliant/i)
   })
 
-  it('serves /play as a client-only shell without a server error', async () => {
+  it('serves /play with a client-only game fallback', async () => {
     const play = await $fetch('/play')
-    expect(play).toContain('<div id="__nuxt">')
-    expect(play).toContain('data-ssr="false"')
+    expect(play).not.toContain('data-ssr="false"')
     expect(play).not.toContain('Internal Server Error')
     expect(play).toContain('/_nuxt/')
+    expect(play).toContain('Loading game')
   })
 
   it('keeps build metadata available in the static test server', async () => {
