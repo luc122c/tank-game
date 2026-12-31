@@ -430,6 +430,48 @@ it('keeps wingmen at a safe standoff from the player and boss', () => {
   }
 })
 
+it('keeps wingmen separated when a boss pushes the fight into an arena corner', () => {
+  const sim = makeSquadSim({
+    level: {
+      arena: { width: 24, depth: 24 },
+      tankStart: { x: 0, z: -7 },
+      allyStarts: [{ x: -3, z: -7 }, { x: 3, z: -7 }, { x: 0, z: -4 }],
+    },
+    phase: {
+      id: 'boss',
+      kind: 'boss',
+      title: 'Boss',
+      intro: { text: 'Boss', durationTicks: 1 },
+      timerSec: 60,
+      objectives: [{ type: 'defeat-boss', bossKind: 'mini-boss', hp: 5000 }],
+      spawn: { type: 'boss', bossKind: 'mini-boss', start: { x: 10, z: 10 } },
+    },
+    tuning: {
+      miniBoss: {
+        sweep: { windupTicks: 9999, radius: 0.01, damage: 0 },
+      },
+    },
+  })
+  startPlaying(sim)
+  for (let tick = 0; tick < 700; tick += 1) sim.step({ p0: NONE })
+
+  const snapshot = sim.getSnapshot()
+  const player = snapshot.tanks.find((tank) => tank.role === 'player')!
+  const boss = snapshot.enemies.find((enemy) => enemy.kind === 'mini-boss')!
+  const allies = snapshot.tanks.filter((tank) => tank.role === 'ally' && tank.alive)
+
+  expect(allies).toHaveLength(3)
+  for (let i = 0; i < allies.length; i += 1) {
+    const ally = allies[i]!
+    expect(Math.hypot(ally.x - player.x, ally.z - player.z)).toBeGreaterThanOrEqual(5)
+    expect(Math.hypot(ally.x - boss.x, ally.z - boss.z)).toBeGreaterThanOrEqual(6)
+    for (let j = i + 1; j < allies.length; j += 1) {
+      const other = allies[j]!
+      expect(Math.hypot(ally.x - other.x, ally.z - other.z)).toBeGreaterThanOrEqual(2.5)
+    }
+  }
+})
+
 it('keeps wingmen within the arena and outside collision blockers while attacking', () => {
   const sim = makeSquadSim({
     level: {

@@ -122,7 +122,7 @@ export class WingmanController {
       else if (bearing < -turnThreshold) command.left = true
       if (Math.abs(bearing) <= 0.6) command.forward = true
     } else {
-      const slot = this.combatSlot(tank, player, target, allyIndex, standoff, arena, blockers, rectBlockers)
+      const slot = this.combatSlot(tank, player, tanks, participantId, target, allyIndex, standoff, arena, blockers, rectBlockers)
       const slotDx = slot.x - tank.x
       const slotDz = slot.z - tank.z
       const slotDistance = Math.hypot(slotDx, slotDz)
@@ -280,6 +280,8 @@ export class WingmanController {
   private combatSlot(
     tank: TankSnapshot,
     player: TankSnapshot,
+    tanks: readonly TankSnapshot[],
+    participantId: string,
     target: EnemySnapshot,
     allyIndex: number,
     standoff: number,
@@ -335,6 +337,91 @@ export class WingmanController {
       if (playerDistance > 1e-6) {
         x = player.x + playerDx / playerDistance * playerClearance
         z = player.z + playerDz / playerDistance * playerClearance
+      } else {
+        x = player.x + ((allyIndex % 2 === 0 ? 1 : -1) * playerClearance)
+        z = player.z
+      }
+      x = clamp(x, -arena.width / 2 + margin, arena.width / 2 - margin)
+      z = clamp(z, -arena.depth / 2 + margin, arena.depth / 2 - margin)
+    }
+
+    for (const other of tanks) {
+      if (
+        other.alive
+        && other.participantId !== participantId
+        && other.participantId !== tank.participantId
+        && other.role === 'ally'
+      ) {
+        let dx = x - other.x
+        let dz = z - other.z
+        const distance = Math.hypot(dx, dz)
+        if (distance < this.tuning.wingman.separation) {
+          if (distance > 1e-6) {
+            dx /= distance
+            dz /= distance
+          } else {
+            dx = allyIndex % 2 === 0 ? 1 : -1
+            dz = 0
+          }
+          x = other.x + dx * this.tuning.wingman.separation
+          z = other.z + dz * this.tuning.wingman.separation
+          x = clamp(x, -arena.width / 2 + margin, arena.width / 2 - margin)
+          z = clamp(z, -arena.depth / 2 + margin, arena.depth / 2 - margin)
+        }
+      }
+    }
+
+    if (isBossKind(target)) {
+      let dx = x - target.x
+      let dz = z - target.z
+      const distance = Math.hypot(dx, dz)
+      if (distance < standoff) {
+        if (distance > 1e-6) {
+          dx /= distance
+          dz /= distance
+        } else {
+          dx = allyIndex % 2 === 0 ? 1 : -1
+          dz = 0
+        }
+        x = target.x + dx * standoff
+        z = target.z + dz * standoff
+        x = clamp(x, -arena.width / 2 + margin, arena.width / 2 - margin)
+        z = clamp(z, -arena.depth / 2 + margin, arena.depth / 2 - margin)
+      }
+    }
+
+    for (const blocker of blockers) {
+      const minDistance = blocker.radius + this.tuning.tank.halfWidth + 0.5
+      let bx = x - blocker.x
+      let bz = z - blocker.z
+      const distance = Math.hypot(bx, bz)
+      if (distance >= minDistance) continue
+      if (distance > 1e-9) {
+        bx /= distance
+        bz /= distance
+      } else {
+        bx = 1
+        bz = 0
+      }
+      x = blocker.x + bx * minDistance
+      z = blocker.z + bz * minDistance
+      x = clamp(x, -arena.width / 2 + margin, arena.width / 2 - margin)
+      z = clamp(z, -arena.depth / 2 + margin, arena.depth / 2 - margin)
+    }
+    if (rectBlockers.length > 0) {
+      const point = { x, z }
+      resolveCircleRects(point, this.tuning.tank.halfWidth + 0.35, rectBlockers)
+      x = clamp(point.x, -arena.width / 2 + margin, arena.width / 2 - margin)
+      z = clamp(point.z, -arena.depth / 2 + margin, arena.depth / 2 - margin)
+    }
+
+    const finalPlayerDx = x - player.x
+    const finalPlayerDz = z - player.z
+    const finalPlayerDistance = Math.hypot(finalPlayerDx, finalPlayerDz)
+    if (finalPlayerDistance < playerClearance) {
+      if (finalPlayerDistance > 1e-6) {
+        x = player.x + finalPlayerDx / finalPlayerDistance * playerClearance
+        z = player.z + finalPlayerDz / finalPlayerDistance * playerClearance
       } else {
         x = player.x + ((allyIndex % 2 === 0 ? 1 : -1) * playerClearance)
         z = player.z
