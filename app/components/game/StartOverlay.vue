@@ -121,3 +121,97 @@ function howToPlay(): void {
     </p>
   </section>
 </template>
+
+<style lang="scss" scoped>
+.start-overlay {
+  width: min(100%, 44rem);
+  margin: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(var(--color-panel-rgb), 0.94);
+
+  h2 {
+    margin-bottom: 0.35rem;
+  }
+}
+
+@media (max-height: 32rem) {
+  .start-overlay {
+    padding: 0.85rem;
+  }
+}
+
+.choice-section {
+  margin-top: 1.25rem;
+  text-align: left;
+
+  h3 {
+    margin: 0 0 0.5rem;
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+}
+
+.choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+.choice-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  min-height: 3.6rem;
+  padding: 0.55rem 0.75rem;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  cursor: pointer;
+
+  &.is-selected {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  &:disabled {
+    color: var(--ink-muted);
+    background: rgba(var(--color-black-rgb), 0.35);
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  &__title {
+    font-weight: 700;
+  }
+
+  &__detail {
+    font-size: 0.78rem;
+    color: var(--ink-muted);
+  }
+}
+
+.settings-panel {
+  margin-top: 1.25rem;
+  padding: 1rem;
+  text-align: left;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  h3 {
+    margin: 0 0 0.5rem;
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+}
+</style>

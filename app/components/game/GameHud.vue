@@ -113,3 +113,175 @@ function respawnSeconds(respawnTicks: number): number {
     </div>
   </div>
 </template>
+
+<style lang="scss" scoped>
+.game-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  pointer-events: none;
+  color: var(--color-text);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+
+.hud-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding: calc(0.6rem + env(safe-area-inset-top)) calc(0.8rem + env(safe-area-inset-right)) 0.6rem calc(0.8rem + env(safe-area-inset-left));
+  background: linear-gradient(180deg, rgba(var(--color-black-rgb), 0.72), rgba(var(--color-black-rgb), 0));
+}
+
+.hud-score,
+.hud-phase,
+.hud-quota,
+.hud-boss {
+  background: rgba(var(--color-panel-rgb), 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  padding: 0.3rem 0.65rem;
+  font-weight: 700;
+  font-size: clamp(0.78rem, 0.7rem + 0.35vw, 1rem);
+}
+
+.hud-timer {
+  font-size: clamp(1.2rem, 1rem + 1.2vw, 2.1rem);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  background: rgba(var(--color-panel-rgb), 0.78);
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  padding: 0.1rem 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-boss {
+  flex: 1 1 12rem;
+  max-width: 22rem;
+
+  > span {
+    display: block;
+    margin-bottom: 0.2rem;
+  }
+}
+
+.hud-pause {
+  pointer-events: auto;
+  margin-left: auto;
+  min-height: 2.2rem;
+  padding: 0.3rem 0.8rem;
+}
+
+.hud-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem calc(0.8rem + env(safe-area-inset-right)) calc(0.6rem + env(safe-area-inset-bottom)) calc(12rem + env(safe-area-inset-left));
+  background: linear-gradient(0deg, rgba(var(--color-black-rgb), 0.72), rgba(var(--color-black-rgb), 0));
+}
+
+.hud-player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.6rem;
+  background: rgba(var(--color-panel-rgb), 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 0.45rem 0.7rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.hud-callsign {
+  min-width: 4ch;
+}
+
+.hud-weapon {
+  color: var(--accent-strong);
+}
+
+.hud-ammo {
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-allies {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+}
+
+.ally-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: rgba(var(--color-panel-rgb), 0.74);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+
+  &--down {
+    border-color: #ff8a4c;
+    color: #ffd2b8;
+  }
+}
+
+.ally-name {
+  color: var(--accent-strong);
+}
+
+.ally-respawn {
+  font-variant-numeric: tabular-nums;
+}
+
+.bar {
+  position: relative;
+  height: 0.55rem;
+  min-width: 4.5rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+
+  &--boss {
+    min-width: 10rem;
+    width: 100%;
+  }
+
+  &--hp {
+    flex: 1 1 7rem;
+    min-width: 6rem;
+  }
+
+  &--ally {
+    min-width: 3.5rem;
+    height: 0.45rem;
+  }
+
+  &__fill {
+    display: block;
+    height: 100%;
+    background: var(--accent);
+    border-radius: inherit;
+    transition: width 120ms linear;
+  }
+
+  &--boss &__fill {
+    background: #ff6b6b;
+  }
+
+  &--ally &__fill {
+    background: #9bd4f5;
+  }
+}
+</style>

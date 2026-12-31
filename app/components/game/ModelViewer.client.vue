@@ -194,3 +194,99 @@ onBeforeUnmount(() => {
     </div>
   </section>
 </template>
+
+<style lang="scss" scoped>
+.model-viewer {
+  width: 100%;
+  max-width: 48rem;
+  margin: 1.5rem 0;
+  text-align: left;
+
+  &__stage {
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: 16 / 10;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-raised);
+  }
+
+  &__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  &__status {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 1rem;
+    color: var(--ink-muted);
+    text-align: center;
+    background: radial-gradient(circle at 50% 40%, rgba(var(--color-primary-rgb), 0.08), transparent 55%);
+  }
+
+  &__tools {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 0.75rem;
+  }
+
+  &__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+
+  &__tab-groups {
+    display: grid;
+    gap: 0.85rem;
+    margin-top: 1rem;
+  }
+
+  &__tab-group {
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  &__tab-label {
+    margin: 0;
+    color: var(--ink-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  &__tab-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  &__info {
+    margin-top: 1rem;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg-raised);
+
+    .eyebrow {
+      margin-bottom: 0.25rem;
+    }
+
+    h3 {
+      margin-bottom: 0.35rem;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+      max-width: none;
+    }
+  }
+}
+</style>

@@ -47,3 +47,64 @@ function formatTime(ms: number): string {
     <ScoreBoard :results="topResults" title="Top scores" />
   </section>
 </template>
+
+<style lang="scss" scoped>
+.results-overlay {
+  width: min(100%, 44rem);
+  margin: auto;
+  padding: 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: rgba(var(--color-panel-rgb), 0.94);
+
+  h2 {
+    margin-bottom: 0.35rem;
+  }
+}
+
+@media (max-height: 32rem) {
+  .results-overlay {
+    padding: 0.85rem;
+  }
+}
+
+.results-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: 0.5rem;
+  margin: 1rem 0 0.5rem;
+
+  div {
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(var(--color-panel-rgb), 0.76);
+  }
+
+  dt {
+    color: var(--ink-muted);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  dd {
+    margin: 0.15rem 0 0;
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
+}
+
+.results-profile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  margin-bottom: 0.5rem;
+}
+
+.results-squad {
+  margin: 0.35rem 0 0;
+  color: var(--ink-muted);
+}
+</style>

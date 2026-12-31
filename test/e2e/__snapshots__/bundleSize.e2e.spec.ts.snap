@@ -3,8 +3,8 @@
 exports[`tracks the download size of the game route and client bundle 1`] = `
 {
   "clientCss": {
-    "files": 3,
-    "gzipBytes": 6144,
+    "files": 11,
+    "gzipBytes": 8192,
     "rawBytes": 25600,
   },
   "clientJs": {
@@ -13,9 +13,9 @@ exports[`tracks the download size of the game route and client bundle 1`] = `
     "rawBytes": 1392640,
   },
   "playInitial": {
-    "cssFiles": 1,
-    "cssGzipBytes": 4096,
-    "htmlGzipBytes": 2048,
+    "cssFiles": 5,
+    "cssGzipBytes": 6144,
+    "htmlGzipBytes": 6144,
     "jsFiles": 6,
     "jsGzipBytes": 107520,
   },
@@ -25,7 +25,7 @@ exports[`tracks the download size of the game route and client bundle 1`] = `
   },
   "totalDownload": {
     "gzipBytes": 624640,
-    "rawBytes": 2437120,
+    "rawBytes": 2457600,
   },
 }
 `;

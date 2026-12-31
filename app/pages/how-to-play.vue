@@ -90,3 +90,43 @@ import { GUIDE_MODEL_IDS } from '~/data/modelGuide'
     <p><NuxtLink to="/play">Play now</NuxtLink></p>
   </section>
 </template>
+
+<style lang="scss" scoped>
+.table-wrap {
+  overflow-x: auto;
+  margin-bottom: 1rem;
+}
+
+.control-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+
+  th,
+  td {
+    padding: 0.65rem 0.8rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  thead th {
+    color: var(--accent-strong);
+    font-size: 0.9rem;
+  }
+
+  tbody th {
+    white-space: nowrap;
+  }
+
+  tr:last-child {
+    th,
+    td {
+      border-bottom: 0;
+    }
+  }
+}
+</style>

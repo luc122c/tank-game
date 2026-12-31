@@ -51,3 +51,37 @@ onMounted(() => {
     </section>
   </section>
 </template>
+
+<style lang="scss" scoped>
+.credit-group {
+  margin-top: 2.25rem;
+}
+
+.credit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.credit-entry {
+  h3 {
+    margin: 0 0 0.25rem;
+    font-size: 1.15rem;
+  }
+
+  p {
+    margin: 0 0 0.35rem;
+  }
+}
+
+.credit-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem 0.85rem;
+  color: var(--ink-muted);
+  font-size: 0.92rem;
+}
+</style>

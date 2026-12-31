@@ -47,3 +47,16 @@ const bestScore = computed(() => best.value?.score ?? null)
     </p>
   </section>
 </template>
+
+<style scoped>
+.landing-profile {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.landing-best {
+  margin-top: 1rem;
+}
+</style>
