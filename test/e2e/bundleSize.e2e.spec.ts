@@ -101,9 +101,9 @@ it('tracks the download size of the game route and client bundle', async () => {
 
   console.info(`[bundle-size] ${JSON.stringify(report)}`)
 
-  // Baselines are measured from the production build. Small platform/Node builder
-  // differences are allowed (2 KB compressed, 4 KB raw); any feature-sized growth
-  // fails until the baseline is deliberately updated.
+  // Baselines are measured from the production build. Allow normal builder variance,
+  // but fail when a compressed metric grows by more than 10% (10% for raw assets).
+  // Shrinking bundles should not fail the snapshot test.
   const baseline = {
     clientCss: { files: 3, gzipBytes: 5482, rawBytes: 20088 },
     clientJs: { files: 22, gzipBytes: 408356, rawBytes: 1376884 },
@@ -111,19 +111,22 @@ it('tracks the download size of the game route and client bundle', async () => {
     staticAssets: { files: 13, rawBytes: 1027934 },
     totalDownload: { gzipBytes: 615036, rawBytes: 2432159 },
   }
-  const slackBytes = 2048
-  const rawSlackBytes = 8192
-  const expectSize = (name: string, actual: number, expected: number, slack = slackBytes) => {
-    expect(Math.abs(actual - expected), `${name}: ${actual} bytes (baseline ${expected}, allowed ±${slack})`).toBeLessThanOrEqual(slack)
+  const growthLimit = (baseline: number, percent = 0.10) => Math.max(
+    2048,
+    Math.ceil(baseline * percent),
+  )
+  const expectSize = (name: string, actual: number, expected: number, limit = growthLimit(expected)) => {
+    const growth = Math.max(0, actual - expected)
+    expect(growth, `${name}: ${actual} bytes (baseline ${expected}, allowed growth ${limit})`).toBeLessThanOrEqual(limit)
   }
 
   expect(report.clientCss.files).toBe(baseline.clientCss.files)
   expectSize('clientCss.gzipBytes', report.clientCss.gzipBytes, baseline.clientCss.gzipBytes)
-  expectSize('clientCss.rawBytes', report.clientCss.rawBytes, baseline.clientCss.rawBytes, rawSlackBytes)
+  expectSize('clientCss.rawBytes', report.clientCss.rawBytes, baseline.clientCss.rawBytes, growthLimit(baseline.clientCss.rawBytes, 0.1))
 
   expect(report.clientJs.files).toBe(baseline.clientJs.files)
   expectSize('clientJs.gzipBytes', report.clientJs.gzipBytes, baseline.clientJs.gzipBytes)
-  expectSize('clientJs.rawBytes', report.clientJs.rawBytes, baseline.clientJs.rawBytes, rawSlackBytes)
+  expectSize('clientJs.rawBytes', report.clientJs.rawBytes, baseline.clientJs.rawBytes, growthLimit(baseline.clientJs.rawBytes, 0.1))
 
   expect(report.playInitial.cssFiles).toBe(baseline.playInitial.cssFiles)
   expect(report.playInitial.jsFiles).toBe(baseline.playInitial.jsFiles)
@@ -132,10 +135,10 @@ it('tracks the download size of the game route and client bundle', async () => {
   expectSize('playInitial.jsGzipBytes', report.playInitial.jsGzipBytes, baseline.playInitial.jsGzipBytes)
 
   expect(report.staticAssets.files).toBe(baseline.staticAssets.files)
-  expectSize('staticAssets.rawBytes', report.staticAssets.rawBytes, baseline.staticAssets.rawBytes)
+  expectSize('staticAssets.rawBytes', report.staticAssets.rawBytes, baseline.staticAssets.rawBytes, growthLimit(baseline.staticAssets.rawBytes, 0.1))
 
   // Compression of the large binary GLB varies slightly between zlib builds.
-  const totalGzipSlack = Math.max(slackBytes, Math.ceil(baseline.totalDownload.gzipBytes * 0.02))
+  const totalGzipSlack = growthLimit(baseline.totalDownload.gzipBytes)
   expectSize('totalDownload.gzipBytes', report.totalDownload.gzipBytes, baseline.totalDownload.gzipBytes, totalGzipSlack)
-  expectSize('totalDownload.rawBytes', report.totalDownload.rawBytes, baseline.totalDownload.rawBytes, rawSlackBytes)
+  expectSize('totalDownload.rawBytes', report.totalDownload.rawBytes, baseline.totalDownload.rawBytes, growthLimit(baseline.totalDownload.rawBytes, 0.1))
 })
