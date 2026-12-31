@@ -73,26 +73,26 @@ function formatTime(ms: number): string {
   grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
   gap: 0.5rem;
   margin: 1rem 0 0.5rem;
-}
 
-.results-stats div {
-  padding: 0.5rem;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: rgba(var(--color-panel-rgb), 0.76);
-}
+  div {
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: rgba(var(--color-panel-rgb), 0.76);
+  }
 
-.results-stats dt {
-  color: var(--ink-muted);
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
+  dt {
+    color: var(--ink-muted);
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
 
-.results-stats dd {
-  margin: 0.15rem 0 0;
-  font-size: 1.1rem;
-  font-weight: 800;
+  dd {
+    margin: 0.15rem 0 0;
+    font-size: 1.1rem;
+    font-weight: 800;
+  }
 }
 
 .results-profile {
