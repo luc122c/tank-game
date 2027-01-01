@@ -11,15 +11,16 @@ const isDev = import.meta.dev
         <NuxtLink to="/how-to-play">How to Play</NuxtLink>
         <NuxtLink to="/credits">Credits</NuxtLink>
         <a v-if="isDev" href="/debug/models">Debug models</a>
-        <a
+        <NuxtLink
+          external
           class="github-link"
-          href="https://github.com/luc122c/tank-game"
+          to="https://github.com/luc122c/tank-game"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Tank Game on GitHub (opens in a new tab)"
         >
           <Icon name="simple-icons:github" aria-hidden="true" />
-        </a>
+        </NuxtLink>
       </nav>
     </div>
   </header>
