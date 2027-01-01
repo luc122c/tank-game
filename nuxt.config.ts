@@ -38,7 +38,7 @@ export default defineNuxtConfig({
       routes: ['/', '/how-to-play', '/credits', '/privacy'],
     },
   },
-  modules: ['@vueuse/nuxt', '@nuxt/test-utils/module', 'nuxt-skew-protection', '@vite-pwa/nuxt'],
+  modules: ['@vueuse/nuxt', '@nuxt/test-utils/module', '@nuxt/icon', 'nuxt-skew-protection', '@vite-pwa/nuxt'],
   skewProtection: {
     updateStrategy: 'polling',
     reloadStrategy: 'prompt',
