@@ -18,12 +18,13 @@ const accessibleLabel = computed(() => `${preset.value.label} avatar`)
     :aria-label="accessibleLabel"
     :style="{ width: `${props.size}px`, height: `${props.size}px` }"
   >
-    <svg viewBox="0 0 512 512" width="100%" height="100%" aria-hidden="true" focusable="false">
-      <rect x="16" y="16" width="480" height="480" rx="112" :fill="preset.color" fill-opacity="0.18" />
-      <g transform="translate(64 64) scale(0.75)">
-        <path v-for="(d, index) in preset.paths" :key="index" :d="d" :fill="preset.color" />
-      </g>
-    </svg>
+    <span
+      class="avatar-view__tile"
+      :style="{ backgroundColor: `${preset.color}29`, color: preset.color }"
+      aria-hidden="true"
+    >
+      <Icon :name="preset.icon" />
+    </span>
   </span>
 </template>
 
@@ -32,5 +33,19 @@ const accessibleLabel = computed(() => `${preset.value.label} avatar`)
   display: inline-block;
   flex: none;
   line-height: 0;
+}
+
+.avatar-view__tile {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 22%;
+
+  :deep(svg) {
+    width: 75%;
+    height: 75%;
+  }
 }
 </style>

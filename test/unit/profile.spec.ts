@@ -11,8 +11,6 @@ it('provides eight callsigns and eight Game Icons avatars with defaults', () => 
   for (const avatar of AVATARS) {
     expect(avatar.label.length).toBeGreaterThan(0)
     expect(avatar.color).toMatch(/^#[0-9a-f]{6}$/i)
-    expect(avatar.paths.length).toBeGreaterThan(0)
-    expect(avatar.paths.every(d => d.length > 0)).toBe(true)
     expect(avatar.icon).toMatch(/^game-icons:/)
   }
   expect(DEFAULT_PROFILE).toEqual({

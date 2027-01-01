@@ -4,7 +4,7 @@ Selected 2026-12-29. Preset avatar icons are extracted from **Game Icons** via t
 
 | Local location | Icon set | Creator | Source | Licence | Processing |
 |----------------|----------|---------|--------|---------|------------|
-| `app/data/avatars.ts` (inline SVG paths) | Game Icons (4,134 icons, 512×512 viewBox) | Lorc, Delapouite, Carl Olsen, sbed | https://game-icons.net/ (Iconify set page: https://icon-sets.iconify.design/game-icons/) | **CC BY 3.0** (`https://creativecommons.org/licenses/by/3.0/`, full text in `public/licenses/CC-BY-3.0.txt`) | Eight icons exported as SVG path data and recoloured for avatar tiles |
+| `app/data/avatars.ts` and `app/components/game/TouchControls.vue` | Game Icons (4,134 icons, 512×512 viewBox) | Lorc, Delapouite, Carl Olsen, sbed | https://game-icons.net/ (Iconify set page: https://icon-sets.iconify.design/game-icons/) | **CC BY 3.0** (`https://creativecommons.org/licenses/by/3.0/`, full text in `public/licenses/CC-BY-3.0.txt`) | Eight preset icons and the D-pad arrow rendered locally through Nuxt Icon |
 
 ## Icons used
 
@@ -25,8 +25,8 @@ Selected 2026-12-29. Preset avatar icons are extracted from **Game Icons** via t
 - Iconify collection metadata (`https://api.iconify.design/collections?prefix=game-icons`) lists author **GameIcons** and licence **CC BY 3.0**.
 - Game Icons upstream licence: https://github.com/game-icons/icons/blob/master/license.txt
 - Attribution, individual authors, icon titles and source links are in `app/data/credits.ts` (`game-icons`) and rendered on `/credits`; `/credits` links the CC BY 3.0 full text.
-- `app/data/touchIcons.ts` stores the `plain-arrow` path locally; `app/components/game/TouchControls.vue` rotates it for Forward/Left/Right/Reverse while keeping the words as `aria-label`s.
-- Iconify itself (framework/tooling) is MIT and is only used as a build/source catalog here; no runtime Iconify package or API request is shipped. `app/data/avatars.ts` contains only the eight selected path strings, recoloured to match the site palette.
+- `app/components/game/TouchControls.vue` renders `game-icons:plain-arrow` through Nuxt Icon and rotates it for Forward/Left/Right/Reverse while keeping the words as `aria-label`s.
+- Nuxt Icon bundles the selected local Iconify collections at build time; no runtime Iconify API request is shipped. `app/data/avatars.ts` stores only the preset identity, palette and Iconify icon names.
 
 ## Icons considered but not used
 
