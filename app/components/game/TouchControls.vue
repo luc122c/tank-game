@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { TOUCH_ARROW_PATH } from '~/data/touchIcons'
 import type { InputAction } from '~/game/input'
 
 const props = defineProps<{ scheme: 'buttons' | 'joystick' }>()
@@ -114,9 +113,7 @@ function onButtonKey(event: KeyboardEvent, action: InputAction, pressed: boolean
         @keydown="onButtonKey($event, 'forward', true)"
         @keyup="onButtonKey($event, 'forward', false)"
       >
-        <svg class="touch-arrow touch-arrow--up" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
-          <path :d="TOUCH_ARROW_PATH" />
-        </svg>
+        <Icon name="game-icons:plain-arrow" class="touch-arrow touch-arrow--up" aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -129,9 +126,7 @@ function onButtonKey(event: KeyboardEvent, action: InputAction, pressed: boolean
         @keydown="onButtonKey($event, 'left', true)"
         @keyup="onButtonKey($event, 'left', false)"
       >
-        <svg class="touch-arrow touch-arrow--left" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
-          <path :d="TOUCH_ARROW_PATH" />
-        </svg>
+        <Icon name="game-icons:plain-arrow" class="touch-arrow touch-arrow--left" aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -144,9 +139,7 @@ function onButtonKey(event: KeyboardEvent, action: InputAction, pressed: boolean
         @keydown="onButtonKey($event, 'right', true)"
         @keyup="onButtonKey($event, 'right', false)"
       >
-        <svg class="touch-arrow touch-arrow--right" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
-          <path :d="TOUCH_ARROW_PATH" />
-        </svg>
+        <Icon name="game-icons:plain-arrow" class="touch-arrow touch-arrow--right" aria-hidden="true" />
       </button>
       <button
         type="button"
@@ -159,9 +152,7 @@ function onButtonKey(event: KeyboardEvent, action: InputAction, pressed: boolean
         @keydown="onButtonKey($event, 'reverse', true)"
         @keyup="onButtonKey($event, 'reverse', false)"
       >
-        <svg class="touch-arrow touch-arrow--down" viewBox="0 0 512 512" aria-hidden="true" focusable="false">
-          <path :d="TOUCH_ARROW_PATH" />
-        </svg>
+        <Icon name="game-icons:plain-arrow" class="touch-arrow touch-arrow--down" aria-hidden="true" />
       </button>
     </div>
     <div

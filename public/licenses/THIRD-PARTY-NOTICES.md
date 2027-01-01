@@ -2,7 +2,7 @@
 
 This file is generated from the production dependency tree by `npm run licences:notices` (`scripts/generate-third-party-notices.mjs`). It lists every direct and transitive production dependency with its version, licence and copyright/notice text. Build-only dev dependencies are listed in the site Credits/Licences pages instead.
 
-Generated: 538 production package entries.
+Generated: 539 production package entries.
 
 ## @antfu/install-pkg@2.1.0
 
@@ -1101,6 +1101,15 @@ SOFTWARE.
 
 ~~~~text
 License declared in package.json: MIT
+~~~~
+
+## @iconify-json/game-icons@1.2.4
+
+- Licence: CC-BY-3.0
+- Source: https://icon-sets.iconify.design/game-icons/
+
+~~~~text
+License declared in package.json: CC-BY-3.0
 ~~~~
 
 ## @iconify-json/simple-icons@1.2.108

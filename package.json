@@ -20,6 +20,7 @@
     "licences:notices": "node scripts/generate-third-party-notices.mjs"
   },
   "dependencies": {
+    "@iconify-json/game-icons": "^1.2.4",
     "@iconify-json/simple-icons": "^1.2.108",
     "@nuxt/icon": "^2.6.5",
     "@vite-pwa/nuxt": "2.0.5",
